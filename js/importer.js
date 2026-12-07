@@ -348,7 +348,7 @@
     if (notes.length > MAX_NOTES) throw new Error('Dit liedje heeft te veel noten (' + notes.length + '). Kies minder partijen of vereenvoudig het.');
     notes.sort((a, b) => a.b - b.b || a.p - b.p);
     const end = notes.reduce((m, n) => Math.max(m, n.b + n.d), 0);
-    return {
+    return trimLead({
       id: 'imp-' + Date.now().toString(36),
       title: (opts.title || parsed.title || 'Eigen liedje').slice(0, 60),
       subtitle: 'Eigen liedje · ' + (parsed.source === 'midi' ? 'MIDI' : 'MusicXML'),
@@ -360,8 +360,22 @@
       backing,
       endBeat: Math.max(meter, Math.ceil(end / meter - 1e-9) * meter),
       imported: true
-    };
+    });
   }
 
-  window.PianoImport = { parse, readFile, defaultAssign, buildSong };
+  // Lege maten aan het begin weghalen (veel MIDI- en MusicXML-bestanden beginnen met een stille maat).
+  // Alleen hele maten, zodat de maatstrepen goed blijven vallen. Een opmaat blijft dus staan.
+  function trimLead(song) {
+    if (!song.notes || !song.notes.length) return song;
+    const first = song.notes.reduce((m, n) => Math.min(m, n.b), Infinity);
+    const shift = Math.floor(first / song.meter + 1e-9) * song.meter;
+    if (shift <= 0) return song;
+    return Object.assign({}, song, {
+      notes: song.notes.map(n => Object.assign({}, n, { b: n.b - shift })),
+      endBeat: Math.max(song.meter, song.endBeat - shift),
+      trimmed: (song.trimmed || 0) + shift / song.meter
+    });
+  }
+
+  window.PianoImport = { parse, readFile, defaultAssign, buildSong, trimLead };
 })();

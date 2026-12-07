@@ -219,6 +219,7 @@
   const prepared = new Map();
   function prepareImported(raw) {
     if (!prepared.has(raw.id)) {
+      raw = window.PianoImport.trimLead(raw);   // ook al eerder ingelezen liedjes: lege beginmaten eruit
       prepared.set(raw.id, Object.assign({}, raw, {
         melody: raw.notes.filter(n => n.hand === 'R'),
         hasLeft: raw.notes.some(n => n.hand === 'L')
