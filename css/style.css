@@ -257,3 +257,12 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-wid
 .tempo-line input[type=range] { width: 200px; accent-color: var(--accent); }
 .tempo-line .link { white-space: nowrap; }
 .live-score.hidden { display: none; }
+
+/* Stukjes */
+.parts { margin: -2px 0 10px; }
+.parts-size { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 800; color: var(--muted); }
+.part-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 10px; max-height: 190px; overflow: auto; }
+.part { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); }
+.part span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.part .song-stars { font-size: 14px; margin: 0; }
+.part.on { border-color: var(--accent); background: #2a2563; }

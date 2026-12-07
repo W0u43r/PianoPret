@@ -10,6 +10,7 @@ Leer piano spelen met live feedback van een MIDI-keyboard (getest met een Fazley
    - **Handen:** rechts, links of beide. De hand die je niet oefent speelt de app mee.
    - **Modus:** *Wachten* (het liedje loopt pas verder als je de juiste toets speelt) of *Op tempo* (het liedje loopt door; je krijgt punten voor perfect ≤100 ms, goed ≤250 ms).
    - **Weergave:** vallende noten of bladmuziek met een meelopende cursor.
+   - **Oefenen:** het hele liedje, of *in stukjes* van 4 of 8 maten. Elk stukje heeft eigen sterren en een eigen opbouwtempo; na het laatste stukje speel je het hele liedje.
    - **Tempo:** *Vast* (kies 50–120%) of *Opbouwen* (begint op 60%; na elke keer goed spelen 10% sneller, tot 100%).
    - **🎧 Luisteren:** de app speelt het hele liedje eerst voor, met alle partijen, en daarna speel je het zelf.
 

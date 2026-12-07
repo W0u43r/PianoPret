@@ -22,7 +22,7 @@
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
-    s.settings = Object.assign({ tempo: 100, tempoMode: 'fixed', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
+    s.settings = Object.assign({ tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
       Object.keys(p.best || {}).forEach(k => {
@@ -54,6 +54,7 @@
     const per = {};
     Object.entries(p.best || {}).forEach(([k, b]) => {
       const id = k.split('|')[0];
+      if (id.includes('#')) return;   // sterren van stukjes tellen niet als apart liedje
       per[id] = Math.max(per[id] || 0, b.stars || 0);
     });
     return Object.values(per).reduce((a, b) => a + b, 0);
@@ -296,7 +297,8 @@
     store.imported = store.imported.filter(x => x.id !== song.id);
     prepared.delete(song.id);
     store.profiles.forEach(p => {
-      Object.keys(p.best || {}).forEach(k => { if (k.split('|')[0] === song.id) delete p.best[k]; });
+      Object.keys(p.best || {}).forEach(k => { const id = k.split('|')[0]; if (id === song.id || id.startsWith(song.id + '#')) delete p.best[k]; });
+      Object.keys(p.tempoBuild || {}).forEach(k => { if (k.startsWith(song.id + '|') || k.startsWith(song.id + '#')) delete p.tempoBuild[k]; });
       p.review = (p.review || []).filter(r => r.song !== song.id);
     });
     save();
@@ -461,6 +463,7 @@
 
   function openSetup(song) {
     setupSong = song;
+    pickFirstPart(song);
     $('#setup-title').textContent = song.title;
     $('#setup-sub').textContent = song.subtitle;
     renderSetup();
@@ -477,12 +480,15 @@
                      (key === 'view' && b.dataset.v === 'sheet' && !Sheet.available());
       });
     });
+    // stukjes
+    $('#setup-parts').classList.toggle('hidden', s.split !== 'parts');
+    if (s.split === 'parts') renderParts();
     // tempo: vast of opbouwen
     $('#setup-tempo-fixed').classList.toggle('hidden', s.tempoMode !== 'fixed');
     $('#setup-tempo-build').classList.toggle('hidden', s.tempoMode !== 'build');
     $('#setup-tempo').value = s.tempo;
     $('#setup-tempo-val').textContent = s.tempo + '%';
-    const lvl = buildLevel(profile(), buildKeyFor(setupSong, s.hands, s.mode));
+    const lvl = buildLevel(profile(), buildKeyFor(setupTarget(), s.hands, s.mode));
     $('#setup-build-text').textContent = `Nu op ${lvl}%. Speel je het goed (2 of 3 sterren), dan gaat het de volgende keer ${BUILD_STEP}% sneller, tot 100%.`;
     $('#setup-build-reset').classList.toggle('hidden', lvl === BUILD_START);
     $('#setup-help').textContent = s.mode === 'wait'
@@ -507,8 +513,54 @@
     });
   });
   $('#setup-cancel').onclick = () => $('#setup').classList.add('hidden');
-  $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong); };
-  $('#setup-listen').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, Object.assign(freeOpts(), { listen: true })); };
+  const setupOpts = extra => Object.assign(freeOpts(), store.settings.split === 'parts' ? { part: partsOf(setupSong)[setupPart] } : {}, extra);
+  $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, setupOpts()); };
+  $('#setup-listen').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, setupOpts({ listen: true })); };
+
+  /* ---------------- Stukjes ---------------- */
+  let setupPart = 0;
+  const measuresOf = song => Math.ceil(song.endBeat / song.meter - 1e-9);
+  function partsOf(song) {
+    const size = +store.settings.partSize || 4;
+    const total = measuresOf(song);
+    const out = [];
+    for (let m0 = 0; m0 < total; m0 += size) out.push({ m0, len: Math.min(size, total - m0) });
+    return out;
+  }
+  const partSong = (song, part) => Lessons.snippetSong(song, part.m0, part.len, 1);
+  // het stukje (of hele liedje) dat in het instelscherm gekozen is
+  function setupTarget() {
+    if (store.settings.split !== 'parts') return setupSong;
+    const parts = partsOf(setupSong);
+    return partSong(setupSong, parts[Math.min(setupPart, parts.length - 1)]);
+  }
+  function partStars(p, song, part, hands, mode) {
+    const key = song.id + '#' + part.m0 + '+' + part.len + '|' + (song.hasLeft ? hands : 'R') + '|' + mode;
+    const b = p && p.best && p.best[key];
+    return b ? b.stars : 0;
+  }
+  function renderParts() {
+    const s = store.settings, p = profile();
+    const parts = partsOf(setupSong);
+    if (setupPart >= parts.length) setupPart = 0;
+    $('#setup-part-list').innerHTML = parts.map((pt, i) =>
+      `<button class="part${i === setupPart ? ' on' : ''}" data-i="${i}"><b>Stukje ${i + 1}</b>` +
+      `<span>maat ${pt.m0 + 1}–${pt.m0 + pt.len}</span>` +
+      `<span class="song-stars">${starHtml(partStars(p, setupSong, pt, s.hands, s.mode))}</span></button>`
+    ).join('');
+  }
+  $('#setup-part-list').addEventListener('click', e => {
+    const b = e.target.closest('.part');
+    if (!b) return;
+    setupPart = +b.dataset.i;
+    renderSetup();
+  });
+  // bij openen: het eerste stukje dat nog geen 2 sterren heeft
+  function pickFirstPart(song) {
+    const s = store.settings, p = profile();
+    const i = partsOf(song).findIndex(pt => partStars(p, song, pt, s.hands, s.mode) < 2);
+    setupPart = i < 0 ? 0 : i;
+  }
   $('#setup-tempo').oninput = () => {
     store.settings.tempo = +$('#setup-tempo').value;
     $('#setup-tempo-val').textContent = store.settings.tempo + '%';
@@ -518,14 +570,14 @@
   };
   $('#setup-build-reset').onclick = () => {
     const p = profile();
-    if (p && p.tempoBuild) delete p.tempoBuild[buildKeyFor(setupSong, store.settings.hands, store.settings.mode)];
+    if (p && p.tempoBuild) delete p.tempoBuild[buildKeyFor(setupTarget(), store.settings.hands, store.settings.mode)];
     save();
     renderSetup();
   };
 
   // Opbouwtempo: begint op 60% en gaat 10% omhoog na elke keer goed spelen.
   const BUILD_START = 60, BUILD_STEP = 10;
-  const buildKeyFor = (song, hands, mode) => song.id + '|' + (song.hasLeft ? hands : 'R') + '|' + mode;
+  const buildKeyFor = (song, hands, mode) => (song.partKey || song.id) + '|' + (song.hasLeft ? hands : 'R') + '|' + mode;
   const buildLevel = (p, key) => (p && p.tempoBuild && p.tempoBuild[key]) || BUILD_START;
   const freeOpts = () => ({
     hands: store.settings.hands, mode: store.settings.mode, view: store.settings.view,
@@ -597,6 +649,8 @@
   function startSong(song, opts) {
     const s = store.settings;
     opts = opts || freeOpts();
+    const baseSong = song;
+    if (opts.part) song = partSong(song, opts.part);
     Snd.init();
     Snd.setVolume('acc', s.accVol / 100);
     stopAccompaniment();
@@ -633,7 +687,7 @@
     }
 
     game = {
-      song, notes, play, groups, acc, hands, opts, listen, buildKey, tempoLabel,
+      song, baseSong, notes, play, groups, acc, hands, opts, listen, buildKey, tempoLabel,
       ctx: opts.ctx || { type: 'free' },
       tempoPct,
       mode: listen ? 'tempo' : opts.mode, view: opts.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
@@ -870,12 +924,12 @@
 
     const p = profile();
     let isRecord = false;
-    const key = game.song.id + '|' + game.hands + '|' + game.mode;
+    const key = (game.song.partKey || game.song.id) + '|' + game.hands + '|' + game.mode;
     let reviewText = '';
     if (p) {
       p.best = p.best || {};
       p.stats = p.stats || {};
-      if (game.ctx.type === 'review') {
+      if (game.ctx.type === 'review' || (game.song.isSnippet && !game.opts.part)) {
         reviewText = scheduleReview(p, score);
       } else {
         const prev = p.best[key];
@@ -930,8 +984,8 @@
   $('#btn-back').onclick = leavePlay;
   $('#btn-pause').onclick = () => togglePause();
   $('#btn-resume').onclick = () => togglePause(false);
-  $('#btn-restart').onclick = () => game && startSong(game.song, game.opts);
-  $('#res-again').onclick = () => startSong(game.song, game.opts);
+  $('#btn-restart').onclick = () => game && startSong(game.baseSong, game.opts);
+  $('#res-again').onclick = () => startSong(game.baseSong, game.opts);
   $('#res-songs').onclick = leavePlay;
   $('#res-next').onclick = () => { const nx = nextAction(); if (nx) nx.go(); };
 
@@ -939,7 +993,13 @@
   function nextAction() {
     if (!game) return null;
     const c = game.ctx;
-    if (game.listen) return { label: 'Zelf spelen ▶', go: () => startSong(game.song, Object.assign({}, game.opts, { listen: false })) };
+    if (game.listen) return { label: 'Zelf spelen ▶', go: () => startSong(game.baseSong, Object.assign({}, game.opts, { listen: false })) };
+    if (game.opts.part) {
+      const parts = partsOf(game.baseSong);
+      const i = parts.findIndex(pt => pt.m0 === game.opts.part.m0);
+      if (i >= 0 && i < parts.length - 1) return { label: 'Volgend stukje →', go: () => startSong(game.baseSong, Object.assign({}, game.opts, { part: parts[i + 1] })) };
+      return { label: 'Hele liedje ▶', go: () => startSong(game.baseSong, Object.assign({}, game.opts, { part: null })) };
+    }
     if (c.type === 'lesson') {
       const u = Lessons.units[c.ui];
       const ni = c.si + 1 < u.steps.length ? [c.ui, c.si + 1] : c.ui + 1 < Lessons.units.length ? [c.ui + 1, 0] : null;
@@ -1156,7 +1216,7 @@
       cx.fillStyle = 'rgba(255,255,255,0.10)';
       cx.fillRect(0, y, W, 1);
       cx.fillStyle = 'rgba(255,255,255,0.35)';
-      cx.fillText('maat ' + (mi + 1), 8, y - 5);
+      cx.fillText('maat ' + (mi + 1 + (game.song.isSnippet ? game.song.snippetStart || 0 : 0)), 8, y - 5);
     }
 
     // noten

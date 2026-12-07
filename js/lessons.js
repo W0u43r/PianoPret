@@ -118,7 +118,8 @@
       chords: song.chords ? chords : null,
       endBeat: reps * L,
       isSnippet: true,
-      snippetStart: m0
+      snippetStart: m0,
+      partKey: song.id + '#' + m0 + '+' + len
     });
   }
 

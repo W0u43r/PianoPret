@@ -11,7 +11,7 @@
   const BASS_OFFSET = 105;       // afstand tussen viool- en bassleutel
 
   let box = null, svgBox = null, cursor = null;
-  let notes = [], meter = 4, measures = 0, perLine = 4;
+  let notes = [], meter = 4, measures = 0, perLine = 4, mOffset = 0;
   let shownLine = -1, dirty = true, points = [];   // points: [{b, x}] van de bovenste regel
   let W = 0, H = 0;
 
@@ -46,6 +46,7 @@
     notes = gameNotes;
     meter = song.meter;
     measures = Math.ceil(song.endBeat / meter);
+    mOffset = song.isSnippet ? song.snippetStart || 0 : 0;   // echte maatnummers bij een stukje
     shownLine = -1;
     dirty = true;
   }
@@ -139,7 +140,7 @@
           tre.addTimeSignature(meter + '/4');
           bas.addTimeSignature(meter + '/4');
         }
-        tre.setMeasure(mi + 1);
+        tre.setMeasure(mi + 1 + mOffset);
       }
       tre.setContext(ctx).draw();
       bas.setContext(ctx).draw();
