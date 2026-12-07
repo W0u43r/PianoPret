@@ -311,7 +311,7 @@ h2 {
 }
 .step-node svg { width: 26px; height: 26px; }
 .step-node { color: var(--ink); }
-.step.done .step-node { background: var(--done-soft); border-color: var(--done); color: var(--done); }
+.step.done .step-node { background: linear-gradient(var(--done-soft), var(--done-soft)), var(--card); /* dicht, zodat het lijntje er niet doorheen loopt */ border-color: var(--done); color: var(--done); }
 .step.done .step-node::after {
   content: "✓"; position: absolute; right: -6px; top: -6px; width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; background: var(--done); color: #fff; font-size: 13px; font-weight: 900;
@@ -512,6 +512,7 @@ kbd {
 /* klaar, pauze, resultaat */
 .ready { min-width: 360px; }
 .ready-icon { font-size: 54px; }
+.ready-mode { margin: 4px auto 10px; }
 .result { min-width: 440px; }
 .big-stars { font-size: 66px; letter-spacing: 6px; }
 .big-stars i { display: inline-block; }

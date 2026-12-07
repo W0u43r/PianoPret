@@ -203,8 +203,15 @@
 
   function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }
   function stepStars(p, step) {
-    const b = p && p.best && p.best[Lessons.stepKey(step)];
-    return b ? b.stars : 0;
+    const key = Lessons.stepKey(step);
+    const b = p && p.best && p.best[key];
+    let stars = b ? b.stars : 0;
+    // een wachtstap telt ook als je hem op tempo hebt gespeeld (dat is moeilijker)
+    if (key.endsWith('|wait')) {
+      const t = p && p.best && p.best[key.slice(0, -5) + '|tempo'];
+      if (t) stars = Math.max(stars, t.stars);
+    }
+    return stars;
   }
   // Open is: alles tot en met één stap na de verste stap met een ster. Zo gaat niets op slot wat je
   // al gehaald hebt, ook niet als je een stap (bijv. via Vrij spelen) hebt overgeslagen.
@@ -882,6 +889,9 @@
     $('#result-overlay').classList.add('hidden');
     $('#ready-title').textContent = listen ? 'Klaar om te luisteren?' : 'Klaar om te spelen?';
     $('#ready-hint').textContent = handHint() + '.';
+    // wachten of op tempo: ook bij een les zelf te kiezen (niet bij luisteren of lastige stukjes)
+    $('#ready-mode').classList.toggle('hidden', listen || game.ctx.type === 'review');
+    document.querySelectorAll('#ready-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === game.mode));
     $('#ready-overlay').classList.remove('hidden');
     $('#progress-fill').style.width = '0%';
     updateCountIn();
@@ -1108,6 +1118,11 @@
     updateCountIn();
   }
   $('#btn-ready').onclick = () => startCountdown();
+  $('#ready-mode').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !game || !game.ready || b.dataset.v === game.mode) return;
+    startSong(game.baseSong, Object.assign({}, game.opts, { mode: b.dataset.v }));
+  });
 
   function stopAccompaniment() {
     if (game) { game.active.forEach(a => a.v.stop()); game.active = []; }
