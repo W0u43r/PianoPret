@@ -44,6 +44,8 @@ met verzonnen spelers (je eigen profielen worden niet aangeraakt). Een ander ont
 (`strak`, `nacht`, `speels`, `concert` of `muziekboek`). Eenmalig bekijken kan met bijvoorbeeld `index.html?theme=speels`.
 De kleuren staan in `css/themes.css`; ook het speelveld en de bladmuziek halen hun kleuren daaruit.
 
+**Donkere modus:** met de maan-knop rechtsboven. Zolang je die niet gebruikt, volgt de app de instelling van je computer. De keuze wordt onthouden. Eenmalig bekijken kan met `?mode=dark` of `?mode=light`.
+
 ## Online zetten
 Het is een statische site zonder build-stap: zet de map in een GitHub-repository en zet GitHub Pages aan (branch `main`, map `/`).
 

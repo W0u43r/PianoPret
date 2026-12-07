@@ -1326,6 +1326,10 @@
   }
   readPalette();
   document.addEventListener('pianopret:theme', () => { readPalette(); Sheet.markDirty(); });
+  const modeBtn = $('#mode-toggle');
+  const syncModeBtn = () => { modeBtn.title = window.PianoTheme.dark() ? 'Lichte modus' : 'Donkere modus'; };
+  modeBtn.onclick = () => { window.PianoTheme.setMode(window.PianoTheme.dark() ? 'light' : 'dark'); syncModeBtn(); };
+  syncModeBtn();
   const handPal = h => PAL[h === 'L' ? 'L' : 'R'];
   const font = (weight, size) => `${weight} ${size}px ${PAL.font}`;
 

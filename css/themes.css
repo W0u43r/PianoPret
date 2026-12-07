@@ -113,6 +113,80 @@ html[data-theme="strak"] .unit-num, html[data-theme="strak"] .lvl-chip { color: 
 html[data-theme="strak"] .home-tabs button { padding: 8px 18px; font-size: 15px; }
 html[data-theme="strak"] .tab-ico { display: none; }
 
+/* ── Strak, donker: zelfde ontwerp, donkere ondergrond. Aan via de maan-knop of de systeeminstelling ── */
+html[data-theme="strak"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #121418;
+  --surface: #1e2127;
+  --card: #181a1f;
+  --card2: #1e2127;
+  --line: #2c3038;
+  --line-strong: #40454f;
+  --ink: #eceef2;
+  --muted: #9aa0aa;
+  --accent: #6b97ff;
+  --accent-soft: rgba(91, 140, 255, .18);
+  --accent2: #7ea4ff;
+  --primary: #eceef2;
+  --on-primary: #121418;
+  --good: #4cc26a;
+  --bad: #ff6b6b;
+  --gold: #f5c02a;
+  --star-off: #32363e;
+  --done: #3fae5c;
+  --done-soft: rgba(76, 194, 106, .14);
+  --streak: #ffd84a;
+  --streak-ink: #16181d;
+  --lvl1: #4cc26a;
+  --lvl2: #6b97ff;
+  --lvl3: #f06595;
+  --own: #f0b400;
+  --review-bg: rgba(91, 140, 255, .13);
+  --review-line: rgba(91, 140, 255, .3);
+  --review-ink: #c5d3ff;
+  --topbar-bg: #121418;
+  --topbar-line: #2c3038;
+  --playbar-bg: #121418;
+  --overlay: rgba(0, 0, 0, .55);
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, .5), 0 0 0 1px #2c3038;
+  --seg-bg: #1e2127;
+  --seg-line: #1e2127;
+  --seg-on: #363a43;
+  --seg-on-ink: #eceef2;
+  --seg-on-shadow: none;
+  --tab-on: #eceef2;
+  --tab-on-ink: #121418;
+  --logo-bg: #2c3038;
+  --logo-white: #ffffff;
+  --logo-black: #121418;
+  /* bladmuziek blijft "papier", maar minder fel */
+  --sheet-paper: #e9e8e3;
+  --sheet-shadow: 0 0 0 1px #2c3038;
+  --sheet-other: #8d929b;
+  --cv-lane-top: #121418;
+  --cv-lane-bottom: #191c21;
+  --cv-lane-black: rgba(255, 255, 255, .025);
+  --cv-octave: rgba(255, 255, 255, .06);
+  --cv-measure: rgba(255, 255, 255, .1);
+  --cv-label: #6d727c;
+  --cv-hitline: #eceef2;
+  --cv-hitline-wait: #6b97ff;
+  --cv-other: rgba(154, 160, 170, .25);
+  --cv-target-line: #ffffff;
+  --cv-kb-bg: #0b0c0f;
+  --cv-felt: #4a7cf0;
+  --cv-white: #f2f2ef;
+  --cv-white-shade: #d4d4ce;
+  --cv-black: #16181d;
+  --cv-black-lip: #42454e;
+  --cv-good: #4cc26a;
+  --cv-bad: #ff6b6b;
+  --cv-c-label: #8a8f99;
+  --cv-perfect: #4cc26a;
+  --cv-ok: #f5c02a;
+  --cv-missed: #ff6b6b;
+}
+
 /* ── Speels: warm, rond en vrolijk, met dikke knoppen. Voor kinderen ── */
 html[data-theme="speels"] {
   --bg: #fff8ef;

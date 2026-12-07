@@ -144,6 +144,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .logo .lg-bg { fill: var(--logo-bg); }
 .logo .lg-w { fill: var(--logo-white); }
 .logo .lg-b { fill: var(--logo-black); }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.mode-btn {
+  width: 36px; height: 36px; flex: none; display: grid; place-items: center; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.mode-btn:hover { border-color: var(--line-strong); }
+.mode-btn svg { width: 18px; height: 18px; }
+.mode-btn .sun, html[data-mode="dark"] .mode-btn .moon { display: none; }
+html[data-mode="dark"] .mode-btn .sun { display: block; }
+html:not([data-theme="strak"]) .mode-btn { display: none; }
 .midi-pill {
   display: flex; align-items: center; gap: 8px;
   background: var(--card); border: 1px solid var(--line); border-radius: 999px;
