@@ -8,7 +8,7 @@
 
   const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const DUR_OK = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25];   // lengtes die de bladmuziek netjes kan tonen
-  const MAX_NOTES = 5000;
+  const MAX_NOTES = 10000;
   const Inst = window.PianoInstruments;
 
   /* ---------------- ZIP (voor .mxl) ---------------- */
