@@ -205,15 +205,15 @@
     const b = p && p.best && p.best[Lessons.stepKey(step)];
     return b ? b.stars : 0;
   }
-  function prevStep(ui, si) {
-    if (si > 0) return Lessons.units[ui].steps[si - 1];
-    if (ui === 0) return null;
-    const u = Lessons.units[ui - 1];
-    return u.steps[u.steps.length - 1];
-  }
+  // Open is: alles tot en met één stap na de verste stap met een ster. Zo gaat niets op slot wat je
+  // al gehaald hebt, ook niet als je een stap (bijv. via Vrij spelen) hebt overgeslagen.
   function stepUnlocked(p, ui, si) {
-    const prev = prevStep(ui, si);
-    return !prev || stepStars(p, prev) >= 1;
+    const flat = [];
+    Lessons.units.forEach((u, a) => u.steps.forEach((st, b) => flat.push({ st, a, b })));
+    let furthest = -1;
+    flat.forEach((x, i) => { if (stepStars(p, x.st) >= 1) furthest = i; });
+    const idx = flat.findIndex(x => x.a === ui && x.b === si);
+    return idx <= furthest + 1;
   }
   // lijn-icoontjes voor het leerpad (kleuren mee met het ontwerp)
   const svgIcon = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
