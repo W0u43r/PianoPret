@@ -47,7 +47,9 @@
     G7: { bass: 'G2', fifth: 'D2', notes: ['B2', 'F3', 'G3'], lh: 'G3', lf: 1 },
     Am: { bass: 'A2', fifth: 'E2', notes: ['C3', 'E3', 'A3'], lh: 'A2', lf: 5 },
     Dm: { bass: 'D2', fifth: 'A2', notes: ['D3', 'F3', 'A3'], lh: 'D3', lf: 4 },
-    Em: { bass: 'E2', fifth: 'B2', notes: ['B2', 'E3', 'G3'], lh: 'E3', lf: 3 }
+    Em: { bass: 'E2', fifth: 'B2', notes: ['B2', 'E3', 'G3'], lh: 'E3', lf: 3 },
+    D:  { bass: 'D2', fifth: 'A2', notes: ['D3', 'F#3', 'A3'], lh: 'D3', lf: 5 },
+    A:  { bass: 'A2', fifth: 'E2', notes: ['C#3', 'E3', 'A3'], lh: 'A3', lf: 1 }
   };
 
   // Maakt een eenvoudige "bas – akkoord – bas – akkoord" begeleiding.
@@ -135,6 +137,17 @@
       left: 'whole'
     },
     {
+      id: 'eendjes',
+      title: 'Alle eendjes zwemmen in het water',
+      subtitle: 'Kinderliedje – je pink reikt naar de A',
+      level: 1, bpm: 96, meter: 4,
+      melody:
+        'C4/1/1 D4/1/2 E4/1/3 F4/1/4 | G4/2/5 G4/2/5 | A4/1/5 A4/1/5 A4/1/5 A4/1/5 | G4/4/5 |' +
+        'A4/1/5 A4/1/5 A4/1/5 A4/1/5 | G4/4/5 | F4/1/4 F4/1/4 F4/1/4 F4/1/4 | E4/2/3 E4/2/3 | D4/1/2 D4/1/2 D4/1/2 D4/1/2 | C4/4/1',
+      chords: ['C', 'C', 'F', 'C', 'F', 'C', 'G7', 'C', 'G', 'C'],
+      left: 'whole'
+    },
+    {
       id: 'ode',
       title: 'Ode an die Freude',
       subtitle: 'Beethoven – vijf vingers, vijf noten',
@@ -159,6 +172,42 @@
       left: 'whole'
     },
     {
+      id: 'hanschen',
+      title: 'Hänschen klein',
+      subtitle: 'Duits kinderliedje – alle vijf vingers',
+      level: 2, bpm: 100, meter: 4,
+      melody:
+        'G4/1/5 E4/1/3 E4/2/3 | F4/1/4 D4/1/2 D4/2/2 | C4/1/1 D4/1/2 E4/1/3 F4/1/4 | G4/1/5 G4/1/5 G4/2/5 |' +
+        'G4/1/5 E4/1/3 E4/2/3 | F4/1/4 D4/1/2 D4/2/2 | C4/1/1 E4/1/3 G4/1/5 G4/1/5 | C4/4/1 |' +
+        'D4/1/2 D4/1/2 D4/1/2 D4/1/2 | D4/1/2 E4/1/3 F4/2/4 | E4/1/3 E4/1/3 E4/1/3 E4/1/3 | E4/1/3 F4/1/4 G4/2/5 |' +
+        'G4/1/5 E4/1/3 E4/2/3 | F4/1/4 D4/1/2 D4/2/2 | C4/1/1 E4/1/3 G4/1/5 G4/1/5 | C4/4/1',
+      chords: ['C', 'G7', 'C', 'C', 'C', 'G7', 'C', 'C', 'G7', 'G7', 'C', 'C', 'C', 'G7', 'C', 'C'],
+      left: 'whole'
+    },
+    {
+      id: 'walsje',
+      title: 'Klein walsje',
+      subtitle: 'In drie tellen: 1-2-3, 1-2-3',
+      level: 2, bpm: 108, meter: 3,
+      melody:
+        'C4/1/1 E4/1/3 G4/1/5 | G4/3/5 | F4/1/4 E4/1/3 D4/1/2 | E4/3/3 |' +
+        'C4/1/1 E4/1/3 G4/1/5 | G4/2/5 F4/1/4 | E4/1/3 D4/1/2 E4/1/3 | C4/3/1',
+      chords: ['C', 'C', 'G7', 'C', 'C', 'G7', 'G', 'C'],
+      left: 'whole'
+    },
+    {
+      id: 'vaderjacob',
+      title: 'Vader Jacob',
+      subtitle: 'Canon – met de lage G onder je duim',
+      level: 2, bpm: 100, meter: 4,
+      melody:
+        'C4/1/1 D4/1/2 E4/1/3 C4/1/1 | C4/1/1 D4/1/2 E4/1/3 C4/1/1 | E4/1/3 F4/1/4 G4/2/5 | E4/1/3 F4/1/4 G4/2/5 |' +
+        'G4/0.5/4 A4/0.5/5 G4/0.5/4 F4/0.5/3 E4/1/2 C4/1/1 | G4/0.5/4 A4/0.5/5 G4/0.5/4 F4/0.5/3 E4/1/2 C4/1/1 |' +
+        'C4/1/2 G3/1/1 C4/2/2 | C4/1/2 G3/1/1 C4/2/2',
+      chords: ['C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
+      left: 'half'
+    },
+    {
       id: 'jingle',
       title: 'Jingle Bells',
       subtitle: 'Refrein – met snelle achtste noten',
@@ -170,6 +219,17 @@
         'F4/1/4 F4/1/4 F4/1.5/4 F4/0.5/4 | F4/1/4 E4/1/3 E4/1/3 E4/0.5/3 E4/0.5/3 | G4/1/5 G4/1/5 F4/1/4 D4/1/2 | C4/4/1',
       chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'],
       left: 'half'
+    },
+    {
+      id: 'mary-d',
+      title: 'Mary in D',
+      subtitle: 'Je eerste zwarte toets: de F♯',
+      level: 3, bpm: 96, meter: 4,
+      melody:
+        'F#4/1/3 E4/1/2 D4/1/1 E4/1/2 | F#4/1/3 F#4/1/3 F#4/2/3 | E4/1/2 E4/1/2 E4/2/2 | F#4/1/3 A4/1/5 A4/2/5 |' +
+        'F#4/1/3 E4/1/2 D4/1/1 E4/1/2 | F#4/1/3 F#4/1/3 F#4/1/3 F#4/1/3 | E4/1/2 E4/1/2 F#4/1/3 E4/1/2 | D4/4/1',
+      chords: ['D', 'D', 'A', 'D', 'D', 'D', 'A', 'D'],
+      left: 'whole'
     }
   ];
 

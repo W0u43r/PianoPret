@@ -58,6 +58,50 @@
         { type: 'song', song: 'jingle', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'jingle', hands: 'B', mode: 'tempo' }
       ]
+    },
+    {
+      id: 'u6', title: 'Liedjes van vroeger', desc: 'Twee bekende kinderliedjes, en links alle vijf de vingers.',
+      steps: [
+        { type: 'song', song: 'eendjes', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'eendjes', hands: 'R', mode: 'tempo' },
+        { type: 'drill', id: 'd-lh-c5', title: 'Links: C tot G', notes: ['C3', 'D3', 'E3', 'F3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'eendjes', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'hanschen', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'hanschen', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'hanschen', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u7', title: 'Drie tellen', desc: 'Een wals: tel 1-2-3, 1-2-3. Een lange noot duurt nu drie tellen.',
+      steps: [
+        { type: 'song', song: 'walsje', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'walsje', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'walsje', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'walsje', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'walsje', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u8', title: 'Duim omlaag', desc: 'Vader Jacob: aan het eind speelt je duim de G onder de C.',
+      steps: [
+        { type: 'drill', id: 'd-g3', title: 'G, C, D, E', notes: ['G3', 'C4', 'D4', 'E4'], hand: 'R',
+          fingers: { G3: 1, C4: 2, D4: 3, E4: 4 } },
+        { type: 'song', song: 'vaderjacob', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'vaderjacob', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'vaderjacob', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'hanschen', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u9', title: 'Je eerste zwarte toets', desc: 'Duim op de D. Je middelvinger speelt de zwarte F♯.',
+      steps: [
+        { type: 'drill', id: 'd-d5', title: 'D, E, F♯, G, A', notes: ['D4', 'E4', 'F#4', 'G4', 'A4'], hand: 'R',
+          fingers: { D4: 1, E4: 2, 'F#4': 3, G4: 4, A4: 5 }, chordFor: { 2: 'D', 4: 'A', 6: 'D', 7: 'Em', 9: 'D' } },
+        { type: 'song', song: 'mary-d', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'mary-d', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'mary-d', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'mary-d', hands: 'B', mode: 'tempo' }
+      ]
     }
   ];
 
@@ -82,10 +126,11 @@
       const options = pool.filter(x => x !== prev);
       const p = i < pool.length ? pool[i] : options[Math.floor(Math.random() * options.length)];
       prev = p;
-      notes.push({ p, b: i * 2, d: 2, f: FINGER[step.hand][Songs.midiName(p, true)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
+      notes.push({ p, b: i * 2, d: 2, f: (step.fingers || FINGER[step.hand])[Songs.midiName(p, true)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
     }
     const chords = [];
-    for (let m = 0; m < DRILL_LEN / 2; m++) chords.push(CHORD_FOR[notes[m * 2].p % 12] || 'C');
+    const chordFor = step.chordFor || CHORD_FOR;
+    for (let m = 0; m < DRILL_LEN / 2; m++) chords.push(chordFor[notes[m * 2].p % 12] || (step.chordFor ? 'D' : 'C'));
     return {
       id: 'drill:' + step.id,
       title: 'Noten leren: ' + step.title,
