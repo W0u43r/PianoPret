@@ -899,20 +899,22 @@
   const heldVoices = new Map();  // geluid voor muis/computertoetsen
   const keyFx = new Map();       // korte kleurflits per toets
 
-  /* Eindscherm kiezen met je pianotoetsen:
-   * laagste toetsen (onder de C3) = Liedjes, links van de middelste C = Opnieuw, middelste C en hoger = Volgende. */
+  /* Eindscherm kiezen met je pianotoetsen, net als de knoppen van links naar rechts.
+   * Het keyboard (61 toetsen, C2–C7) in drie even grote stukken:
+   * links (C2–G3) = Liedjes, midden (G♯3–E5) = Opnieuw, rechts (F5–C7) = Volgende. */
+  const KEY_MID = 56, KEY_RIGHT = 77;
   let resultAt = 0;
   function showResult() {
     resultAt = performance.now();
     const hasNext = $('#res-next').style.display !== 'none';
-    $('#res-keys').innerHTML = '🎹 Kies met je keyboard: <b>heel laag</b> = Liedjes · <b>links</b> = ' + esc($('#res-again').textContent) +
-      (hasNext ? ' · <b>rechts</b> = ' + esc($('#res-next').textContent.replace(/\s*[→▶]\s*$/, '')) : ' · <b>rechts</b> = ' + esc($('#res-again').textContent));
+    $('#res-keys').innerHTML = '🎹 Kies met je keyboard: <b>links</b> = Liedjes · <b>midden</b> = ' + esc($('#res-again').textContent) +
+      ' · <b>rechts</b> = ' + esc(hasNext ? $('#res-next').textContent.replace(/\s*[→▶]\s*$/, '') : $('#res-again').textContent);
     $('#result-overlay').classList.remove('hidden');
   }
   function resultKey(note) {
     if (performance.now() - resultAt < 1200) return;   // de laatste noot van het liedje telt niet als keuze
     const hasNext = $('#res-next').style.display !== 'none';
-    const btn = note < 48 ? $('#res-songs') : note < 60 || !hasNext ? $('#res-again') : $('#res-next');
+    const btn = note < KEY_MID ? $('#res-songs') : note < KEY_RIGHT || !hasNext ? $('#res-again') : $('#res-next');
     btn.classList.add('key-pick');
     setTimeout(() => { btn.classList.remove('key-pick'); btn.click(); }, 180);
     resultAt = Infinity;   // maar één keuze
