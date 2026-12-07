@@ -126,6 +126,35 @@
     });
     return fresh;
   }
+  // Gestopt of opnieuw begonnen voor het einde: de oefentijd levert toch punten op.
+  function bankPractice() {
+    const p = profile();
+    if (!p || !game || game.finished || game.banked || game.listen) return;
+    game.banked = true;
+    const sec = game.activeTime;
+    if (sec < 20) return;
+    ensureRewards(p);
+    const pts = Rewards.practicePoints(sec);
+    p.practiceSec = (p.practiceSec || 0) + sec;
+    p.xp += pts;
+    const fresh = checkAchievements(p, null);
+    save();
+    toast(`+${pts} punten voor ${fmtMin(sec)} oefenen` + (fresh.length ? ` · nieuwe prestatie: ${fresh.map(a => a.icon + ' ' + a.name).join(', ')}` : ''));
+  }
+  function fmtMin(sec) {
+    const m = Math.round(sec / 60);
+    if (m < 1) return 'even';
+    if (m < 60) return m + (m === 1 ? ' minuut' : ' minuten');
+    return Math.floor(m / 60) + ' uur' + (m % 60 ? ' en ' + (m % 60) + ' min' : '');
+  }
+  function toast(text) {
+    let el = $('#toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.remove('show'), 4500);
+  }
   function levelBar(p) {
     const L = Rewards.levelOf(p.xp);
     const pct = Math.round(100 * (p.xp - L.from) / (L.to - L.from));
@@ -138,7 +167,8 @@
     ensureRewards(p);
     const got = Rewards.ACH.filter(a => p.ach[a.id]).length;
     $('#ach-level').innerHTML = levelBar(p);
-    $('#ach-count').textContent = `Prestaties: ${got} van ${Rewards.ACH.length}`;
+    $('#ach-count').textContent = `Prestaties: ${got} van ${Rewards.ACH.length}` +
+      ` · in totaal ${fmtMin(p.practiceSec || 0).replace('even', 'nog geen minuut')} geoefend`;
     $('#ach-grid').innerHTML = Rewards.ACH.map(a => {
       const on = p.ach[a.id];
       return `<div class="ach-item${on ? ' on' : ''}" title="${esc(a.how)}"><span class="ach-ico">${on ? a.icon : '🔒'}</span>` +
@@ -825,6 +855,7 @@
 
   function noteOn(note, vel, src) {
     down.add(note);
+    if (game) game.lastKey = performance.now();
     if (src !== 'midi') {
       Snd.init();
       const old = heldVoices.get(note);
@@ -890,6 +921,7 @@
   let game = null;
 
   function startSong(song, opts) {
+    bankPractice();
     const s = store.settings;
     opts = opts || freeOpts();
     const baseSong = song;
@@ -944,6 +976,7 @@
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
       perfect: 0, good: 0, missed: 0, offsets: [], short: 0, held: new Map(),
+      activeTime: 0, lastKey: performance.now(), banked: false,
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
       ready: true, countdown: 0,
@@ -1068,6 +1101,8 @@
       updateCountIn();
       return;
     }
+    // oefentijd: telt alleen als je de laatste 15 seconden een toets hebt aangeslagen
+    if (!game.listen && performance.now() - game.lastKey < 15000) game.activeTime += Math.min(dt, 0.25);
     const s = store.settings;
     let nb = game.beat + dt * bps();
     const g = game.groups[game.gi];
@@ -1335,8 +1370,9 @@
         hits: game.hits, perfect: game.perfect, good: game.good, mistakes: game.mistakes, missed: game.missed,
         notes: game.mode === 'tempo' ? game.play.length : game.hits + game.mistakes,
         precision: store.settings.precision || 'normal', drill: !!game.song.isDrill, snippet: !!game.song.isSnippet,
-        imported: !!game.baseSong.imported, buildDone
+        imported: !!game.baseSong.imported, buildDone, practiceSec: game.activeTime
       };
+      p.practiceSec = (p.practiceSec || 0) + game.activeTime;
       const before = Rewards.levelOf(p.xp).level;
       const pts = Rewards.points(g, firstToday);
       p.plays++;
@@ -1373,6 +1409,7 @@
 
   /* ---------------- Bediening ---------------- */
   function leavePlay() {
+    bankPractice();
     if (game) { game.running = false; stopAccompaniment(); }
     game = null;
     $('#tempo').disabled = false;

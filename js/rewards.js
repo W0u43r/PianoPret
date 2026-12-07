@@ -36,6 +36,9 @@
     { id: 'streak30', icon: '🏆', name: 'Een maand lang', how: 'Speel dertig dagen op rij.', test: s => s.streak >= 30 },
     { id: 'songs5', icon: '🎵', name: 'Liedjesverzamelaar', how: 'Speel 5 verschillende liedjes.', test: s => s.songs >= 5 },
     { id: 'songs12', icon: '📚', name: 'Groot repertoire', how: 'Speel 12 verschillende liedjes.', test: s => s.songs >= 12 },
+    { id: 'min30', icon: '⏳', name: 'Half uurtje', how: 'Oefen in totaal 30 minuten.', test: s => (s.p.practiceSec || 0) >= 1800 },
+    { id: 'hour2', icon: '⌛', name: 'Twee uur', how: 'Oefen in totaal 2 uur.', test: s => (s.p.practiceSec || 0) >= 7200 },
+    { id: 'hour10', icon: '🕰️', name: 'Tien uur', how: 'Oefen in totaal 10 uur.', test: s => (s.p.practiceSec || 0) >= 36000 },
     { id: 'plays25', icon: '💪', name: 'Oefenbeest', how: 'Speel 25 keer.', test: s => s.plays >= 25 },
     { id: 'plays100', icon: '🦾', name: 'Honderd keer', how: 'Speel 100 keer.', test: s => s.plays >= 100 },
     { id: 'stars25', icon: '⭐', name: '25 sterren', how: 'Verzamel 25 sterren.', test: s => s.stars >= 25 },
@@ -48,6 +51,9 @@
     { id: 'level20', icon: '🥇', name: 'Niveau 20', how: 'Bereik niveau 20.', test: s => s.level >= 20 }
   ];
 
+  // Oefenen zelf levert ook punten op: 5 per minuut dat je echt speelt.
+  function practicePoints(sec) { return Math.round(sec / 12); }
+
   /* Punten voor één gespeeld liedje.
    * g = { mode, hits, perfect, good, notes, stars, record, firstTime, precision, drill, snippet } */
   function points(g, firstToday) {
@@ -58,10 +64,13 @@
     if (g.firstTime && g.stars >= 1) parts.push(['nieuw gehaald', 25]);
     else if (g.record) parts.push(['nieuw record', 15]);
     if (firstToday) parts.push(['eerste keer vandaag', 10]);
+    const prac = practicePoints(g.practiceSec || 0);
+    const mins = Math.round((g.practiceSec || 0) / 60);
+    if (prac) parts.push([mins ? mins + ' min geoefend' : 'geoefend', prac]);
     let total = parts.reduce((a, [, v]) => a + v, 0);
     if (g.precision === 'strict') { const bonus = Math.round(total * 0.5); parts.push(['Precies-bonus', bonus]); total += bonus; }
     return { total, parts };
   }
 
-  window.PianoRewards = { ACH, levelOf, xpFor, points };
+  window.PianoRewards = { ACH, levelOf, xpFor, points, practicePoints };
 })();
