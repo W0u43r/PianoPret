@@ -1043,6 +1043,7 @@
     const el = $('#countin');
     const set = (key, html, label, beats) => {
       el.classList.remove('hidden');
+      el.classList.add('clock');
       el.classList.toggle('beats', beats);
       if (key === countInKey) return;
       countInKey = key;
