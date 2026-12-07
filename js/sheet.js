@@ -1,0 +1,215 @@
+/* Pianopret – bladmuziek met een meelopende cursor (VexFlow).
+ * Toont een pianosysteem (rechterhand in de vioolsleutel, linkerhand in de bassleutel)
+ * met een paar maten per regel, plus de volgende regel eronder.
+ */
+(function () {
+  'use strict';
+
+  const KEYS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+  const DURS = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, '8', 1], [0.5, '8', 0], [0.25, '16', 0]];
+  const SYSTEM_H = 250;          // hoogte van één regel (twee notenbalken)
+  const BASS_OFFSET = 105;       // afstand tussen viool- en bassleutel
+
+  let box = null, svgBox = null, cursor = null;
+  let notes = [], meter = 4, measures = 0, perLine = 4;
+  let shownLine = -1, dirty = true, points = [];   // points: [{b, x}] van de bovenste regel
+  let W = 0, H = 0;
+
+  const available = () => !!(window.Vex && window.Vex.Flow);
+
+  function vexDur(d) {
+    for (const [len, code, dots] of DURS) if (Math.abs(d - len) < 1e-6) return { code, dots };
+    return null;
+  }
+
+  // Splits een stuk tijd in rusten.
+  function restsFor(len) {
+    const out = [];
+    let rest = len;
+    while (rest > 1e-6) {
+      const pick = [4, 2, 1, 0.5, 0.25].find(x => x <= rest + 1e-6);
+      if (!pick) break;
+      out.push(pick);
+      rest -= pick;
+    }
+    return out;
+  }
+
+  function attach(container) {
+    box = container;
+    box.innerHTML = '<div class="sheet-svg"></div><div class="sheet-cursor"></div>';
+    svgBox = box.querySelector('.sheet-svg');
+    cursor = box.querySelector('.sheet-cursor');
+  }
+
+  function load(song, gameNotes) {
+    notes = gameNotes;
+    meter = song.meter;
+    measures = Math.ceil(song.endBeat / meter);
+    shownLine = -1;
+    dirty = true;
+  }
+
+  function resize(w, h) {
+    W = w; H = h;
+    perLine = w > 1150 ? 4 : w > 760 ? 3 : 2;
+    dirty = true;
+  }
+
+  function markDirty() { dirty = true; }
+
+  function styleFor(n) {
+    if (n.hit) return '#2f9e44';
+    if (n.missed) return '#e03131';
+    if (!n.practice) return '#a3a9c9';
+    return n.hand === 'L' ? '#d9480f' : '#1d2350';
+  }
+
+  function buildTickables(VF, list, mStart, clef) {
+    const out = [];   // { note, b }
+    const add = (n, b) => out.push({ note: n, b });
+    let t = mStart;
+    const mEnd = mStart + meter;
+    // groepeer noten die tegelijk beginnen tot één akkoord
+    const groups = [];
+    list.forEach(n => {
+      const g = groups.find(x => Math.abs(x.b - n.b) < 1e-6);
+      if (g) g.notes.push(n); else groups.push({ b: n.b, d: n.d, notes: [n] });
+    });
+    groups.sort((a, b) => a.b - b.b);
+    const restKey = clef === 'treble' ? 'b/4' : 'd/3';
+    const pushRests = (from, len) => {
+      let b = from;
+      restsFor(len).forEach(r => {
+        const vd = vexDur(r);
+        add(new VF.StaveNote({ clef, keys: [restKey], duration: vd.code + 'r' }), b);
+        b += r;
+      });
+    };
+    groups.forEach(g => {
+      if (g.b > t + 1e-6) pushRests(t, g.b - t);
+      const d = Math.min(g.d, mEnd - g.b);
+      const vd = vexDur(d) || { code: 'q', dots: 0 };
+      const sorted = g.notes.slice().sort((a, b) => a.p - b.p);
+      const sn = new VF.StaveNote({
+        clef,
+        keys: sorted.map(n => KEYS[n.p % 12] + '/' + (Math.floor(n.p / 12) - 1)),
+        duration: vd.code + (vd.dots ? 'd' : ''),
+        auto_stem: true
+      });
+      sorted.forEach((n, i) => {
+        if (KEYS[n.p % 12].length > 1) sn.addModifier(new VF.Accidental('#'), i);
+      });
+      if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
+      const color = styleFor(sorted[0]);
+      sn.setStyle({ fillStyle: color, strokeStyle: color });
+      const fingers = sorted.filter(n => n.practice && n.f).map(n => n.f);
+      if (fingers.length) {
+        const a = new VF.Annotation(fingers.join(' '));
+        a.setFont('Nunito, Arial, sans-serif', 12, 'bold');
+        a.setVerticalJustification(clef === 'treble' ? VF.Annotation.VerticalJustify.TOP : VF.Annotation.VerticalJustify.BOTTOM);
+        sn.addModifier(a, 0);
+      }
+      add(sn, g.b);
+      t = g.b + d;
+    });
+    if (t < mEnd - 1e-6) pushRests(t, mEnd - t);
+    return out;
+  }
+
+  function renderSystem(VF, ctx, line, y) {
+    const m0 = line * perLine;
+    const count = Math.min(perLine, measures - m0);
+    if (count <= 0) return [];
+    const left = 18;
+    const extra = line === 0 ? 85 : 50;
+    const avail = W - left * 2;
+    const mw = (avail - extra) / perLine;
+    let x = left;
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      const mi = m0 + i;
+      const w = mw + (i === 0 ? extra : 0);
+      const tre = new VF.Stave(x, y, w);
+      const bas = new VF.Stave(x, y + BASS_OFFSET, w);
+      if (i === 0) {
+        tre.addClef('treble');
+        bas.addClef('bass');
+        if (line === 0) {
+          tre.addTimeSignature(meter + '/4');
+          bas.addTimeSignature(meter + '/4');
+        }
+        tre.setMeasure(mi + 1);
+      }
+      tre.setContext(ctx).draw();
+      bas.setContext(ctx).draw();
+      if (i === 0) {
+        new VF.StaveConnector(tre, bas).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw();
+        new VF.StaveConnector(tre, bas).setType(VF.StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw();
+      }
+      new VF.StaveConnector(tre, bas).setType(VF.StaveConnector.type.SINGLE_RIGHT).setContext(ctx).draw();
+
+      const mStart = mi * meter, mEnd = mStart + meter;
+      const inM = n => n.b >= mStart - 1e-6 && n.b < mEnd - 1e-6;
+      const tR = buildTickables(VF, notes.filter(n => n.hand !== 'L' && inM(n)), mStart, 'treble');
+      const tL = buildTickables(VF, notes.filter(n => n.hand === 'L' && inM(n)), mStart, 'bass');
+      const mk = list => {
+        const v = new VF.Voice({ num_beats: meter, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT);
+        v.addTickables(list.map(t => t.note));
+        return v;
+      };
+      const vR = mk(tR), vL = mk(tL);
+      const beams = [];
+      [tR, tL].forEach(list => {
+        try { beams.push(...VF.Beam.generateBeams(list.map(t => t.note))); } catch (e) { /* geen balken */ }
+      });
+      new VF.Formatter().joinVoices([vR]).joinVoices([vL]).format([vR, vL], tre.getX() + tre.getWidth() - tre.getNoteStartX() - 14);
+      vR.draw(ctx, tre);
+      vL.draw(ctx, bas);
+      beams.forEach(b => b.setContext(ctx).draw());
+
+      pts.push({ b: mStart, x: tre.getNoteStartX() });
+      tR.concat(tL).forEach(t => pts.push({ b: t.b, x: t.note.getAbsoluteX() + 6 }));
+      pts.push({ b: mEnd, x: tre.getX() + tre.getWidth() - 4 });
+      x += w;
+    }
+    pts.sort((a, b) => a.b - b.b || a.x - b.x);
+    // per tel de meest linkse x bewaren
+    return pts.filter((p, i) => i === 0 || Math.abs(p.b - pts[i - 1].b) > 1e-6);
+  }
+
+  function render(line) {
+    const VF = window.Vex.Flow;
+    svgBox.innerHTML = '';
+    const renderer = new VF.Renderer(svgBox, VF.Renderer.Backends.SVG);
+    const lines = H >= SYSTEM_H * 2 + 20 ? 2 : 1;
+    renderer.resize(W, Math.max(H, SYSTEM_H));
+    const ctx = renderer.getContext();
+    const top = Math.max(10, Math.round((H - SYSTEM_H * lines) / 2)) + 10;
+    points = renderSystem(VF, ctx, line, top + 20);
+    if (lines === 2) renderSystem(VF, ctx, line + 1, top + 20 + SYSTEM_H);
+    cursor.style.top = (top + 10) + 'px';
+    cursor.style.height = (BASS_OFFSET + 100) + 'px';
+    shownLine = line;
+    dirty = false;
+  }
+
+  function xAt(beat) {
+    if (!points.length) return 0;
+    if (beat <= points[0].b) return points[0].x;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      if (beat <= b.b) return a.x + (b.x - a.x) * ((beat - a.b) / (b.b - a.b));
+    }
+    return points[points.length - 1].x;
+  }
+
+  function update(beat) {
+    if (!box || !available() || !W) return;
+    const line = Math.min(Math.floor(Math.max(0, beat) / meter / perLine), Math.ceil(measures / perLine) - 1);
+    if (dirty || line !== shownLine) render(line);
+    cursor.style.transform = 'translateX(' + Math.round(xAt(Math.max(0, beat))) + 'px)';
+  }
+
+  window.PianoSheet = { available, attach, load, resize, markDirty, update };
+})();

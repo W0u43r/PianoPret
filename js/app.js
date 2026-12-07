@@ -1,10 +1,11 @@
-/* Pianopret – app: profielen, liedjeskeuze, speelmotor (wachtmodus) en weergave. */
+/* Pianopret – app: profielen, liedjeskeuze, speelmotor (wacht- en tempomodus) en weergave. */
 (function () {
   'use strict';
 
   const Songs = window.PianoSongs;
   const Snd = window.PianoAudio;
   const Midi = window.PianoMidi;
+  const Sheet = window.PianoSheet;
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +19,13 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leeg */ }
     s = s || {};
     s.profiles = s.profiles || [];
-    s.settings = Object.assign({ tempo: 100, accOn: true, accVol: 60, metro: false }, s.settings);
+    s.settings = Object.assign({ tempo: 100, accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
+    // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
+    s.profiles.forEach(p => {
+      Object.keys(p.best || {}).forEach(k => {
+        if (!k.includes('|')) { p.best[k + '|R|wait'] = p.best[k]; delete p.best[k]; }
+      });
+    });
     return s;
   }
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
@@ -39,8 +46,22 @@
     p.streak = { last: today, count };
   }
   function totalStars(p) {
-    return Object.values(p.best || {}).reduce((s, b) => s + (b.stars || 0), 0);
+    // per liedje telt de beste score
+    const per = {};
+    Object.entries(p.best || {}).forEach(([k, b]) => {
+      const id = k.split('|')[0];
+      per[id] = Math.max(per[id] || 0, b.stars || 0);
+    });
+    return Object.values(per).reduce((a, b) => a + b, 0);
   }
+  function bestFor(p, songId) {
+    let best = 0;
+    Object.entries(p.best || {}).forEach(([k, b]) => { if (k.split('|')[0] === songId) best = Math.max(best, b.stars || 0); });
+    return best;
+  }
+
+  const HANDS = { R: 'Rechterhand', L: 'Linkerhand', B: 'Beide handen' };
+  const MODES = { wait: 'Wachten', tempo: 'Op tempo' };
 
   /* ---------------- Schermen ---------------- */
   function show(id) {
@@ -64,7 +85,7 @@
         `<button class="profile-open"><span class="avatar">${p.emoji}</span>` +
         `<span class="pname">${esc(p.name)}</span><span class="pstars">⭐ ${totalStars(p)}</span></button>` +
         `<button class="profile-del" title="Profiel verwijderen">×</button>`;
-      card.querySelector('.profile-open').onclick = () => { store.current = p.id; save(); openSongs(); };
+      card.querySelector('.profile-open').onclick = () => { Snd.init(); store.current = p.id; save(); openSongs(); };
       card.querySelector('.profile-del').onclick = () => {
         if (confirm(`Profiel "${p.name}" en alle sterren verwijderen?`)) {
           store.profiles = store.profiles.filter(x => x.id !== p.id);
@@ -116,6 +137,7 @@
     store.profiles.push(p);
     store.current = p.id;
     save();
+    Snd.init();
     $('#profile-form').classList.add('hidden');
     openSongs();
   });
@@ -131,21 +153,67 @@
     const list = $('#song-list');
     list.innerHTML = '';
     Songs.list.forEach(song => {
-      const best = (p.best || {})[song.id];
-      const stars = best ? best.stars : 0;
+      const stars = bestFor(p, song.id);
       const card = document.createElement('button');
       card.className = 'song-card lvl' + song.level;
       card.innerHTML =
         `<span class="lvl-chip">Niveau ${song.level}</span>` +
         `<span class="song-title">${esc(song.title)}</span>` +
         `<span class="song-sub">${esc(song.subtitle)}</span>` +
-        `<span class="song-stars">${'<i class="on">★</i>'.repeat(stars)}${'<i>★</i>'.repeat(3 - stars)}</span>`;
-      card.onclick = () => startSong(song);
+        `<span class="song-stars">${starHtml(stars)}</span>`;
+      card.onclick = () => openSetup(song);
       list.appendChild(card);
     });
     show('screen-songs');
   }
   $('#who').onclick = () => { renderProfiles(); show('screen-profiles'); };
+
+  const starHtml = n => '<i class="on">★</i>'.repeat(n) + '<i>★</i>'.repeat(3 - n);
+
+  /* ---------------- Instellen voor het spelen ---------------- */
+  let setupSong = null;
+
+  function openSetup(song) {
+    setupSong = song;
+    $('#setup-title').textContent = song.title;
+    $('#setup-sub').textContent = song.subtitle;
+    renderSetup();
+    $('#setup').classList.remove('hidden');
+  }
+  function renderSetup() {
+    const s = store.settings;
+    if (!setupSong.hasLeft && s.hands !== 'R') s.hands = 'R';
+    document.querySelectorAll('#setup .seg').forEach(seg => {
+      const key = seg.dataset.key;
+      seg.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', s[key] === b.dataset.v);
+        b.disabled = (key === 'hands' && b.dataset.v !== 'R' && !setupSong.hasLeft) ||
+                     (key === 'view' && b.dataset.v === 'sheet' && !Sheet.available());
+      });
+    });
+    $('#setup-help').textContent = s.mode === 'wait'
+      ? 'Het liedje wacht tot je de goede toets speelt. Fijn om een nieuw liedje te leren.'
+      : 'Het liedje loopt door, net als met een band. Je krijgt punten voor op tijd spelen.';
+    if (!Sheet.available()) $('#setup-help').textContent += ' (Bladmuziek kon niet laden – is er internet?)';
+    const p = profile();
+    const rows = [];
+    ['R', 'L', 'B'].forEach(h => ['wait', 'tempo'].forEach(m => {
+      const b = p && p.best && p.best[setupSong.id + '|' + h + '|' + m];
+      if (b) rows.push(`<span>${HANDS[h]} · ${MODES[m]}</span><span class="song-stars">${starHtml(b.stars)}</span>`);
+    }));
+    $('#setup-best').innerHTML = rows.length ? '<div class="best-grid">' + rows.join('') + '</div>' : '';
+  }
+  document.querySelectorAll('#setup .seg').forEach(seg => {
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      store.settings[seg.dataset.key] = b.dataset.v;
+      save();
+      renderSetup();
+    });
+  });
+  $('#setup-cancel').onclick = () => $('#setup').classList.add('hidden');
+  $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong); };
 
   /* ---------------- MIDI & invoer ---------------- */
   Midi.init(status => {
@@ -203,7 +271,9 @@
   });
 
   /* ---------------- Speelmotor ---------------- */
-  const EARLY = 0.75;          // zoveel tellen te vroeg mag je een noot al spelen
+  const EARLY = 0.75;          // wachtmodus: zoveel tellen te vroeg mag je een noot al spelen
+  const PERFECT_S = 0.10;      // tempomodus: binnen 100 ms = perfect
+  const GOOD_S = 0.25;         //             binnen 250 ms = goed, anders gemist
   const VISIBLE_BEATS = 6;     // zoveel tellen zie je vooruit
   let game = null;
 
@@ -211,38 +281,61 @@
     Snd.init();
     Snd.setVolume('acc', store.settings.accVol / 100);
     stopAccompaniment();
-    const notes = song.melody.map(n => Object.assign({}, n, { hit: false }));
+    const s = store.settings;
+    const hands = song.hasLeft ? s.hands : 'R';
+    const practice = h => hands === 'B' || hands === h;
+    const notes = song.notes.map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
+    const play = notes.filter(n => n.practice);
     const groups = [];
-    notes.forEach(n => {
+    play.forEach(n => {
       const g = groups.length && Math.abs(groups[groups.length - 1].b - n.b) < 1e-6 ? groups[groups.length - 1] : null;
       if (g) g.notes.push(n); else groups.push({ b: n.b, notes: [n] });
     });
+    // begeleiding: akkoorden (zonder bas als er een linkerhand is) + de hand die je niet oefent
+    const acc = Songs.buildAccompaniment(song, { bass: !song.hasLeft })
+      .concat(notes.filter(n => !n.practice).map(n => ({ p: [n.p], b: n.b, d: n.d * 0.95, v: 0.75 })))
+      .sort((a, b) => a.b - b.b);
+
     const pitches = notes.map(n => n.p);
     const lo = Math.min.apply(null, pitches), hi = Math.max.apply(null, pitches);
     kb.low = Math.min(48, Math.floor(lo / 12) * 12);
     kb.high = Math.max(84, Math.ceil((hi + 1) / 12) * 12);
 
     game = {
-      song, notes, groups,
-      acc: Songs.buildAccompaniment(song),
+      song, notes, play, groups, acc, hands,
+      mode: s.mode, view: s.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
       ai: 0, active: [],
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
+      perfect: 0, good: 0, missed: 0, offsets: [],
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
       endBeat: song.endBeat
     };
     particles.length = 0;
+    popups.length = 0;
     $('#play-title').textContent = song.title;
+    $('#play-mode').textContent = HANDS[hands] + ' · ' + MODES[game.mode];
     $('#pause-overlay').classList.add('hidden');
     $('#result-overlay').classList.add('hidden');
     $('#btn-pause').textContent = '⏸';
+    $('#sheet').classList.toggle('hidden', game.view !== 'sheet');
+    if (game.view === 'sheet') Sheet.load(song, notes);
+    $('#sc-good-wrap').classList.toggle('hidden', game.mode !== 'tempo');
     updateHint();
     updateScore();
     show('screen-play');
   }
 
+  const bps = () => (game.song.bpm * store.settings.tempo / 100) / 60;
+  const measureOf = b => Math.floor(Math.max(0, b) / game.song.meter);
+  function addError(b) {
+    const m = measureOf(b);
+    game.errByMeasure[m] = (game.errByMeasure[m] || 0) + 1;
+  }
+
   function judge(note) {
+    if (game.mode === 'tempo') return judgeTempo(note);
     const g = game.groups[game.gi];
     if (g && game.beat >= g.b - EARLY) {
       const n = g.notes.find(x => x.p === note && !x.hit);
@@ -251,6 +344,7 @@
         game.hits++;
         flash(note, 'good');
         burst(note);
+        Sheet.markDirty();
         if (g.notes.every(x => x.hit)) { game.gi++; game.waitTime = 0; updateHint(); }
         updateScore();
         return;
@@ -259,8 +353,38 @@
     }
     if (game.beat < 0) { flash(note, 'neutral'); return; } // tijdens het aftellen telt niets mee
     game.mistakes++;
-    const meas = Math.floor(Math.max(0, g ? g.b : game.beat) / game.song.meter);
-    game.errByMeasure[meas] = (game.errByMeasure[meas] || 0) + 1;
+    addError(g ? g.b : game.beat);
+    flash(note, 'bad');
+    updateScore();
+  }
+
+  function judgeTempo(note) {
+    const win = GOOD_S * bps();
+    let best = null;
+    game.play.forEach(n => {
+      if (n.hit || n.missed || n.p !== note) return;
+      const d = game.beat - n.b;
+      if (Math.abs(d) <= win && (!best || Math.abs(d) < Math.abs(best.d))) best = { n, d };
+    });
+    if (best) {
+      const ms = best.d / bps() * 1000;
+      best.n.hit = true;
+      best.n.offset = ms;
+      game.offsets.push(ms);
+      game.hits++;
+      const perfect = Math.abs(ms) <= PERFECT_S * 1000;
+      if (perfect) game.perfect++; else game.good++;
+      popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? '#8ce99a' : '#ffe066');
+      flash(note, 'good');
+      if (perfect) burst(note);
+      Sheet.markDirty();
+      updateHint();
+      updateScore();
+      return;
+    }
+    if (game.beat < -EARLY) { flash(note, 'neutral'); return; }
+    game.mistakes++;
+    addError(game.beat);
     flash(note, 'bad');
     updateScore();
   }
@@ -268,15 +392,16 @@
   function update(dt) {
     if (!game || !game.running || game.paused || game.finished) return;
     const s = store.settings;
-    const bps = (game.song.bpm * s.tempo / 100) / 60;
-    let nb = game.beat + dt * bps;
+    let nb = game.beat + dt * bps();
     const g = game.groups[game.gi];
-    if (g && nb >= g.b) {
-      nb = Math.max(game.beat, g.b);
-      game.waiting = true;
-      game.waitTime += dt;
-    } else {
-      game.waiting = false;
+    if (game.mode === 'wait') {
+      if (g && nb >= g.b) {
+        nb = Math.max(game.beat, g.b);
+        game.waiting = true;
+        game.waitTime += dt;
+      } else {
+        game.waiting = false;
+      }
     }
 
     // aftellen en metronoom
@@ -294,9 +419,40 @@
       return true;
     });
 
+    // tempomodus: noten die voorbij zijn tellen als gemist
+    if (game.mode === 'tempo') {
+      const win = GOOD_S * bps();
+      let changed = false;
+      game.play.forEach(n => {
+        if (!n.hit && !n.missed && nb - n.b > win) {
+          n.missed = true;
+          game.missed++;
+          addError(n.b);
+          popup(n.p, 'Gemist', '#ff8787');
+          changed = true;
+        }
+      });
+      if (changed) { Sheet.markDirty(); updateHint(); updateScore(); }
+    }
+
     game.beat = nb;
     $('#progress-fill').style.width = Math.max(0, Math.min(100, (nb / game.endBeat) * 100)) + '%';
-    if (!g && nb >= game.endBeat) finish();
+    updateCountIn();
+    const done = game.mode === 'wait' ? !g && nb >= game.endBeat : nb >= game.endBeat + 0.25;
+    if (done) finish();
+  }
+
+  function updateCountIn() {
+    const el = $('#countin');
+    if (game.beat < 0 && !game.paused) {
+      const n = game.song.meter - Math.ceil(-game.beat) + 1;
+      el.classList.toggle('hidden', n < 1);
+      el.firstElementChild.textContent = Math.max(1, n);
+      el.lastElementChild.textContent = game.hands === 'L' ? 'Leg je linkerpink op de C'
+        : game.hands === 'B' ? 'Rechterduim en linkerpink op de C' : 'Leg je rechterduim op de C';
+    } else {
+      el.classList.add('hidden');
+    }
   }
 
   function stopAccompaniment() {
@@ -311,15 +467,29 @@
     $('#btn-pause').textContent = game.paused ? '▶' : '⏸';
   }
 
+  const handWord = h => (h === 'L' ? 'links' : 'rechts');
+  function nextNotes() {
+    if (game.mode === 'wait') {
+      const g = game.groups[game.gi];
+      return g ? g.notes.filter(n => !n.hit) : [];
+    }
+    const open = game.play.filter(n => !n.hit && !n.missed);
+    if (!open.length) return [];
+    const b = open[0].b;
+    return open.filter(n => Math.abs(n.b - b) < 1e-6);
+  }
   function updateHint() {
-    const g = game && game.groups[game.gi];
-    if (!g) { $('#hint').innerHTML = 'Bijna klaar…'; return; }
-    $('#hint').innerHTML = 'Speel ' + g.notes.filter(n => !n.hit)
-      .map(n => `<b>${Songs.midiName(n.p)}</b>${n.f ? ` <span class="finger">vinger ${n.f}</span>` : ''}`).join(' + ');
+    const list = game ? nextNotes() : [];
+    if (!list.length) { $('#hint').innerHTML = 'Bijna klaar…'; return; }
+    $('#hint').innerHTML = 'Speel ' + list.map(n =>
+      `<b class="h${n.hand}">${Songs.midiName(n.p)}</b>` +
+      (n.f ? ` <span class="finger">${game.hands === 'B' ? handWord(n.hand) + ' ' : ''}vinger ${n.f}</span>` : '')
+    ).join(' + ');
   }
   function updateScore() {
-    $('#sc-hits').textContent = game.hits;
-    $('#sc-miss').textContent = game.mistakes;
+    $('#sc-hits').textContent = game.mode === 'tempo' ? game.perfect : game.hits;
+    $('#sc-good').textContent = game.good;
+    $('#sc-miss').textContent = game.mistakes + game.missed;
   }
 
   function finish() {
@@ -327,18 +497,34 @@
     game.running = false;
     const thisGame = game;
     setTimeout(() => { if (game === thisGame) stopAccompaniment(); }, 900);
-    const total = game.hits + game.mistakes;
-    const acc = total ? game.hits / total : 1;
-    const stars = acc >= 0.95 ? 3 : acc >= 0.8 ? 2 : 1;
+
+    let stars, score, stats, note;
+    if (game.mode === 'wait') {
+      const total = game.hits + game.mistakes;
+      score = total ? game.hits / total : 1;
+      stars = score >= 0.95 ? 3 : score >= 0.8 ? 2 : 1;
+      stats = [[game.hits, 'goede noten'], [game.mistakes, 'foutjes'], [Math.round(score * 100) + '%', 'nauwkeurig']];
+    } else {
+      const n = game.play.length || 1;
+      score = Math.max(0, Math.min(1, (game.perfect + 0.7 * game.good) / n - 0.02 * game.mistakes));
+      stars = score >= 0.9 ? 3 : score >= 0.7 ? 2 : score >= 0.4 ? 1 : 0;
+      stats = [[game.perfect, 'perfect'], [game.good, 'goed'], [game.missed, 'gemist'], [game.mistakes, 'foute toetsen']];
+      if (game.offsets.length) {
+        const avg = game.offsets.reduce((a, b) => a + b, 0) / game.offsets.length;
+        note = Math.abs(avg) < 30 ? 'Je timing is precies goed!'
+          : `Je speelde gemiddeld ${Math.round(Math.abs(avg))} ms te ${avg < 0 ? 'vroeg' : 'laat'}.`;
+      }
+    }
 
     const p = profile();
     let isRecord = false;
+    const key = game.song.id + '|' + game.hands + '|' + game.mode;
     if (p) {
       p.best = p.best || {};
       p.stats = p.stats || {};
-      const prev = p.best[game.song.id];
-      if (!prev || stars > prev.stars || (stars === prev.stars && acc > prev.acc)) {
-        p.best[game.song.id] = { stars, acc };
+      const prev = p.best[key];
+      if (!prev || stars > prev.stars || (stars === prev.stars && score > prev.acc)) {
+        p.best[key] = { stars, acc: score };
         isRecord = !!prev;
       }
       const st = p.stats[game.song.id] = p.stats[game.song.id] || { plays: 0, errByMeasure: {} };
@@ -348,16 +534,15 @@
       save();
     }
 
-    const titles = ['Goed geprobeerd!', 'Netjes gespeeld!', 'Super gedaan!'];
-    $('#res-title').textContent = (isRecord ? 'Nieuw record! ' : '') + titles[stars - 1];
+    const titles = ['Nog even oefenen!', 'Goed geprobeerd!', 'Netjes gespeeld!', 'Super gedaan!'];
+    $('#res-title').textContent = (isRecord ? 'Nieuw record! ' : '') + titles[stars];
     $('#res-stars').innerHTML = [0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.25}s">★</i>`).join('');
-    $('#res-hits').textContent = game.hits;
-    $('#res-miss').textContent = game.mistakes;
-    $('#res-acc').textContent = Math.round(acc * 100) + '%';
+    $('#res-stats').innerHTML = stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
     const worst = Object.entries(game.errByMeasure).sort((a, b) => b[1] - a[1])[0];
-    $('#res-note').textContent = worst
+    const worstText = worst
       ? `Lastigste stukje: maat ${+worst[0] + 1} (${worst[1]} ${worst[1] === 1 ? 'foutje' : 'foutjes'}).`
       : 'Geen enkel foutje – knap!';
+    $('#res-note').textContent = (note ? note + ' ' : '') + worstText;
     const idx = Songs.list.indexOf(game.song);
     $('#res-next').style.display = idx < Songs.list.length - 1 ? '' : 'none';
     setTimeout(() => { if (game === thisGame) $('#result-overlay').classList.remove('hidden'); }, 600);
@@ -402,6 +587,9 @@
   let W = 0, H = 0;
   const kb = { low: 48, high: 84, keys: {}, whiteW: 0, top: 0, h: 0 };
   const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+  const SHEET_GAP = 46;   // strook tussen bladmuziek en toetsenbord voor de feedback
+
+  Sheet.attach($('#sheet'));
 
   function layout() {
     const r = cv.parentElement.getBoundingClientRect();
@@ -412,6 +600,9 @@
     cv.height = Math.round(H * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     buildKeys();
+    const sh = Math.max(0, kb.top - SHEET_GAP);
+    $('#sheet').style.height = sh + 'px';
+    Sheet.resize(W, sh);
   }
   new ResizeObserver(layout).observe(cv.parentElement);
 
@@ -457,8 +648,9 @@
   cv.addEventListener('pointerup', release);
   cv.addEventListener('pointercancel', release);
 
-  // vonkjes bij een goede noot
+  // vonkjes en tekstjes
   const particles = [];
+  const popups = [];
   function burst(note) {
     const k = kb.keys[note];
     if (!k) return;
@@ -470,9 +662,13 @@
       });
     }
   }
+  function popup(note, text, color) {
+    const k = kb.keys[note];
+    popups.push({ x: k ? k.x + k.w / 2 : W / 2, text, color, t: 0 });
+  }
 
   function roundRect(x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     cx.beginPath();
     cx.moveTo(x + r, y);
     cx.arcTo(x + w, y, x + w, y + h, r);
@@ -482,14 +678,20 @@
     cx.closePath();
   }
 
+  const COL = {
+    R: { base: '#5c7cfa', black: '#4c5fd6', target: '#9775fa', glow: '#b197fc', key: '208,191,255', bkey: '151,117,250', dot: '#7048e8' },
+    L: { base: '#f08c00', black: '#d9480f', target: '#ffa94d', glow: '#ffc078', key: '255,216,168', bkey: '247,103,7', dot: '#e8590c' }
+  };
+
   function draw(now, dt) {
     if (!game || !W) return;
     const hitY = kb.top;
     const ppb = hitY / VISIBLE_BEATS;
     const beat = game.beat;
     const meter = game.song.meter;
-    const g = game.groups[game.gi];
-    const targets = new Set(g ? g.notes.filter(n => !n.hit).map(n => n.p) : []);
+    const next = nextNotes();
+    const targets = new Map(next.map(n => [n.p, n]));
+    const pulse = game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 0.6;
 
     // achtergrond
     const bg = cx.createLinearGradient(0, 0, 0, hitY);
@@ -498,6 +700,41 @@
     cx.fillStyle = bg;
     cx.fillRect(0, 0, W, hitY);
 
+    if (game.view === 'notes') drawLane(now, hitY, ppb, beat, meter, targets);
+    else Sheet.update(beat);
+
+    // raaklijn
+    cx.fillStyle = game.waiting ? '#b197fc' : 'rgba(255,255,255,0.5)';
+    cx.fillRect(0, hitY - 2, W, 3);
+
+    // vonkjes
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.t += dt;
+      if (p.t >= p.life) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
+      cx.globalAlpha = 1 - p.t / p.life;
+      cx.fillStyle = i % 3 ? '#8ce99a' : '#ffe066';
+      cx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    // tekstjes (Perfect!, Gemist …)
+    cx.font = '900 16px Nunito, system-ui, sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.t += dt;
+      if (p.t >= 0.9) { popups.splice(i, 1); continue; }
+      cx.globalAlpha = 1 - p.t / 0.9;
+      cx.fillStyle = p.color;
+      cx.fillText(p.text, Math.min(W - 50, Math.max(50, p.x)), hitY - 20 - p.t * 30);
+    }
+    cx.globalAlpha = 1;
+
+    drawKeyboard(now, targets, pulse);
+  }
+
+  function drawLane(now, hitY, ppb, beat, meter, targets) {
     // banen voor zwarte toetsen
     cx.fillStyle = 'rgba(0,0,0,0.18)';
     for (let m = kb.low; m <= kb.high; m++) {
@@ -505,12 +742,12 @@
       if (k.black) cx.fillRect(k.x, 0, k.w, hitY);
     }
     // doellicht in de baan van de volgende noot
-    targets.forEach(p => {
-      const k = kb.keys[p];
+    targets.forEach(n => {
+      const k = kb.keys[n.p];
       if (!k) return;
       const lg = cx.createLinearGradient(0, hitY - 160, 0, hitY);
-      lg.addColorStop(0, 'rgba(151,117,250,0)');
-      lg.addColorStop(1, 'rgba(151,117,250,0.22)');
+      lg.addColorStop(0, 'rgba(255,255,255,0)');
+      lg.addColorStop(1, n.hand === 'L' ? 'rgba(255,169,77,0.22)' : 'rgba(151,117,250,0.22)');
       cx.fillStyle = lg;
       cx.fillRect(k.x, hitY - 160, k.w, 160);
     });
@@ -518,6 +755,7 @@
     // maatstrepen
     cx.font = '700 12px Nunito, system-ui, sans-serif';
     cx.textAlign = 'left';
+    cx.textBaseline = 'alphabetic';
     for (let mi = Math.max(0, Math.floor(beat / meter)); mi * meter <= game.endBeat; mi++) {
       const y = hitY - (mi * meter - beat) * ppb;
       if (y < 0) break;
@@ -539,16 +777,19 @@
       const yb = hitY - (n.b - beat) * ppb;
       const yt = yb - n.d * ppb;
       if (yb < 0 || yt > hitY) return;
+      const c = COL[n.hand] || COL.R;
       const pad = k.black ? 1 : 3;
       const x = k.x + pad, w = k.w - pad * 2, y = yt + 2, h = n.d * ppb - 4;
-      const isTarget = targets.has(n.p) && g && g.notes.includes(n);
-      let fill = k.black ? '#4c5fd6' : '#5c7cfa';
-      if (n.hit) fill = '#40c057';
-      else if (isTarget) fill = '#9775fa';
+      const isTarget = targets.get(n.p) === n;
+      let fill = k.black ? c.black : c.base;
+      if (!n.practice) fill = 'rgba(150,160,205,0.28)';
+      else if (n.hit) fill = '#40c057';
+      else if (n.missed) fill = 'rgba(224,49,49,0.7)';
+      else if (isTarget) fill = c.target;
       cx.save();
       if (isTarget) {
         const pulse = game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 1;
-        cx.shadowColor = '#b197fc';
+        cx.shadowColor = c.glow;
         cx.shadowBlur = 14 + 12 * pulse;
       }
       roundRect(x, y, w, h, 8);
@@ -562,7 +803,7 @@
         cx.stroke();
       }
       // vinger en nootnaam
-      if (h > 24 && w > 16) {
+      if (n.practice && h > 24 && w > 16) {
         const r = Math.min(11, w / 2 - 2);
         const cyy = y + h - r - 5;
         if (n.f) {
@@ -586,42 +827,9 @@
       }
     });
     cx.restore();
-
-    // raaklijn
-    cx.fillStyle = game.waiting ? '#b197fc' : 'rgba(255,255,255,0.5)';
-    cx.fillRect(0, hitY - 2, W, 3);
-
-    // vonkjes
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.t += dt;
-      if (p.t >= p.life) { particles.splice(i, 1); continue; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
-      cx.globalAlpha = 1 - p.t / p.life;
-      cx.fillStyle = i % 3 ? '#8ce99a' : '#ffe066';
-      cx.fillRect(p.x - 2, p.y - 2, 4, 4);
-    }
-    cx.globalAlpha = 1;
-
-    // aftellen
-    if (beat < 0 && !game.paused) {
-      const n = meter - Math.ceil(-beat) + 1;
-      if (n >= 1) {
-        cx.fillStyle = 'rgba(255,255,255,0.9)';
-        cx.font = '900 96px Nunito, system-ui, sans-serif';
-        cx.textAlign = 'center';
-        cx.textBaseline = 'middle';
-        cx.fillText(n, W / 2, hitY / 2);
-        cx.font = '800 18px Nunito, system-ui, sans-serif';
-        cx.fillStyle = 'rgba(255,255,255,0.6)';
-        cx.fillText('Leg je rechterduim op de C', W / 2, hitY / 2 + 70);
-      }
-    }
-
-    drawKeyboard(now, targets, g);
   }
 
-  function drawKeyboard(now, targets, g) {
+  function drawKeyboard(now, targets, pulse) {
     const top = kb.top, h = kb.h;
     cx.fillStyle = '#0b0d20';
     cx.fillRect(0, top, W, h);
@@ -629,9 +837,10 @@
       const fx = keyFx.get(m);
       if (fx && fx.until > now) return fx.type === 'good' ? '#51cf66' : fx.type === 'bad' ? '#ff6b6b' : (black ? '#5c6bc0' : '#c5cdfd');
       if (down.has(m)) return black ? '#5c6bc0' : '#c5cdfd';
-      if (targets.has(m)) {
-        const pulse = game && game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 0.6;
-        return black ? `rgba(151,117,250,${0.7 + 0.3 * pulse})` : `rgba(208,191,255,${0.65 + 0.35 * pulse})`;
+      const t = targets.get(m);
+      if (t) {
+        const c = COL[t.hand] || COL.R;
+        return black ? `rgba(${c.bkey},${0.7 + 0.3 * pulse})` : `rgba(${c.key},${0.65 + 0.35 * pulse})`;
       }
       return black ? '#1b1e2e' : '#fbfbff';
     };
@@ -659,25 +868,23 @@
       cx.fill();
     }
     // vingernummer op de doeltoets
-    if (g) {
-      g.notes.forEach(n => {
-        if (n.hit || !n.f) return;
-        const k = kb.keys[n.p];
-        if (!k) return;
-        const cxp = k.x + k.w / 2;
-        const cyp = k.black ? top + h * 0.6 - 18 : top + h - 40;
-        const r = Math.min(14, k.w / 2 - 3);
-        cx.fillStyle = '#7048e8';
-        cx.beginPath();
-        cx.arc(cxp, cyp, r, 0, Math.PI * 2);
-        cx.fill();
-        cx.fillStyle = '#fff';
-        cx.font = `900 ${Math.round(r * 1.25)}px Nunito, system-ui, sans-serif`;
-        cx.textAlign = 'center';
-        cx.textBaseline = 'middle';
-        cx.fillText(n.f, cxp, cyp + 1);
-      });
-    }
+    targets.forEach(n => {
+      if (!n.f) return;
+      const k = kb.keys[n.p];
+      if (!k) return;
+      const cxp = k.x + k.w / 2;
+      const cyp = k.black ? top + h * 0.6 - 18 : top + h - 40;
+      const r = Math.min(14, k.w / 2 - 3);
+      cx.fillStyle = (COL[n.hand] || COL.R).dot;
+      cx.beginPath();
+      cx.arc(cxp, cyp, r, 0, Math.PI * 2);
+      cx.fill();
+      cx.fillStyle = '#fff';
+      cx.font = `900 ${Math.round(r * 1.25)}px Nunito, system-ui, sans-serif`;
+      cx.textAlign = 'center';
+      cx.textBaseline = 'middle';
+      cx.fillText(n.f, cxp, cyp + 1);
+    });
   }
 
   let last = performance.now();
@@ -697,5 +904,5 @@
   show('screen-profiles');
 
   // Alleen voor testen in de console.
-  window.__pianopret = { get game() { return game; }, noteOn, noteOff, step: dt => update(dt) };
+  window.__pianopret = { get game() { return game; }, noteOn, noteOff, step: dt => update(dt), draw: () => draw(performance.now(), 0) };
 })();

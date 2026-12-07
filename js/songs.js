@@ -4,6 +4,8 @@
  *   melody: "NOOT/DUUR/VINGER ..."  bv. "E4/1/3" = E4, 1 tel, vinger 3 (1 = duim, 5 = pink)
  *           "R/1" = rust van 1 tel. Een "|" (maatstreep) mag, wordt genegeerd.
  *   chords: één akkoord per maat, of ["G","C"] voor twee akkoorden in één maat.
+ *   left:   linkerhand, gemaakt uit de akkoorden: 'whole' (grondtoon per maat/akkoord)
+ *           of 'half' (grondtoon op elke halve noot). Of een eigen string zoals melody.
  * Alle liedjes zijn publiek domein of zelf gecomponeerd.
  */
 (function () {
@@ -24,14 +26,14 @@
     return withOctave ? n + (Math.floor(midi / 12) - 1) : n;
   }
 
-  function parseMelody(str) {
+  function parseMelody(str, hand) {
     const out = [];
     let b = 0;
     str.split(/[\s|]+/).forEach(tok => {
       if (!tok) return;
       const [p, d, f] = tok.split('/');
       const dur = parseFloat(d);
-      if (p !== 'R') out.push({ p: noteToMidi(p), b, d: dur, f: f ? parseInt(f, 10) : null, hand: 'R' });
+      if (p !== 'R') out.push({ p: noteToMidi(p), b, d: dur, f: f ? parseInt(f, 10) : null, hand: hand || 'R' });
       b += dur;
     });
     return out;
@@ -39,17 +41,39 @@
 
   // Ligging van de akkoorden: links onder de melodie, bas een octaaf lager.
   const CHORDS = {
-    C:  { bass: 'C2', fifth: 'G2', notes: ['C3', 'E3', 'G3'] },
-    F:  { bass: 'F2', fifth: 'C2', notes: ['C3', 'F3', 'A3'] },
-    G:  { bass: 'G2', fifth: 'D2', notes: ['B2', 'D3', 'G3'] },
-    G7: { bass: 'G2', fifth: 'D2', notes: ['B2', 'F3', 'G3'] },
-    Am: { bass: 'A2', fifth: 'E2', notes: ['C3', 'E3', 'A3'] },
-    Dm: { bass: 'D2', fifth: 'A2', notes: ['D3', 'F3', 'A3'] },
-    Em: { bass: 'E2', fifth: 'B2', notes: ['B2', 'E3', 'G3'] }
+    C:  { bass: 'C2', fifth: 'G2', notes: ['C3', 'E3', 'G3'], lh: 'C3', lf: 5 },
+    F:  { bass: 'F2', fifth: 'C2', notes: ['C3', 'F3', 'A3'], lh: 'F3', lf: 2 },
+    G:  { bass: 'G2', fifth: 'D2', notes: ['B2', 'D3', 'G3'], lh: 'G3', lf: 1 },
+    G7: { bass: 'G2', fifth: 'D2', notes: ['B2', 'F3', 'G3'], lh: 'G3', lf: 1 },
+    Am: { bass: 'A2', fifth: 'E2', notes: ['C3', 'E3', 'A3'], lh: 'A2', lf: 5 },
+    Dm: { bass: 'D2', fifth: 'A2', notes: ['D3', 'F3', 'A3'], lh: 'D3', lf: 4 },
+    Em: { bass: 'E2', fifth: 'B2', notes: ['B2', 'E3', 'G3'], lh: 'E3', lf: 3 }
   };
 
   // Maakt een eenvoudige "bas – akkoord – bas – akkoord" begeleiding.
-  function buildAccompaniment(song) {
+  function buildLeft(song) {
+    if (!song.left) return [];
+    if (song.left !== 'whole' && song.left !== 'half') return parseMelody(song.left, 'L');
+    const out = [];
+    const m = song.meter;
+    song.chords.forEach((c, i) => {
+      const parts = Array.isArray(c) ? c : [c];
+      const len = m / parts.length;
+      parts.forEach((name, j) => {
+        const ch = CHORDS[name];
+        const start = i * m + j * len;
+        const step = song.left === 'half' && len >= 4 && i < song.chords.length - 1 ? 2 : len;
+        for (let b = start; b < start + len - 1e-6; b += step) {
+          out.push({ p: noteToMidi(ch.lh), b, d: step, f: ch.lf, hand: 'L' });
+        }
+      });
+    });
+    return out;
+  }
+
+  // opts.bass = false: geen baslijn (als de linkerhand die al speelt)
+  function buildAccompaniment(song, opts) {
+    const withBass = !opts || opts.bass !== false;
     const ev = [];
     const m = song.meter;
     const chord = name => {
@@ -63,13 +87,13 @@
       const last = i === song.chords.length - 1;
       if (last && parts.length === 1) {
         const ch = chord(c);
-        ev.push({ p: [noteToMidi(ch.bass)], b: start, d: m, v: 0.8 });
+        if (withBass) ev.push({ p: [noteToMidi(ch.bass)], b: start, d: m, v: 0.8 });
         ev.push({ p: ch.notes.map(noteToMidi), b: start, d: m, v: 0.5 });
         return;
       }
       if (m === 3) {
         const ch = chord(parts[0]);
-        ev.push({ p: [noteToMidi(ch.bass)], b: start, d: 1, v: 0.8 });
+        if (withBass) ev.push({ p: [noteToMidi(ch.bass)], b: start, d: 1, v: 0.8 });
         ev.push({ p: ch.notes.map(noteToMidi), b: start + 1, d: 0.9, v: 0.45 });
         ev.push({ p: ch.notes.map(noteToMidi), b: start + 2, d: 0.9, v: 0.45 });
         return;
@@ -79,7 +103,7 @@
         const ch = chord(hc);
         const b0 = start + h * 2;
         const bass = parts.length === 1 && h === 1 ? ch.fifth : ch.bass;
-        ev.push({ p: [noteToMidi(bass)], b: b0, d: 1.9, v: 0.8 });
+        if (withBass) ev.push({ p: [noteToMidi(bass)], b: b0, d: 1.9, v: 0.8 });
         ev.push({ p: ch.notes.map(noteToMidi), b: b0 + 1, d: 0.9, v: 0.45 });
       });
     });
@@ -95,7 +119,8 @@
       melody:
         'C4/1/1 D4/1/2 E4/2/3 | E4/1/3 D4/1/2 C4/2/1 | C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/4/1 |' +
         'E4/1/3 E4/1/3 D4/1/2 D4/1/2 | C4/1/1 D4/1/2 E4/2/3 | D4/1/2 E4/1/3 D4/1/2 D4/1/2 | C4/4/1',
-      chords: ['C', 'C', ['C', 'G'], 'C', ['C', 'G'], 'C', 'G', 'C']
+      chords: ['C', 'C', ['C', 'G'], 'C', ['C', 'G'], 'C', 'G', 'C'],
+      left: 'whole'
     },
     {
       id: 'mary',
@@ -105,7 +130,8 @@
       melody:
         'E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/1/3 E4/1/3 E4/2/3 | D4/1/2 D4/1/2 D4/2/2 | E4/1/3 G4/1/5 G4/2/5 |' +
         'E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/1/3 E4/1/3 E4/1/3 E4/1/3 | D4/1/2 D4/1/2 E4/1/3 D4/1/2 | C4/4/1',
-      chords: ['C', 'C', 'G', 'C', 'C', 'C', 'G', 'C']
+      chords: ['C', 'C', 'G', 'C', 'C', 'C', 'G', 'C'],
+      left: 'whole'
     },
     {
       id: 'ode',
@@ -115,7 +141,8 @@
       melody:
         'E4/1/3 E4/1/3 F4/1/4 G4/1/5 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 C4/1/1 D4/1/2 E4/1/3 | E4/1.5/3 D4/0.5/2 D4/2/2 |' +
         'E4/1/3 E4/1/3 F4/1/4 G4/1/5 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 C4/1/1 D4/1/2 E4/1/3 | D4/1.5/2 C4/0.5/1 C4/2/1',
-      chords: ['C', 'G', 'C', 'G', 'C', 'G', 'C', ['G', 'C']]
+      chords: ['C', 'G', 'C', 'G', 'C', 'G', 'C', ['G', 'C']],
+      left: 'whole'
     },
     {
       id: 'kortjakje',
@@ -127,7 +154,8 @@
         'G4/1/5 G4/1/5 F4/1/4 F4/1/4 | E4/1/3 E4/1/3 D4/2/2 | G4/1/5 G4/1/5 F4/1/4 F4/1/4 | E4/1/3 E4/1/3 D4/2/2 |' +
         'C4/1/1 C4/1/1 G4/1/4 G4/1/4 | A4/1/5 A4/1/5 G4/2/4 | F4/1/4 F4/1/4 E4/1/3 E4/1/3 | D4/1/2 D4/1/2 C4/2/1',
       chords: ['C', ['F', 'C'], ['F', 'C'], ['G', 'C'], ['C', 'G'], ['C', 'G'], ['C', 'G'], ['C', 'G'],
-               'C', ['F', 'C'], ['F', 'C'], ['G', 'C']]
+               'C', ['F', 'C'], ['F', 'C'], ['G', 'C']],
+      left: 'whole'
     },
     {
       id: 'jingle',
@@ -139,14 +167,18 @@
         'F4/1/4 F4/1/4 F4/1.5/4 F4/0.5/4 | F4/1/4 E4/1/3 E4/1/3 E4/0.5/3 E4/0.5/3 | E4/1/3 D4/1/2 D4/1/2 E4/1/3 | D4/2/2 G4/2/5 |' +
         'E4/1/3 E4/1/3 E4/2/3 | E4/1/3 E4/1/3 E4/2/3 | E4/1/3 G4/1/5 C4/1.5/1 D4/0.5/2 | E4/4/3 |' +
         'F4/1/4 F4/1/4 F4/1.5/4 F4/0.5/4 | F4/1/4 E4/1/3 E4/1/3 E4/0.5/3 E4/0.5/3 | G4/1/5 G4/1/5 F4/1/4 D4/1/2 | C4/4/1',
-      chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C']
+      chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'],
+      left: 'half'
     }
   ];
 
   const list = RAW.map(s => {
-    const melody = parseMelody(s.melody);
+    const melody = parseMelody(s.melody, 'R');
     const melodyEnd = melody.reduce((m, n) => Math.max(m, n.b + n.d), 0);
     const song = Object.assign({}, s, { melody });
+    const left = buildLeft(song);
+    song.hasLeft = left.length > 0;
+    song.notes = melody.concat(left).sort((a, b) => a.b - b.b || a.p - b.p);
     song.endBeat = Math.max(melodyEnd, s.chords.length * s.meter);
     if (Math.abs(melodyEnd - s.chords.length * s.meter) > 1e-6) {
       console.warn('Melodie en akkoorden zijn niet even lang in', s.id, melodyEnd, s.chords.length * s.meter);

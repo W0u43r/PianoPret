@@ -145,3 +145,36 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-wid
 .stats div { display: flex; flex-direction: column; }
 .stats b { font-size: 30px; font-weight: 900; }
 .stats span { color: var(--muted); font-weight: 700; font-size: 14px; }
+
+/* Fase 2: instellen, bladmuziek, aftellen */
+.overlay.fixed { position: fixed; z-index: 20; }
+.setup { width: min(520px, 92vw); }
+.setup h2 { margin-bottom: 2px; }
+.setup .muted { margin: 0 0 16px; font-weight: 700; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; font-weight: 900; }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 14px; font-weight: 800; color: var(--muted); }
+.seg button.on { background: var(--accent); color: #fff; }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.help { min-height: 40px; font-size: 14px; }
+.best-grid { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; font-size: 14px; font-weight: 700; color: var(--muted); align-items: center; }
+.best-grid .song-stars { font-size: 16px; margin: 0; }
+.play-mode { font-size: 12px; font-weight: 800; color: var(--muted); }
+.live-score .ok { color: var(--gold); }
+.hint b.hL { color: #ffc078; }
+.sheet {
+  position: absolute; left: 12px; right: 12px; top: 10px; border-radius: 14px; overflow: hidden;
+  background: #fdfcf7; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+}
+.sheet-svg svg { display: block; }
+.sheet-cursor {
+  position: absolute; left: 0; width: 4px; margin-left: -2px; border-radius: 2px;
+  background: rgba(124,92,255,.75); box-shadow: 0 0 12px rgba(124,92,255,.6); pointer-events: none;
+}
+.countin {
+  position: absolute; left: 0; right: 0; top: 18%; text-align: center; pointer-events: none;
+  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+.countin div { font-size: 96px; font-weight: 900; line-height: 1; }
+.countin span { display: inline-block; margin-top: 14px; font-weight: 800; font-size: 18px; color: rgba(255,255,255,.8);
+  background: rgba(13,16,41,.7); padding: 6px 14px; border-radius: 999px; }

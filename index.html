@@ -49,6 +49,27 @@
         en <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> voor de zwarte toetsen.
         Je kunt ook op de toetsen in beeld klikken.
       </p>
+      <div id="setup" class="overlay fixed hidden">
+        <div class="card setup">
+          <h2 id="setup-title"></h2>
+          <p id="setup-sub" class="muted"></p>
+          <div class="opt"><span>Handen</span>
+            <div class="seg" data-key="hands"><button data-v="R">Rechts</button><button data-v="L">Links</button><button data-v="B">Beide</button></div>
+          </div>
+          <div class="opt"><span>Modus</span>
+            <div class="seg" data-key="mode"><button data-v="wait">Wachten</button><button data-v="tempo">Op tempo</button></div>
+          </div>
+          <div class="opt"><span>Weergave</span>
+            <div class="seg" data-key="view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
+          </div>
+          <p id="setup-help" class="muted help"></p>
+          <div id="setup-best"></div>
+          <div class="row">
+            <button class="btn ghost" id="setup-cancel">Terug</button>
+            <button class="btn primary" id="setup-start">Start ▶</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Spelen -->
@@ -57,11 +78,13 @@
         <button id="btn-back" class="icon-btn" title="Terug naar de liedjes">←</button>
         <div class="play-title">
           <div id="play-title"></div>
+          <div id="play-mode" class="play-mode"></div>
           <div class="progress"><div id="progress-fill"></div></div>
         </div>
         <div id="hint" class="hint"></div>
         <div class="live-score">
           <span class="good">✔ <b id="sc-hits">0</b></span>
+          <span id="sc-good-wrap" class="ok hidden">≈ <b id="sc-good">0</b></span>
           <span class="bad">✖ <b id="sc-miss">0</b></span>
         </div>
         <div class="controls">
@@ -74,6 +97,8 @@
       </div>
       <div class="stage">
         <canvas id="stage"></canvas>
+        <div id="sheet" class="sheet hidden"></div>
+        <div id="countin" class="countin hidden"><div></div><span></span></div>
         <div id="pause-overlay" class="overlay hidden">
           <div class="card center">
             <h2>Pauze</h2>
@@ -84,11 +109,7 @@
           <div class="card result center">
             <div id="res-stars" class="big-stars"></div>
             <h2 id="res-title"></h2>
-            <div class="stats">
-              <div><b id="res-hits"></b><span>goede noten</span></div>
-              <div><b id="res-miss"></b><span>foutjes</span></div>
-              <div><b id="res-acc"></b><span>nauwkeurig</span></div>
-            </div>
+            <div id="res-stats" class="stats"></div>
             <p id="res-note" class="muted"></p>
             <div class="row">
               <button class="btn ghost" id="res-songs">Liedjes</button>
@@ -101,9 +122,11 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js"></script>
   <script src="js/songs.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/midi.js"></script>
+  <script src="js/sheet.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
