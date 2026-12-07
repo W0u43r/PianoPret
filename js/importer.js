@@ -173,6 +173,8 @@
     const tracks = [];
     doc.querySelectorAll('score-partwise > part').forEach((part, pi) => {
       let divisions = 1, mStart = 0, isDrums = partInst[part.id] === 'drums';
+      // transponerende instrumenten (trompet, sax, klarinet, gitaar, bas …): genoteerd ≠ klinkend
+      const shift = {};   // per balk; '*' = alle balken
       const byStaff = {};
       const tied = {};
       part.querySelectorAll(':scope > measure').forEach((meas, mi) => {
@@ -182,6 +184,10 @@
           if (tag === 'attributes') {
             const d = el.querySelector('divisions');
             if (d) divisions = +d.textContent || 1;
+            el.querySelectorAll(':scope > transpose').forEach(tr => {
+              const semis = (parseInt(txt(tr, 'chromatic'), 10) || 0) + 12 * (parseInt(txt(tr, 'octave-change'), 10) || 0);
+              shift[tr.getAttribute('number') || '*'] = semis;
+            });
             const t = el.querySelector('time');
             if (t && meter === null) {
               const beats = parseFloat(txt(t, 'beats')), type = parseFloat(txt(t, 'beat-type'));
@@ -206,7 +212,9 @@
             const unp = el.querySelector(':scope > unpitched');
             let p;
             if (pitch) {
-              p = (parseInt(txt(pitch, 'octave'), 10) + 1) * 12 + STEP[txt(pitch, 'step')] + Math.round(parseFloat(txt(pitch, 'alter')) || 0);
+              const stf = txt(el, ':scope > staff') || '1';
+              p = (parseInt(txt(pitch, 'octave'), 10) + 1) * 12 + STEP[txt(pitch, 'step')] + Math.round(parseFloat(txt(pitch, 'alter')) || 0) +
+                (stf in shift ? shift[stf] : shift['*'] || 0);
             } else if (unp) {
               isDrums = true;
               const ins = el.querySelector(':scope > instrument');
