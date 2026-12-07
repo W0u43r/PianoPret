@@ -622,3 +622,5 @@ kbd {
 .res-lock { font-weight: var(--w-strong); color: var(--accent); margin: 0 0 6px; }
 .res-lock:empty { display: none; }
 .step.partial .step-node { border-color: var(--gold); }
+.res-keys { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.btn.key-pick { transform: scale(1.08); box-shadow: 0 0 0 4px var(--accent); }

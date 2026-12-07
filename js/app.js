@@ -899,8 +899,28 @@
   const heldVoices = new Map();  // geluid voor muis/computertoetsen
   const keyFx = new Map();       // korte kleurflits per toets
 
+  /* Eindscherm kiezen met je pianotoetsen:
+   * laagste toetsen (onder de C3) = Liedjes, links van de middelste C = Opnieuw, middelste C en hoger = Volgende. */
+  let resultAt = 0;
+  function showResult() {
+    resultAt = performance.now();
+    const hasNext = $('#res-next').style.display !== 'none';
+    $('#res-keys').innerHTML = '🎹 Kies met je keyboard: <b>heel laag</b> = Liedjes · <b>links</b> = ' + esc($('#res-again').textContent) +
+      (hasNext ? ' · <b>rechts</b> = ' + esc($('#res-next').textContent.replace(/\s*[→▶]\s*$/, '')) : ' · <b>rechts</b> = ' + esc($('#res-again').textContent));
+    $('#result-overlay').classList.remove('hidden');
+  }
+  function resultKey(note) {
+    if (performance.now() - resultAt < 1200) return;   // de laatste noot van het liedje telt niet als keuze
+    const hasNext = $('#res-next').style.display !== 'none';
+    const btn = note < 48 ? $('#res-songs') : note < 60 || !hasNext ? $('#res-again') : $('#res-next');
+    btn.classList.add('key-pick');
+    setTimeout(() => { btn.classList.remove('key-pick'); btn.click(); }, 180);
+    resultAt = Infinity;   // maar één keuze
+  }
   function noteOn(note, vel, src) {
     down.add(note);
+    if (game && game.finished && src === 'midi' && $('#screen-play').classList.contains('active') &&
+        !$('#result-overlay').classList.contains('hidden')) { resultKey(note); return; }
     if (src !== 'midi') {
       Snd.init();
       const old = heldVoices.get(note);
@@ -1361,7 +1381,7 @@
       const nx = nextAction();
       $('#res-next').style.display = '';
       $('#res-next').textContent = nx.label;
-      setTimeout(() => { if (game === thisGame) $('#result-overlay').classList.remove('hidden'); }, 600);
+      setTimeout(() => { if (game === thisGame) showResult(); }, 600);
       return;
     }
 
@@ -1474,7 +1494,7 @@
     const nx = nextAction();
     $('#res-next').style.display = nx ? '' : 'none';
     if (nx) $('#res-next').textContent = nx.label;
-    setTimeout(() => { if (game === thisGame) $('#result-overlay').classList.remove('hidden'); }, 600);
+    setTimeout(() => { if (game === thisGame) showResult(); }, 600);
   }
 
   /* ---------------- Bediening ---------------- */
