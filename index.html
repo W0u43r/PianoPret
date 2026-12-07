@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pianopret</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎹 Pianopret</div>
+    <div id="midi-status" class="midi-pill off">
+      <span class="dot"></span>
+      <span class="label">Zoeken naar keyboard…</span>
+      <button id="midi-retry" class="link">Opnieuw zoeken</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Profielen -->
+    <section id="screen-profiles" class="screen active">
+      <h1>Wie gaat er spelen?</h1>
+      <div id="profile-list" class="profile-grid"></div>
+      <form id="profile-form" class="card form hidden">
+        <h2>Nieuw profiel</h2>
+        <input id="pf-name" type="text" maxlength="16" placeholder="Naam" autocomplete="off">
+        <div id="pf-emojis" class="emoji-pick"></div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="pf-cancel">Annuleren</button>
+          <button type="submit" class="btn primary">Opslaan</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Liedjes -->
+    <section id="screen-songs" class="screen">
+      <div class="songs-head">
+        <button id="who" class="who"></button>
+        <div id="streak" class="streak"></div>
+      </div>
+      <h1>Kies een liedje</h1>
+      <div id="song-list" class="song-grid"></div>
+      <p class="tip">
+        Geen keyboard aangesloten? Speel met je computertoetsenbord:
+        <kbd>A</kbd> = C, <kbd>S</kbd> = D, <kbd>D</kbd> = E, <kbd>F</kbd> = F, <kbd>G</kbd> = G …
+        en <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> voor de zwarte toetsen.
+        Je kunt ook op de toetsen in beeld klikken.
+      </p>
+    </section>
+
+    <!-- Spelen -->
+    <section id="screen-play" class="screen">
+      <div class="play-bar">
+        <button id="btn-back" class="icon-btn" title="Terug naar de liedjes">←</button>
+        <div class="play-title">
+          <div id="play-title"></div>
+          <div class="progress"><div id="progress-fill"></div></div>
+        </div>
+        <div id="hint" class="hint"></div>
+        <div class="live-score">
+          <span class="good">✔ <b id="sc-hits">0</b></span>
+          <span class="bad">✖ <b id="sc-miss">0</b></span>
+        </div>
+        <div class="controls">
+          <label class="ctl">Tempo <input id="tempo" type="range" min="50" max="120" step="5"> <span id="tempo-val"></span></label>
+          <label class="ctl"><input id="acc-on" type="checkbox"> Begeleiding <input id="acc-vol" type="range" min="0" max="100" title="Volume begeleiding"></label>
+          <label class="ctl"><input id="metro-on" type="checkbox"> Metronoom</label>
+          <button id="btn-pause" class="icon-btn" title="Pauze (spatiebalk)">⏸</button>
+          <button id="btn-restart" class="icon-btn" title="Opnieuw beginnen">↻</button>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="stage"></canvas>
+        <div id="pause-overlay" class="overlay hidden">
+          <div class="card center">
+            <h2>Pauze</h2>
+            <button class="btn primary" id="btn-resume">Verder spelen</button>
+          </div>
+        </div>
+        <div id="result-overlay" class="overlay hidden">
+          <div class="card result center">
+            <div id="res-stars" class="big-stars"></div>
+            <h2 id="res-title"></h2>
+            <div class="stats">
+              <div><b id="res-hits"></b><span>goede noten</span></div>
+              <div><b id="res-miss"></b><span>foutjes</span></div>
+              <div><b id="res-acc"></b><span>nauwkeurig</span></div>
+            </div>
+            <p id="res-note" class="muted"></p>
+            <div class="row">
+              <button class="btn ghost" id="res-songs">Liedjes</button>
+              <button class="btn ghost" id="res-again">Opnieuw</button>
+              <button class="btn primary" id="res-next">Volgende liedje →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/songs.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/midi.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
