@@ -5,8 +5,8 @@
 (function () {
   'use strict';
 
-  // Punten nodig voor niveau n (niveau 1 = 0): 100, 250, 450, 700 … (elke stap 50 meer)
-  function xpFor(level) { return level <= 1 ? 0 : 25 * (level - 1) * (level + 2); }
+  // Punten nodig voor niveau n (niveau 1 = 0): 300, 750, 1350, 2100 … (elke stap 150 meer)
+  function xpFor(level) { return level <= 1 ? 0 : 75 * (level - 1) * (level + 2); }
   function levelOf(xp) {
     let l = 1;
     while (xpFor(l + 1) <= xp) l++;
