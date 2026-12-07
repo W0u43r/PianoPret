@@ -75,6 +75,7 @@
   function buildAccompaniment(song, opts) {
     const withBass = !opts || opts.bass !== false;
     const ev = [];
+    if (!song.chords) return ev;   // eigen liedjes hebben geen akkoorden
     const m = song.meter;
     const chord = name => {
       const c = CHORDS[name];

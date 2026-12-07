@@ -103,19 +103,19 @@
   // Een kort stukje uit een liedje, een paar keer achter elkaar (voor "lastige stukjes").
   function snippetSong(song, m0, len, reps) {
     const meter = song.meter;
-    const mEnd = Math.min(m0 + len, song.chords.length);
+    const mEnd = Math.min(m0 + len, Math.ceil(song.endBeat / meter));
     const b0 = m0 * meter, b1 = mEnd * meter, L = b1 - b0;
     const part = song.notes.filter(n => n.b >= b0 - 1e-6 && n.b < b1 - 1e-6);
     const notes = [], chords = [];
     for (let k = 0; k < reps; k++) {
       part.forEach(n => notes.push(Object.assign({}, n, { b: n.b - b0 + k * L, d: Math.min(n.d, b1 - n.b) })));
-      chords.push(...song.chords.slice(m0, mEnd));
+      if (song.chords) chords.push(...song.chords.slice(m0, mEnd));
     }
     return Object.assign({}, song, {
       title: song.title + ' · maat ' + (m0 + 1) + '–' + mEnd,
       notes,
       melody: notes.filter(n => n.hand === 'R'),
-      chords,
+      chords: song.chords ? chords : null,
       endBeat: reps * L,
       isSnippet: true,
       snippetStart: m0

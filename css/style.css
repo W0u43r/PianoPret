@@ -226,3 +226,28 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-wid
 .step.current { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124,92,255,.25); animation: glow 1.6s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 8px rgba(124,92,255,.12); } }
 .ctl input:disabled { opacity: .4; }
+
+/* Fase 4: eigen liedjes */
+.song-card.own { --lc: #ffd43b; position: relative; }
+.song-card.add-song { --lc: var(--accent2); border-style: dashed; justify-content: center; }
+.song-card.add-song .song-title { color: var(--accent2); }
+.del-song {
+  position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 18px; color: var(--muted);
+}
+.del-song:hover { background: var(--bad); color: #fff; }
+#screen-songs.dropping { outline: 3px dashed var(--accent2); outline-offset: -12px; }
+.import { width: min(600px, 94vw); max-height: 90vh; overflow: auto; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; color: var(--muted); font-size: 14px; margin: 10px 0; flex: 1; }
+.field input, .field select, .track select {
+  padding: 10px 12px; font: inherit; font-weight: 700; color: var(--text);
+  border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+}
+.field-row { display: flex; gap: 14px; }
+.tracks { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.track { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.track b { display: block; }
+.track span { font-size: 13px; color: var(--muted); font-weight: 700; }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.error { color: var(--bad); font-weight: 800; min-height: 1em; margin: 8px 0 0; }

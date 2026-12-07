@@ -13,6 +13,12 @@ Leer piano spelen met live feedback van een MIDI-keyboard (getest met een Fazley
 
 Geen keyboard bij de hand? Speel met het computertoetsenbord (A = C, S = D, D = E …, Z/X = octaaf lager/hoger) of klik op de toetsen in beeld.
 
+## Eigen liedjes (MIDI en MusicXML)
+Bij **Vrij spelen** → *Liedje toevoegen* kies je een bestand of sleep je het in het venster: `.mid`, `.midi`, `.mxl` of `.musicxml`.
+Per partij kies je rechterhand, linkerhand, splitsen bij C4, begeleiding (speelt de app) of niet gebruiken.
+MusicXML werkt het mooist: handen, vingerzetting en maatsoort komen mee. Tip: open een MIDI-bestand in MuseScore, ruim het op en exporteer als MusicXML.
+Eigen liedjes worden in de browser bewaard (gedeeld door alle profielen). Herhalingstekens worden niet gevolgd; mollen worden als kruizen getoond.
+
 ## Lastige stukjes
 Maak je fouten in een maat, dan onthoudt de app dat stukje (twee maten). Op het leerpad verschijnt dan "Lastige stukjes": je speelt het drie keer achter elkaar op oefentempo (60% → 100%). Gaat het goed, dan komt het later terug (na 1, 2, 4, 7, 14 en 30 dagen); gaat het mis, dan morgen weer.
 

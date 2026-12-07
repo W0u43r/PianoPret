@@ -7,6 +7,7 @@
   const Midi = window.PianoMidi;
   const Sheet = window.PianoSheet;
   const Lessons = window.PianoLessons;
+  const Importer = window.PianoImport;
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +21,7 @@
     try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leeg */ }
     s = s || {};
     s.profiles = s.profiles || [];
+    s.imported = s.imported || [];
     s.settings = Object.assign({ tempo: 100, accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
@@ -64,6 +66,20 @@
 
   const HANDS = { R: 'Rechterhand', L: 'Linkerhand', B: 'Beide handen' };
   const MODES = { wait: 'Wachten', tempo: 'Op tempo' };
+
+  // Ingebouwde liedjes + eigen (geïmporteerde) liedjes.
+  const prepared = new Map();
+  function prepareImported(raw) {
+    if (!prepared.has(raw.id)) {
+      prepared.set(raw.id, Object.assign({}, raw, {
+        melody: raw.notes.filter(n => n.hand === 'R'),
+        hasLeft: raw.notes.some(n => n.hand === 'L')
+      }));
+    }
+    return prepared.get(raw.id);
+  }
+  const allSongs = () => Songs.list.concat(store.imported.map(prepareImported));
+  const findSong = id => allSongs().find(x => x.id === id);
 
   /* ---------------- Schermen ---------------- */
   function show(id) {
@@ -251,19 +267,129 @@
   function renderFree(p) {
     const list = $('#song-list');
     list.innerHTML = '';
-    Songs.list.forEach(song => {
+    const add = document.createElement('button');
+    add.className = 'song-card add-song';
+    add.innerHTML = '<span class="song-title">＋ Liedje toevoegen</span>' +
+      '<span class="song-sub">Kies of sleep een MIDI- of MusicXML-bestand (.mid, .mxl, .musicxml) hierheen.</span>';
+    add.onclick = () => $('#imp-file').click();
+    list.appendChild(add);
+    allSongs().forEach(song => {
       const stars = bestFor(p, song.id);
       const card = document.createElement('button');
-      card.className = 'song-card lvl' + song.level;
+      card.className = 'song-card ' + (song.imported ? 'own' : 'lvl' + song.level);
       card.innerHTML =
-        `<span class="lvl-chip">Niveau ${song.level}</span>` +
+        (song.imported ? '<span class="lvl-chip">Eigen liedje</span><span class="del-song" title="Verwijderen">×</span>'
+                       : `<span class="lvl-chip">Niveau ${song.level}</span>`) +
         `<span class="song-title">${esc(song.title)}</span>` +
         `<span class="song-sub">${esc(song.subtitle)}</span>` +
         `<span class="song-stars">${starHtml(stars)}</span>`;
-      card.onclick = () => openSetup(song);
+      card.onclick = e => {
+        if (e.target.classList.contains('del-song')) { deleteImported(song); return; }
+        openSetup(song);
+      };
       list.appendChild(card);
     });
   }
+
+  function deleteImported(song) {
+    if (!confirm(`"${song.title}" verwijderen? De sterren voor dit liedje verdwijnen ook.`)) return;
+    store.imported = store.imported.filter(x => x.id !== song.id);
+    prepared.delete(song.id);
+    store.profiles.forEach(p => {
+      Object.keys(p.best || {}).forEach(k => { if (k.split('|')[0] === song.id) delete p.best[k]; });
+      p.review = (p.review || []).filter(r => r.song !== song.id);
+    });
+    save();
+    openHome();
+  }
+
+  /* ---------------- Eigen liedjes inlezen ---------------- */
+  const ASSIGN = [['R', 'Rechterhand'], ['L', 'Linkerhand'], ['S', 'Splitsen bij C4'], ['A', 'Begeleiding'], ['X', 'Niet gebruiken']];
+  let importing = null;   // { parsed }
+
+  $('#imp-file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) importFile(f);
+  });
+  const songsScreen = $('#screen-songs');
+  songsScreen.addEventListener('dragover', e => {
+    if (homeTab !== 'free') return;
+    e.preventDefault();
+    songsScreen.classList.add('dropping');
+  });
+  songsScreen.addEventListener('dragleave', e => { if (e.target === songsScreen) songsScreen.classList.remove('dropping'); });
+  songsScreen.addEventListener('drop', e => {
+    songsScreen.classList.remove('dropping');
+    if (homeTab !== 'free') return;
+    e.preventDefault();
+    const f = e.dataTransfer.files[0];
+    if (f) importFile(f);
+  });
+
+  async function importFile(file) {
+    let parsed;
+    try {
+      parsed = await Importer.readFile(file);
+    } catch (err) {
+      alert('Dit bestand kon niet gelezen worden.\n\n' + err.message);
+      return;
+    }
+    openImport(parsed);
+  }
+
+  function noteRange(notes) {
+    const ps = notes.map(n => n.p);
+    return Songs.midiName(Math.min.apply(null, ps), true) + '–' + Songs.midiName(Math.max.apply(null, ps), true);
+  }
+
+  function openImport(parsed) {
+    importing = { parsed };
+    const assign = Importer.defaultAssign(parsed);
+    $('#imp-title').value = parsed.title;
+    $('#imp-bpm').value = parsed.tempo;
+    $('#imp-quant-wrap').classList.toggle('hidden', parsed.source !== 'midi');
+    $('#imp-simplify').checked = parsed.source === 'midi';
+    $('#imp-info').textContent = (parsed.source === 'midi' ? 'MIDI-bestand' : 'MusicXML-bestand') +
+      ` · ${parsed.tracks.length} ${parsed.tracks.length === 1 ? 'partij' : 'partijen'} · maatsoort ${parsed.meter}/4. Kies welke partij bij welke hand hoort.`;
+    $('#imp-tracks').innerHTML = parsed.tracks.map((t, i) =>
+      `<div class="track"><div><b>${esc(t.name)}</b><span>${t.notes.length} noten · ${noteRange(t.notes)}</span></div>` +
+      `<select data-i="${i}">${ASSIGN.map(([v, l]) => `<option value="${v}"${assign[i] === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`
+    ).join('');
+    $('#imp-error').textContent = '';
+    $('#import').classList.remove('hidden');
+  }
+
+  $('#imp-cancel').onclick = () => { importing = null; $('#import').classList.add('hidden'); };
+  $('#imp-save').onclick = () => {
+    if (!importing) return;
+    const assign = Array.from(document.querySelectorAll('#imp-tracks select')).map(s => s.value);
+    let song;
+    try {
+      song = Importer.buildSong(importing.parsed, {
+        title: $('#imp-title').value.trim(),
+        tempo: +$('#imp-bpm').value,
+        assign,
+        simplify: $('#imp-simplify').checked,
+        quant: +$('#imp-quant').value
+      });
+    } catch (err) {
+      $('#imp-error').textContent = err.message;
+      return;
+    }
+    store.imported.push(song);
+    try {
+      save();
+    } catch (err) {
+      store.imported.pop();
+      $('#imp-error').textContent = 'Er is geen ruimte meer om dit liedje te bewaren. Verwijder eerst een ander eigen liedje.';
+      return;
+    }
+    importing = null;
+    $('#import').classList.add('hidden');
+    openHome('free');
+    openSetup(findSong(song.id));
+  };
 
   function startStep(ui, si) {
     const step = Lessons.units[ui].steps[si];
@@ -286,7 +412,7 @@
     const p = profile();
     const item = p && (p.review || []).find(r => r.id === reviewQueue[i]);
     if (!item) { openHome(); return; }
-    const song = Songs.list.find(x => x.id === item.song);
+    const song = findSong(item.song);
     if (!song) { openHome(); return; }
     startSong(Lessons.snippetSong(song, item.m, 2, 3), {
       hands: item.hands, mode: 'tempo', view: store.settings.view,
@@ -298,7 +424,7 @@
   function collectReviews(p) {
     const song = game.song;
     if (song.isDrill || song.isSnippet) return;
-    const last = song.chords.length - 1;
+    const last = Math.ceil(song.endBeat / song.meter) - 1;
     p.review = p.review || [];
     Object.keys(game.errByMeasure).forEach(mk => {
       const m = Math.max(0, Math.min(+mk, last - 1));
@@ -446,7 +572,9 @@
     stopAccompaniment();
     const hands = song.hasLeft ? opts.hands : 'R';
     const practice = h => hands === 'B' || hands === h;
-    const notes = song.notes.map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
+    const notes = song.notes.filter(n => n.hand !== 'A')
+      .map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
+    const extra = song.notes.filter(n => n.hand === 'A');   // begeleidingspartijen uit een eigen bestand
     const play = notes.filter(n => n.practice);
     const groups = [];
     play.forEach(n => {
@@ -456,6 +584,7 @@
     // begeleiding: akkoorden (zonder bas als er een linkerhand is) + de hand die je niet oefent
     const acc = Songs.buildAccompaniment(song, { bass: !song.hasLeft })
       .concat(notes.filter(n => !n.practice).map(n => ({ p: [n.p], b: n.b, d: n.d * 0.95, v: 0.75 })))
+      .concat(extra.map(n => ({ p: [n.p], b: n.b, d: n.d * 0.95, v: 0.55 })))
       .sort((a, b) => a.b - b.b);
 
     const pitches = notes.map(n => n.p);
@@ -756,9 +885,10 @@
       if (c.i + 1 < reviewQueue.length) return { label: 'Volgend stukje →', go: () => playReview(c.i + 1) };
       return null;
     }
-    const i = Songs.list.indexOf(game.song);
-    if (i < 0 || i >= Songs.list.length - 1) return null;
-    return { label: 'Volgende liedje →', go: () => startSong(Songs.list[i + 1], freeOpts()) };
+    const list = allSongs();
+    const i = list.findIndex(x => x.id === game.song.id);
+    if (i < 0 || i >= list.length - 1) return null;
+    return { label: 'Volgende liedje →', go: () => startSong(list[i + 1], freeOpts()) };
   }
 
   function bindSettings() {

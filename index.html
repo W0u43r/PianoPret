@@ -65,6 +65,27 @@
         Je kunt ook op de toetsen in beeld klikken.
       </p>
       </div>
+      <input type="file" id="imp-file" accept=".mid,.midi,.mxl,.musicxml,.xml" hidden>
+      <div id="import" class="overlay fixed hidden">
+        <div class="card setup import">
+          <h2>Liedje toevoegen</h2>
+          <p id="imp-info" class="muted"></p>
+          <label class="field">Titel <input id="imp-title" type="text" maxlength="60"></label>
+          <div class="field-row">
+            <label class="field">Tempo (BPM) <input id="imp-bpm" type="number" min="30" max="240"></label>
+            <label class="field" id="imp-quant-wrap">Ritme afronden
+              <select id="imp-quant"><option value="0.25">op 16e noten</option><option value="0.5">op 8e noten</option></select>
+            </label>
+          </div>
+          <div id="imp-tracks" class="tracks"></div>
+          <label class="check"><input type="checkbox" id="imp-simplify"> Vereenvoudigen: per hand één noot tegelijk (handig voor beginners)</label>
+          <p id="imp-error" class="error"></p>
+          <div class="row">
+            <button class="btn ghost" id="imp-cancel">Annuleren</button>
+            <button class="btn primary" id="imp-save">Opslaan</button>
+          </div>
+        </div>
+      </div>
       <div id="setup" class="overlay fixed hidden">
         <div class="card setup">
           <h2 id="setup-title"></h2>
@@ -144,6 +165,7 @@
   <script src="js/midi.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/lessons.js"></script>
+  <script src="js/importer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
