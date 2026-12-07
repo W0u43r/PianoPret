@@ -1047,7 +1047,8 @@
       el.firstElementChild.textContent = Math.ceil(game.countdown);
       el.lastElementChild.textContent = handHint();
     } else if (game.beat < 0) {
-      const n = game.song.meter - Math.ceil(-game.beat) + 1;
+      const m = game.song.meter;
+      const n = Math.min(Math.ceil(m), Math.floor(m + game.beat + 1e-9) + 1);   // hele tellen, ook bij 5/8 of 7/8
       el.classList.toggle('hidden', n < 1);
       el.firstElementChild.textContent = Math.max(1, n);
       el.lastElementChild.textContent = game.listen ? 'Luister mee!' : 'Tel mee… en spelen!';
