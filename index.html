@@ -158,6 +158,10 @@
           <div class="opt"><span>Tempo</span>
             <div class="seg" data-key="tempoMode"><button data-v="fixed">Vast</button><button data-v="build">Opbouwen</button></div>
           </div>
+          <div id="setup-mix" class="mix hidden">
+            <div class="mix-head">Instrumenten op de achtergrond</div>
+            <div id="setup-mix-list"></div>
+          </div>
           <div id="setup-tempo-fixed" class="tempo-line">
             <input id="setup-tempo" type="range" min="50" max="120" step="5"> <b id="setup-tempo-val"></b>
           </div>
@@ -237,6 +241,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js"></script>
   <script src="js/songs.js"></script>
+  <script src="js/instruments.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/midi.js"></script>
   <script src="js/sheet.js"></script>

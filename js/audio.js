@@ -134,6 +134,113 @@
     };
   }
 
+  /* ---------- andere instrumenten (FluidR3 GM, per noot een mp3) ---------- */
+  const INST_BASE = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/';
+  const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const inst = {};   // programma → { samples: Map(midi → buffer), loading: Set }
+
+  // Laadt elke derde halve toon binnen het bereik; tussenliggende noten worden een beetje verstemd.
+  function loadInstrument(program, lo, hi) {
+    if (!ctx) init();
+    const name = window.PianoInstruments && window.PianoInstruments.GM[program];
+    if (!name || program === 0) return Promise.resolve(true);
+    const I = inst[program] = inst[program] || { samples: new Map(), loading: new Map() };
+    const jobs = [];
+    for (let m = Math.max(21, Math.floor((lo - 1) / 3) * 3); m <= Math.min(108, hi + 2); m += 3) {
+      if (I.samples.has(m)) continue;
+      if (!I.loading.has(m)) {
+        const file = NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+        I.loading.set(m, fetch(INST_BASE + name + '-mp3/' + file + '.mp3')
+          .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(ab => ctx.decodeAudioData(ab))
+          .then(buf => { I.samples.set(m, buf); })
+          .catch(err => { console.warn('Klank niet geladen:', name, file, err); }));
+      }
+      jobs.push(I.loading.get(m));
+    }
+    return Promise.all(jobs).then(() => I.samples.size > 0);
+  }
+
+  function instVoice(program, midi, velocity, bus) {
+    const I = inst[program];
+    if (!I || !I.samples.size) return voice(midi, velocity, bus);
+    let best = null;
+    I.samples.forEach((buf, m) => { if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m; });
+    if (Math.abs(best - midi) > 6) return voice(midi, velocity, bus);
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = I.samples.get(best);
+    src.playbackRate.value = Math.pow(2, (midi - best) / 12);
+    const amp = ctx.createGain();
+    const peak = 0.2 + 0.8 * velocity;
+    amp.gain.setValueAtTime(0, t);
+    amp.gain.linearRampToValueAtTime(peak, t + 0.01);
+    src.connect(amp).connect(bus);
+    src.start(t);
+    let stopped = false;
+    return {
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        const t2 = ctx.currentTime;
+        amp.gain.cancelScheduledValues(t2);
+        amp.gain.setValueAtTime(amp.gain.value, t2);
+        amp.gain.setTargetAtTime(0, t2, 0.06);
+        src.stop(t2 + 0.5);
+      }
+    };
+  }
+
+  /* ---------- drums (zelf gemaakt, werkt ook zonder internet) ---------- */
+  let noise = null;
+  function noiseBuf() {
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noise;
+  }
+  function hit(bus, t, gain, decay, build) {
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(gain, t);
+    amp.gain.exponentialRampToValueAtTime(0.001, t + decay);
+    amp.connect(bus);
+    build(amp);
+  }
+  function noiseHit(bus, t, gain, decay, type, f, q) {
+    hit(bus, t, gain, decay, amp => {
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf();
+      const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = f; if (q) flt.Q.value = q;
+      src.connect(flt).connect(amp); src.start(t); src.stop(t + decay + 0.05);
+    });
+  }
+  function toneHit(bus, t, gain, decay, f0, f1, type) {
+    hit(bus, t, gain, decay, amp => {
+      const o = ctx.createOscillator(); o.type = type || 'sine';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + decay * 0.8);
+      o.connect(amp); o.start(t); o.stop(t + decay + 0.05);
+    });
+  }
+  const TOMS = { 41: 90, 43: 110, 45: 135, 47: 160, 48: 190, 50: 230 };
+  function drum(note, velocity, bus) {
+    if (!ctx) init();
+    const t = ctx.currentTime, v = 0.3 + 0.7 * velocity;
+    if (note === 35 || note === 36) toneHit(bus, t, 1.1 * v, 0.35, 140, 45);
+    else if (note === 38 || note === 40) { noiseHit(bus, t, 0.55 * v, 0.18, 'highpass', 1200); toneHit(bus, t, 0.5 * v, 0.12, 220, 160, 'triangle'); }
+    else if (note === 37) toneHit(bus, t, 0.5 * v, 0.05, 900, 700, 'square');
+    else if (note === 39) [0, 0.012, 0.024].forEach(d => noiseHit(bus, t + d, 0.5 * v, 0.09, 'bandpass', 1400, 1.5));
+    else if (TOMS[note]) toneHit(bus, t, 0.8 * v, 0.35, TOMS[note] * 1.5, TOMS[note]);
+    else if (note === 42 || note === 44) noiseHit(bus, t, 0.3 * v, 0.05, 'highpass', 8000);
+    else if (note === 46) noiseHit(bus, t, 0.3 * v, 0.35, 'highpass', 7000);
+    else if (note === 49 || note === 52 || note === 55 || note === 57) noiseHit(bus, t, 0.4 * v, 1.3, 'highpass', 5000);
+    else if (note === 51 || note === 53 || note === 59) { noiseHit(bus, t, 0.2 * v, 0.6, 'bandpass', 6000, 0.8); toneHit(bus, t, 0.08 * v, 0.6, 3200, 3000); }
+    else if (note === 54 || note === 69 || note === 70) noiseHit(bus, t, 0.25 * v, 0.12, 'highpass', 6000);
+    else if (note === 56) toneHit(bus, t, 0.3 * v, 0.15, 560, 540, 'square');
+    else noiseHit(bus, t, 0.3 * v, 0.08, 'bandpass', 3000, 1);
+    return { stop() {} };
+  }
+
   function click(accent) {
     if (!ctx) init();
     const t = ctx.currentTime;
@@ -160,7 +267,9 @@
     click,
     pianoReady: () => samples.length === SAMPLE_NAMES.length,
     setVolume,
-    accNote: (midi, v) => voice(midi, v, accBus),
+    accNote: (midi, v, program) => program === 'drums' ? drum(midi, v, accBus)
+      : program ? instVoice(program, midi, v, accBus) : voice(midi, v, accBus),
+    loadInstrument,
     userNote: (midi, v) => voice(midi, v, userBus)
   };
 })();

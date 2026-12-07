@@ -10,6 +10,7 @@
   const Sheet = window.PianoSheet;
   const Lessons = window.PianoLessons;
   const Importer = window.PianoImport;
+  const Inst = window.PianoInstruments;
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +39,7 @@
 
   function silentAudio() {
     const voice = { stop() {} };
-    return { init() {}, click() {}, pianoReady: () => false, setVolume() {}, accNote: () => voice, userNote: () => voice };
+    return { init() {}, click() {}, pianoReady: () => false, setVolume() {}, accNote: () => voice, userNote: () => voice, loadInstrument: () => Promise.resolve(true) };
   }
   // Verzonnen spelers voor de voorbeeldschermen.
   function demoStore() {
@@ -407,24 +408,59 @@
     $('#imp-simplify').checked = parsed.source === 'midi';
     $('#imp-info').textContent = (parsed.source === 'midi' ? 'MIDI-bestand' : 'MusicXML-bestand') +
       ` · ${parsed.tracks.length} ${parsed.tracks.length === 1 ? 'partij' : 'partijen'} · maatsoort ${parsed.meter}/4. Kies welke partij bij welke hand hoort.`;
-    $('#imp-tracks').innerHTML = parsed.tracks.map((t, i) =>
-      `<div class="track"><div><b>${esc(t.name)}</b><span>${t.notes.length} noten · ${noteRange(t.notes)}</span></div>` +
-      `<select data-i="${i}">${ASSIGN.map(([v, l]) => `<option value="${v}"${assign[i] === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`
-    ).join('');
+    $('#imp-tracks').innerHTML = parsed.tracks.map((t, i) => {
+      const drums = t.inst === 'drums';
+      const opts = drums ? ASSIGN.filter(([v]) => v === 'A' || v === 'X') : ASSIGN;
+      return `<div class="track"><div><b>${esc(t.name)}</b><span>${t.notes.length} noten` +
+        (drums ? ' · slagwerk' : ' · ' + noteRange(t.notes)) + `</span></div><div class="track-ctl">` +
+        `<select class="assign" data-i="${i}">${opts.map(([v, l]) => `<option value="${v}"${assign[i] === v ? ' selected' : ''}>${drums && v === 'A' ? 'Drums op de achtergrond' : l}</option>`).join('')}</select>` +
+        (drums ? '' : `<select class="inst" data-i="${i}" title="Klank als begeleiding">${instOptions(t.inst)}</select>`) +
+        `</div></div>`;
+    }).join('');
+    syncTrackInst();
     $('#imp-error').textContent = '';
     $('#import').classList.remove('hidden');
   }
 
+  // instrumentenlijst; een instrument uit het bestand dat niet in de lijst staat komt erbij
+  function instOptions(cur) {
+    const list = Inst.CHOICES.filter(c => c[0] !== 'drums');
+    if (cur !== 'drums' && cur != null && !list.some(c => c[0] === cur)) list.unshift([cur, Inst.label(cur)]);
+    return list.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  }
+  // de klank kies je alleen voor begeleiding; je eigen handen spelen piano
+  function syncTrackInst() {
+    document.querySelectorAll('#imp-tracks .track').forEach(tr => {
+      const a = tr.querySelector('select.assign'), ins = tr.querySelector('select.inst');
+      if (ins) ins.classList.toggle('hidden', a.value !== 'A');
+    });
+  }
+  $('#imp-tracks').addEventListener('change', e => {
+    if (e.target.matches('select.assign')) syncTrackInst();
+    if (e.target.matches('select.inst')) {
+      const v = +e.target.value;
+      Snd.init();
+      const t = importing.parsed.tracks[+e.target.dataset.i];
+      const ps = t.notes.map(n => n.p), mid = Math.round((Math.min(...ps) + Math.max(...ps)) / 2);
+      Snd.loadInstrument(v, mid, mid).then(() => { const vc = Snd.accNote(mid, 0.8, v); setTimeout(() => vc.stop(), 700); });
+    }
+  });
+
   $('#imp-cancel').onclick = () => { importing = null; $('#import').classList.add('hidden'); };
   $('#imp-save').onclick = () => {
     if (!importing) return;
-    const assign = Array.from(document.querySelectorAll('#imp-tracks select')).map(s => s.value);
+    const assign = Array.from(document.querySelectorAll('#imp-tracks select.assign')).map(s => s.value);
+    const inst = importing.parsed.tracks.map((t, i) => {
+      const sel = document.querySelector(`#imp-tracks select.inst[data-i="${i}"]`);
+      return sel ? +sel.value : t.inst;
+    });
     let song;
     try {
       song = Importer.buildSong(importing.parsed, {
         title: $('#imp-title').value.trim(),
         tempo: +$('#imp-bpm').value,
         assign,
+        inst,
         simplify: $('#imp-simplify').checked,
         quant: +$('#imp-quant').value
       });
@@ -555,6 +591,58 @@
       if (b) rows.push(`<span>${HANDS[h]} · ${MODES[m]}</span><span class="song-stars">${starHtml(b.stars)}</span>`);
     }));
     $('#setup-best').innerHTML = rows.length ? '<div class="best-grid">' + rows.join('') + '</div>' : '';
+    renderMix();
+  }
+
+  /* begeleidingsinstrumenten van een eigen liedje: klank, volume, aan/uit */
+  function renderMix() {
+    const bk = setupSong.backing || [];
+    $('#setup-mix').classList.toggle('hidden', !bk.length);
+    if (!bk.length) return;
+    $('#setup-mix-list').innerHTML = bk.map((b, i) =>
+      `<div class="mix-row${b.vol ? '' : ' off'}" data-i="${i}"><span class="mix-name" title="${esc(b.name)}">${esc(b.name)}</span>` +
+      (b.inst === 'drums' ? '<span class="muted">Drums</span>' : `<select class="mix-inst">${instOptions(b.inst)}</select>`) +
+      `<input class="mix-vol" type="range" min="0" max="100" value="${b.vol}" title="Volume">` +
+      `<button class="mute" title="${b.vol ? 'Uitzetten' : 'Aanzetten'}">${b.vol ? '🔊' : '🔇'}</button></div>`
+    ).join('');
+    preloadBacking(setupSong);
+  }
+  function backingRaw() { return store.imported.find(x => x.id === setupSong.id); }
+  $('#setup-mix-list').addEventListener('input', e => {
+    const row = e.target.closest('.mix-row');
+    if (!row || !e.target.matches('.mix-vol')) return;
+    const b = setupSong.backing[+row.dataset.i];
+    b.vol = +e.target.value;
+    if (b.vol) b.last = b.vol;
+    row.classList.toggle('off', !b.vol);
+    row.querySelector('.mute').textContent = b.vol ? '🔊' : '🔇';
+    save();
+  });
+  $('#setup-mix-list').addEventListener('change', e => {
+    const row = e.target.closest('.mix-row');
+    if (!row || !e.target.matches('.mix-inst')) return;
+    setupSong.backing[+row.dataset.i].inst = +e.target.value;
+    save();
+    preloadBacking(setupSong);
+  });
+  $('#setup-mix-list').addEventListener('click', e => {
+    const btn = e.target.closest('.mute');
+    if (!btn) return;
+    const b = setupSong.backing[+btn.closest('.mix-row').dataset.i];
+    if (b.vol) { b.last = b.vol; b.vol = 0; } else b.vol = b.last || 100;
+    save();
+    renderMix();
+  });
+  // klanken alvast laden (alleen het bereik dat de partij gebruikt)
+  function preloadBacking(song) {
+    const bk = song.backing || [];
+    if (!bk.length) return;
+    Snd.init();
+    bk.forEach((b, g) => {
+      if (b.inst === 'drums' || !b.inst || !b.vol) return;
+      const ps = song.notes.filter(n => n.hand === 'A' && n.g === g).map(n => n.p);
+      if (ps.length) Snd.loadInstrument(b.inst, Math.min(...ps), Math.max(...ps));
+    });
   }
   document.querySelectorAll('#setup .seg').forEach(seg => {
     seg.addEventListener('click', e => {
@@ -725,8 +813,13 @@
     // begeleiding: akkoorden (zonder bas als er een linkerhand is) + de hand die je niet oefent
     const acc = Songs.buildAccompaniment(song, { bass: !song.hasLeft })
       .concat(notes.filter(n => !n.practice).map(n => ({ p: [n.p], b: n.b, d: n.d * 0.95, v: 0.75 })))
-      .concat(extra.map(n => ({ p: [n.p], b: n.b, d: n.d * 0.95, v: 0.55 })))
+      .concat(extra.map(n => {
+        const bk = song.backing && song.backing[n.g];
+        if (!bk) return { p: [n.p], b: n.b, d: n.d * 0.95, v: 0.55 };
+        return bk.vol ? { p: [n.p], b: n.b, d: n.d * 0.95, v: 0.65 * bk.vol / 100, inst: bk.inst } : null;
+      }).filter(Boolean))
       .sort((a, b) => a.b - b.b);
+    preloadBacking(song);
 
     const pitches = notes.map(n => n.p);
     const lo = Math.min.apply(null, pitches), hi = Math.max.apply(null, pitches);
@@ -874,7 +967,7 @@
     // begeleiding
     while (game.ai < game.acc.length && game.acc[game.ai].b <= nb) {
       const e = game.acc[game.ai++];
-      if (s.accOn || game.listen) e.p.forEach(p => game.active.push({ end: e.b + e.d, v: Snd.accNote(p, e.v) }));
+      if (s.accOn || game.listen) e.p.forEach(p => game.active.push({ end: e.b + e.d, v: Snd.accNote(p, e.v, e.inst) }));
     }
     game.active = game.active.filter(a => {
       if (a.end <= nb) { a.v.stop(); return false; }

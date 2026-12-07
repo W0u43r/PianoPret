@@ -1,5 +1,6 @@
 /* Pianopret – eigen liedjes inlezen: MIDI (.mid) en MusicXML (.musicxml, .xml, .mxl).
- * Resultaat van parse(): { source, title, tempo, meter, tracks: [{ name, notes: [{p, b, d, f}] , staff }] }
+ * Resultaat van parse(): { source, title, tempo, meter, tracks: [{ name, notes: [{p, b, d, f}], staff, inst }] }
+ * inst = General MIDI-instrument (0–127) of 'drums'.
  * Tijd is in tellen (kwartnoten). buildSong() maakt er een speelbaar liedje van.
  */
 (function () {
@@ -8,6 +9,7 @@
   const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const DUR_OK = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25];   // lengtes die de bladmuziek netjes kan tonen
   const MAX_NOTES = 5000;
+  const Inst = window.PianoInstruments;
 
   /* ---------------- ZIP (voor .mxl) ---------------- */
   async function inflateRaw(bytes) {
@@ -89,8 +91,8 @@
       let tick = 0, status = 0, name = '';
       const open = {};
       const byCh = {};
+      const prog = {};
       const close = (o, endTick) => {
-        if (o.ch === 9) return;     // kanaal 10 = drums
         (byCh[o.ch] = byCh[o.ch] || []).push({ p: o.p, b: o.start / div, d: Math.max(1, endTick - o.start) / div, f: null });
       };
       while (pos < end) {
@@ -123,15 +125,20 @@
             close(open[key], tick);
             delete open[key];
           }
-        } else if (cmd === 0xc0 || cmd === 0xd0) pos += 1;
+        } else if (cmd === 0xc0) {
+          const pr = u8();
+          if (!(ch in prog)) prog[ch] = pr;
+        } else if (cmd === 0xd0) pos += 1;
         else pos += 2;
       }
       Object.values(open).forEach(o => close(o, tick));
       pos = end;
       const chans = Object.keys(byCh);
       chans.forEach(ch => {
-        const label = (name.trim() || 'Spoor ' + (t + 1)) + (chans.length > 1 ? ' (kanaal ' + (+ch + 1) + ')' : '');
-        tracks.push({ name: label, notes: byCh[ch].sort((a, b) => a.b - b.b) });
+        const drums = +ch === 9;   // kanaal 10 = drums
+        const label = (name.trim() || (drums ? 'Drums' : 'Spoor ' + (t + 1))) + (chans.length > 1 ? ' (kanaal ' + (+ch + 1) + ')' : '');
+        const inst = drums ? 'drums' : ch in prog ? prog[ch] : Inst.guess(name);
+        tracks.push({ name: label, inst, notes: byCh[ch].sort((a, b) => a.b - b.b) });
       });
     }
     if (!tracks.length) throw new Error('Er staan geen noten in dit MIDI-bestand.');
@@ -145,13 +152,27 @@
     if (!doc.querySelector('score-partwise')) throw new Error('Alleen "partwise" MusicXML wordt ondersteund (de standaard uit MuseScore).');
     const txt = (el, sel) => { const x = el.querySelector(sel); return x ? x.textContent.trim() : ''; };
     const title = txt(doc, 'work > work-title') || txt(doc, 'movement-title');
-    const partNames = {};
-    doc.querySelectorAll('part-list > score-part').forEach(sp => { partNames[sp.id] = txt(sp, 'part-name') || sp.id; });
+    const partNames = {}, partInst = {}, unpitched = {};
+    doc.querySelectorAll('part-list > score-part').forEach(sp => {
+      partNames[sp.id] = txt(sp, 'part-name') || sp.id;
+      const mi = sp.querySelector('midi-instrument');
+      if (mi) {
+        const prg = parseInt(txt(mi, 'midi-program'), 10), chn = parseInt(txt(mi, 'midi-channel'), 10);
+        if (chn === 10 || mi.querySelector('midi-unpitched')) partInst[sp.id] = 'drums';
+        else if (prg >= 1 && prg <= 128) partInst[sp.id] = prg - 1;
+      }
+      sp.querySelectorAll('midi-instrument').forEach(m => {
+        const u = parseInt(txt(m, 'midi-unpitched'), 10);
+        if (u) unpitched[m.getAttribute('id')] = u - 1;
+      });
+    });
+    // slagwerk zonder midi-gegevens: plek op de balk → drumgeluid
+    const DRUM_AT = { E4: 36, F4: 36, G4: 41, A4: 43, B4: 45, C5: 38, D5: 47, E5: 48, F5: 50, G5: 42, A5: 49, B5: 51 };
 
     let tempo = null, meter = null, pickup = 0;
     const tracks = [];
     doc.querySelectorAll('score-partwise > part').forEach((part, pi) => {
-      let divisions = 1, mStart = 0;
+      let divisions = 1, mStart = 0, isDrums = partInst[part.id] === 'drums';
       const byStaff = {};
       const tied = {};
       part.querySelectorAll(':scope > measure').forEach((meas, mi) => {
@@ -180,9 +201,18 @@
             const isChord = !!el.querySelector(':scope > chord');
             const start = isChord ? lastStart : cur;
             if (!isChord) { lastStart = cur; cur += dur; maxCur = Math.max(maxCur, cur); }
+            if (el.querySelector(':scope > rest')) continue;
             const pitch = el.querySelector(':scope > pitch');
-            if (!pitch || el.querySelector(':scope > rest')) continue;
-            const p = (parseInt(txt(pitch, 'octave'), 10) + 1) * 12 + STEP[txt(pitch, 'step')] + Math.round(parseFloat(txt(pitch, 'alter')) || 0);
+            const unp = el.querySelector(':scope > unpitched');
+            let p;
+            if (pitch) {
+              p = (parseInt(txt(pitch, 'octave'), 10) + 1) * 12 + STEP[txt(pitch, 'step')] + Math.round(parseFloat(txt(pitch, 'alter')) || 0);
+            } else if (unp) {
+              isDrums = true;
+              const ins = el.querySelector(':scope > instrument');
+              const id = ins && ins.getAttribute('id');
+              p = id in unpitched ? unpitched[id] : DRUM_AT[txt(unp, 'display-step') + txt(unp, 'display-octave')] || 38;
+            } else continue;
             const staff = parseInt(txt(el, ':scope > staff'), 10) || 1;
             const b = mStart + start / divisions, d = dur / divisions;
             const fing = el.querySelector('notations technical fingering');
@@ -209,7 +239,9 @@
       staves.forEach(st => {
         const name = (partNames[part.id] || 'Partij ' + (pi + 1)) +
           (staves.length > 1 ? (st === staves[0] ? ' – bovenste balk' : ' – onderste balk') : '');
-        tracks.push({ name, staff: +st, part: pi, notes: byStaff[st].sort((a, b) => a.b - b.b) });
+        const pname = partNames[part.id] || '';
+        const inst = isDrums ? 'drums' : part.id in partInst ? partInst[part.id] : Inst.guess(pname);
+        tracks.push({ name, staff: +st, part: pi, inst, notes: byStaff[st].sort((a, b) => a.b - b.b) });
       });
     });
     // een opmaat aanvullen tot een hele maat, zodat de maatstrepen goed vallen
@@ -241,12 +273,14 @@
   function defaultAssign(parsed) {
     const t = parsed.tracks;
     const avg = tr => tr.notes.reduce((s, n) => s + n.p, 0) / tr.notes.length;
-    if (t.length === 1) return ['S'];
+    const melodic = t.map((tr, i) => i).filter(i => t[i].inst !== 'drums');
+    if (!melodic.length) return t.map(() => 'A');
+    if (melodic.length === 1) return t.map((tr, i) => (i === melodic[0] ? 'S' : 'A'));
     // piano met twee balken (MusicXML): boven = rechts, onder = links
-    const piano = t.findIndex((tr, i) => tr.staff === 1 && t[i + 1] && t[i + 1].part === tr.part && t[i + 1].staff === 2);
+    const piano = t.findIndex((tr, i) => tr.staff === 1 && t[i + 1] && t[i + 1].part === tr.part && t[i + 1].staff === 2 && tr.inst !== 'drums');
     if (piano >= 0) return t.map((tr, i) => (i === piano ? 'R' : i === piano + 1 ? 'L' : 'A'));
     // anders: de twee partijen met de meeste noten; de hoogste wordt rechts
-    const order = t.map((tr, i) => i).sort((a, b) => t[b].notes.length - t[a].notes.length);
+    const order = melodic.slice().sort((a, b) => t[b].notes.length - t[a].notes.length);
     const [a, b] = order;
     const hi = avg(t[a]) >= avg(t[b]) ? a : b, lo = hi === a ? b : a;
     return t.map((tr, i) => (i === hi ? 'R' : i === lo ? 'L' : 'A'));
@@ -254,17 +288,24 @@
 
   const snapDown = d => DUR_OK.find(x => x <= d + 1e-6) || 0.25;
 
-  // opts: { title, tempo, assign: [...], simplify, quant }
+  // opts: { title, tempo, assign: [...], inst: [...], simplify, quant }
   function buildSong(parsed, opts) {
     const q = opts.quant || 0.25;
     const meter = parsed.meter;
     const lists = { R: [], L: [], A: [] };
+    const backing = [];   // begeleidingspartijen: { name, inst, vol }
     parsed.tracks.forEach((tr, i) => {
-      const a = opts.assign[i];
+      const inst = opts.inst && opts.inst[i] != null ? opts.inst[i] : tr.inst != null ? tr.inst : 0;
+      let a = opts.assign[i];
       if (a === 'X') return;
+      if (inst === 'drums') a = 'A';            // drums speel je niet op de piano
+      let g = -1;
+      if (a === 'A') { g = backing.length; backing.push({ name: tr.name, inst, vol: 100 }); }
       tr.notes.forEach(n => {
         const hand = a === 'S' ? (n.p >= 60 ? 'R' : 'L') : a;
-        lists[hand].push(Object.assign({}, n));
+        const c = Object.assign({}, n);
+        if (g >= 0) c.g = g;
+        lists[hand].push(c);
       });
     });
     if (!lists.R.length && !lists.L.length) throw new Error('Kies minstens één partij voor de rechter- of linkerhand.');
@@ -294,7 +335,7 @@
       });
     });
     lists.A.forEach(n => {
-      notes.push({ p: n.p, b: Math.round(n.b / q) * q, d: Math.max(q, n.d), f: null, hand: 'A' });
+      notes.push({ p: n.p, b: Math.round(n.b / q) * q, d: Math.max(q, n.d), f: null, hand: 'A', g: n.g });
     });
     if (notes.length > MAX_NOTES) throw new Error('Dit liedje heeft te veel noten (' + notes.length + '). Kies minder partijen of vereenvoudig het.');
     notes.sort((a, b) => a.b - b.b || a.p - b.p);
@@ -308,6 +349,7 @@
       meter,
       chords: null,
       notes,
+      backing,
       endBeat: Math.max(meter, Math.ceil(end / meter - 1e-9) * meter),
       imported: true
     };

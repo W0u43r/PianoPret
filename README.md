@@ -24,6 +24,8 @@ Geen keyboard bij de hand? Speel met het computertoetsenbord (A = C, S = D, D = 
 Bij **Vrij spelen** → *Liedje toevoegen* kies je een bestand of sleep je het in het venster: `.mid`, `.midi`, `.mxl` of `.musicxml`.
 Per partij kies je rechterhand, linkerhand, splitsen bij C4, begeleiding (speelt de app) of niet gebruiken.
 MusicXML werkt het mooist: handen, vingerzetting en maatsoort komen mee. Tip: open een MIDI-bestand in MuseScore, ruim het op en exporteer als MusicXML.
+
+Andere partijen (viool, fluit, bas, drums …) kun je als begeleiding laten meespelen met hun eigen klank. Het instrument wordt uit het bestand gehaald; je kunt het per partij veranderen, en bij het starten van het liedje per instrument het volume regelen of het uitzetten. Drums kun je niet zelf spelen, die spelen altijd op de achtergrond.
 Eigen liedjes worden in de browser bewaard (gedeeld door alle profielen). Herhalingstekens worden niet gevolgd; mollen worden als kruizen getoond.
 
 ## Lastige stukjes
@@ -47,4 +49,5 @@ Het is een statische site zonder build-stap: zet de map in een GitHub-repository
 
 ## Met dank aan
 - Pianogeluid: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) door Alexander Holm (CC-BY 3.0), via tonejs.github.io.
+- Andere instrumenten: FluidR3 GM-soundfont via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (MIT). De klanken worden pas geladen als een liedje ze gebruikt. Drums maakt de app zelf.
 - Bladmuziek: [VexFlow](https://www.vexflow.com/) (MIT).
