@@ -743,7 +743,19 @@
   if (DEMO) midiStatus({ ok: true, msg: 'Keyboard aangesloten' });
   else Midi.init(midiStatus);
   Midi.onNote((type, note, vel) => (type === 'on' ? noteOn(note, vel, 'midi') : noteOff(note)));
-  $('#midi-retry').onclick = () => Midi.init();
+  $('#midi-retry').onclick = () => Midi.reconnect();
+  // Terug achter de computer (of uit slaapstand): MIDI opnieuw verbinden en het geluid weer aanzetten.
+  let lastAway = 0;
+  function backAgain() {
+    if (DEMO || document.hidden) return;
+    const now = Date.now();
+    if (now - lastAway < 1000) return;
+    lastAway = now;
+    Midi.reconnect();
+  }
+  document.addEventListener('visibilitychange', backAgain);
+  window.addEventListener('focus', backAgain);
+  window.addEventListener('pageshow', backAgain);
 
   const down = new Set();        // toetsen die nu ingedrukt zijn
   const heldVoices = new Map();  // geluid voor muis/computertoetsen
@@ -758,6 +770,8 @@
       heldVoices.set(note, Snd.userNote(note, vel / 127));
     }
     if (game && game.ready && !game.paused && $('#screen-play').classList.contains('active')) { startCountdown(); flash(note, 'neutral'); return; }
+    // na de pauze (bijv. omdat je even weg was) gaat een toets op je keyboard gewoon verder
+    if (game && game.paused && !game.finished && src === 'midi' && $('#screen-play').classList.contains('active')) { togglePause(false); flash(note, 'neutral'); return; }
     if (game && game.running && !game.paused && !game.finished && game.countdown <= 0) judge(note);
     else flash(note, 'neutral');
   }
