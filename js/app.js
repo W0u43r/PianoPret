@@ -276,6 +276,14 @@
   });
   $('#who').onclick = () => { renderProfiles(); show('screen-profiles'); };
 
+  // sterren van lesstappen wissen (na bevestiging)
+  function resetSteps(p, steps, question) {
+    if (!confirm(question)) return;
+    steps.forEach(st => { if (p.best) delete p.best[Lessons.stepKey(st)]; });
+    save();
+    openHome('path');
+  }
+
   function renderPath(p) {
     const box = $('#path');
     box.innerHTML = '';
@@ -288,8 +296,12 @@
       el.innerHTML =
         `<div class="unit-head"><div><div class="unit-num">Les ${ui + 1}</div>` +
         `<div class="unit-title">${esc(u.title)}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
-        `<div class="unit-prog${full ? ' full' : ''}">${full ? '✓ ' : ''}${done}/${u.steps.length}</div></div>` +
+        `<div class="unit-side"><div class="unit-prog${full ? ' full' : ''}">${full ? '✓ ' : ''}${done}/${u.steps.length}</div>` +
+        (done ? `<button class="unit-reset" title="Deze les opnieuw beginnen">↺ Opnieuw</button>` : '') + `</div></div>` +
         `<div class="unit-bar"><i style="width:${Math.round(done / u.steps.length * 100)}%"></i></div><div class="steps"></div>`;
+      const rb = el.querySelector('.unit-reset');
+      if (rb) rb.onclick = () => resetSteps(p, u.steps,
+        `Les ${ui + 1} "${u.title}" opnieuw beginnen?\n\nDe sterren van deze les worden gewist (ook bij Vrij spelen voor deze liedjes, met dezelfde handen en modus). Dit kan niet ongedaan gemaakt worden.`);
       const row = el.querySelector('.steps');
       u.steps.forEach((st, si) => {
         const open = stepUnlocked(p, ui, si);
@@ -309,6 +321,15 @@
       });
       box.appendChild(el);
     });
+    const all = [].concat(...Lessons.units.map(u => u.steps));
+    if (all.some(st => stepStars(p, st) >= 1)) {
+      const foot = document.createElement('div');
+      foot.className = 'path-foot';
+      foot.innerHTML = '<button class="link">↺ Het hele leerpad opnieuw beginnen</button>';
+      foot.querySelector('button').onclick = () => resetSteps(p, all,
+        `Het hele leerpad opnieuw beginnen voor ${p.name}?\n\nAlle sterren van alle lessen worden gewist (ook bij Vrij spelen voor deze liedjes). Je eigen liedjes, de dagen op rij en de andere spelers blijven bewaard. Dit kan niet ongedaan gemaakt worden.`);
+      box.appendChild(foot);
+    }
     // naar de huidige stap scrollen (alleen dit scherm, niet de pagina eromheen)
     const cur = box.querySelector('.step.current');
     if (cur && !DEMO) {

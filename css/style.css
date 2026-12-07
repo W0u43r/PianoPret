@@ -281,6 +281,14 @@ h2 {
 .unit-desc { color: var(--muted); }
 .unit-prog { font-weight: var(--w-strong); color: var(--muted); background: var(--surface); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
 .unit-prog.full { background: var(--done); color: #fff; }
+.unit-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.unit-reset {
+  font: inherit; font-size: 13px; font-weight: var(--w-strong); color: var(--muted); cursor: pointer;
+  background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+}
+.unit-reset:hover { color: var(--ink); border-color: var(--line-strong); }
+.path-foot { text-align: center; padding: 6px 0 18px; }
+.path-foot .link { color: var(--muted); font-size: 14px; }
 .unit-bar { height: 6px; border-radius: 3px; background: var(--surface); margin: 12px 0 16px; overflow: hidden; }
 .unit-bar i { display: block; height: 100%; border-radius: 3px; background: var(--done); }
 .steps { display: flex; flex-wrap: wrap; row-gap: 14px; }
