@@ -490,6 +490,11 @@ kbd {
 .skip-btn b { font-size: 16px; font-weight: var(--w-strong); }
 .skip-btn small { font-size: 12px; opacity: .75; }
 @keyframes skip-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+.notice {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 4; max-width: min(520px, 90%);
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 10px 16px; font-size: 14px; font-weight: var(--w-strong); box-shadow: var(--shadow-pop); text-align: center;
+}
 .countin { position: absolute; left: 0; right: 0; top: 18%; text-align: center; pointer-events: none; }
 .countin div { font-family: var(--font-display); font-size: 96px; font-weight: 900; line-height: 1; color: var(--ink); text-shadow: var(--text-glow); }
 .countin span {

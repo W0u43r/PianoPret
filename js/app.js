@@ -845,6 +845,8 @@
     };
     particles.length = 0;
     popups.length = 0;
+    loopErrors = 0;
+    if ($('#notice')) $('#notice').classList.add('hidden');
     $('#play-title').textContent = song.title;
     $('#play-mode').textContent = (listen ? '🎧 Luisteren' : HANDS[hands] + ' · ' + MODES[game.mode]) +
       (game.ctx.type === 'lesson' ? ' · Les ' + (game.ctx.ui + 1) : '') +
@@ -1413,7 +1415,14 @@
     cx.fillRect(0, 0, W, hitY);
 
     if (game.view === 'notes') drawLane(now, hitY, ppb, beat, meter, targets);
-    else Sheet.update(beat);
+    else {
+      Sheet.update(beat);
+      if (Sheet.failed()) {           // bladmuziek lukt niet voor dit liedje: verder met vallende noten
+        game.view = 'notes';
+        $('#sheet').classList.add('hidden');
+        showNotice('De bladmuziek van dit liedje kon niet getekend worden. Je speelt verder met vallende noten.');
+      }
+    }
 
     // raaklijn (met een zachte gloed als het liedje op je wacht)
     if (game.waiting) {
@@ -1629,14 +1638,27 @@
   }
 
   let last = performance.now();
+  // Een fout in één beeldje mag de app nooit laten vastlopen: de lus gaat altijd door.
+  let loopErrors = 0;
   function loop(now) {
+    requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if ($('#screen-play').classList.contains('active')) {
-      update(dt);
-      draw(now, dt);
-    }
-    requestAnimationFrame(loop);
+    if (!$('#screen-play').classList.contains('active')) return;
+    try { update(dt); } catch (err) { reportLoopError(err); }
+    try { draw(now, dt); } catch (err) { reportLoopError(err); }
+  }
+  function reportLoopError(err) {
+    if (loopErrors++ < 3) console.error('Pianopret:', err);
+    if (loopErrors === 1) showNotice('Er ging iets mis bij dit liedje. Het speelt zo goed mogelijk verder.');
+  }
+  function showNotice(text) {
+    let el = $('#notice');
+    if (!el) { el = document.createElement('div'); el.id = 'notice'; el.className = 'notice'; $('#screen-play .stage').appendChild(el); }
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(showNotice.t);
+    showNotice.t = setTimeout(() => el.classList.add('hidden'), 6000);
   }
   requestAnimationFrame(loop);
 

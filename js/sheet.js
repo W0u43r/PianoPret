@@ -13,6 +13,10 @@
   let box = null, svgBox = null, cursor = null;
   let notes = [], meter = 4, measures = 0, perLine = 4, mOffset = 0;
   let shownLine = -1, dirty = true, points = [];   // points: [{b, x}] van de bovenste regel
+  let failed = false;                              // bladmuziek lukte niet voor dit liedje
+
+  // maatsoort voor VexFlow: 3 → 3/4, 2.5 → 5/8 (meter is in kwartnoten)
+  const timeSig = () => Number.isInteger(meter) ? { n: meter, v: 4 } : Number.isInteger(meter * 2) ? { n: meter * 2, v: 8 } : { n: Math.round(meter * 4), v: 16 };
   let W = 0, H = 0;
 
   const available = () => !!(window.Vex && window.Vex.Flow);
@@ -49,6 +53,7 @@
     mOffset = song.isSnippet ? song.snippetStart || 0 : 0;   // echte maatnummers bij een stukje
     shownLine = -1;
     dirty = true;
+    failed = false;
   }
 
   function resize(w, h) {
@@ -93,7 +98,7 @@
     const pushRests = (from, len) => {
       let b = from;
       restsFor(len).forEach(r => {
-        const vd = vexDur(r);
+        const vd = vexDur(r) || { code: '16' };
         add(new VF.StaveNote({ clef, keys: [restKey], duration: vd.code + 'r' }), b);
         b += r;
       });
@@ -148,8 +153,9 @@
         tre.addClef('treble');
         bas.addClef('bass');
         if (line === 0) {
-          tre.addTimeSignature(meter + '/4');
-          bas.addTimeSignature(meter + '/4');
+          const ts = timeSig();
+          tre.addTimeSignature(ts.n + '/' + ts.v);
+          bas.addTimeSignature(ts.n + '/' + ts.v);
         }
         tre.setMeasure(mi + 1 + mOffset);
       }
@@ -166,7 +172,8 @@
       const tR = buildTickables(VF, notes.filter(n => n.hand !== 'L' && inM(n)), mStart, 'treble');
       const tL = buildTickables(VF, notes.filter(n => n.hand === 'L' && inM(n)), mStart, 'bass');
       const mk = list => {
-        const v = new VF.Voice({ num_beats: meter, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT);
+        const ts = timeSig();
+        const v = new VF.Voice({ num_beats: ts.n, beat_value: ts.v }).setMode(VF.Voice.Mode.SOFT);
         v.addTickables(list.map(t => t.note));
         return v;
       };
@@ -218,11 +225,16 @@
   }
 
   function update(beat) {
-    if (!box || !available() || !W) return;
+    if (!box || !available() || !W || failed) return;
     const line = Math.min(Math.floor(Math.max(0, beat) / meter / perLine), Math.ceil(measures / perLine) - 1);
-    if (dirty || line !== shownLine) render(line);
-    cursor.style.transform = 'translateX(' + Math.round(xAt(Math.max(0, beat))) + 'px)';
+    try {
+      if (dirty || line !== shownLine) render(line);
+      cursor.style.transform = 'translateX(' + Math.round(xAt(Math.max(0, beat))) + 'px)';
+    } catch (err) {
+      console.error('Bladmuziek kon niet getekend worden:', err);
+      failed = true;
+    }
   }
 
-  window.PianoSheet = { available, attach, load, resize, markDirty, update };
+  window.PianoSheet = { available, attach, load, resize, markDirty, update, failed: () => failed };
 })();
