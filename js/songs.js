@@ -137,6 +137,46 @@
       left: 'whole'
     },
     {
+      // Traditioneel. Om de beurt: rechts speelt, links speelt hetzelfde na (een octaaf lager).
+      id: 'buns-echo',
+      title: 'Hot Cross Buns – echo',
+      subtitle: 'Om de beurt: rechts speelt voor, links speelt na',
+      level: 1, bpm: 90, meter: 4,
+      melody:
+        'E4/1/3 D4/1/2 C4/2/1 | R/4 | E4/1/3 D4/1/2 C4/2/1 | R/4 |' +
+        'C4/0.5/1 C4/0.5/1 C4/0.5/1 C4/0.5/1 D4/0.5/2 D4/0.5/2 D4/0.5/2 D4/0.5/2 | R/4 | E4/1/3 D4/1/2 C4/2/1 | R/4',
+      left:
+        'R/4 | E3/1/3 D3/1/4 C3/2/5 | R/4 | E3/1/3 D3/1/4 C3/2/5 |' +
+        'R/4 | C3/0.5/5 C3/0.5/5 C3/0.5/5 C3/0.5/5 D3/0.5/4 D3/0.5/4 D3/0.5/4 D3/0.5/4 | R/4 | E3/1/3 D3/1/4 C3/2/5',
+      chords: ['C', 'C', 'C', 'C', ['C', 'G'], ['C', 'G'], 'C', 'C']
+    },
+    {
+      // Traditioneel. Beide handen tegelijk hetzelfde, een octaaf uit elkaar.
+      id: 'buns',
+      title: 'Hot Cross Buns – samen',
+      subtitle: 'Beide handen tegelijk dezelfde noten',
+      level: 1, bpm: 84, meter: 4,
+      melody:
+        'E4/1/3 D4/1/2 C4/2/1 | E4/1/3 D4/1/2 C4/2/1 |' +
+        'C4/0.5/1 C4/0.5/1 C4/0.5/1 C4/0.5/1 D4/0.5/2 D4/0.5/2 D4/0.5/2 D4/0.5/2 | E4/1/3 D4/1/2 C4/2/1',
+      left:
+        'E3/1/3 D3/1/4 C3/2/5 | E3/1/3 D3/1/4 C3/2/5 |' +
+        'C3/0.5/5 C3/0.5/5 C3/0.5/5 C3/0.5/5 D3/0.5/4 D3/0.5/4 D3/0.5/4 D3/0.5/4 | E3/1/3 D3/1/4 C3/2/5',
+      chords: ['C', 'C', ['C', 'G'], 'C']
+    },
+    {
+      // Mary, maar de linkerhand speelt alleen af en toe een lange noot.
+      id: 'mary-licht',
+      title: 'Mary – links af en toe',
+      subtitle: 'Links speelt alleen op de eerste tel, en niet elke maat',
+      level: 1, bpm: 92, meter: 4,
+      melody:
+        'E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/1/3 E4/1/3 E4/2/3 | D4/1/2 D4/1/2 D4/2/2 | E4/1/3 G4/1/5 G4/2/5 |' +
+        'E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/1/3 E4/1/3 E4/1/3 E4/1/3 | D4/1/2 D4/1/2 E4/1/3 D4/1/2 | C4/4/1',
+      left: 'C3/4/5 | R/4 | G3/4/1 | R/4 | C3/4/5 | R/4 | G3/4/1 | C3/4/5',
+      chords: ['C', 'C', 'G', 'C', 'C', 'C', 'G', 'C']
+    },
+    {
       id: 'eendjes',
       title: 'Alle meine Entchen',
       subtitle: 'Duits kinderliedje – je pink reikt naar de A',
@@ -208,6 +248,18 @@
       left: 'half'
     },
     {
+      // Ode, maar links alleen elke andere maat.
+      id: 'ode-licht',
+      title: 'Ode – links af en toe',
+      subtitle: 'Links speelt om de maat een lange C',
+      level: 2, bpm: 96, meter: 4,
+      melody:
+        'E4/1/3 E4/1/3 F4/1/4 G4/1/5 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 C4/1/1 D4/1/2 E4/1/3 | E4/1.5/3 D4/0.5/2 D4/2/2 |' +
+        'E4/1/3 E4/1/3 F4/1/4 G4/1/5 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 C4/1/1 D4/1/2 E4/1/3 | D4/1.5/2 C4/0.5/1 C4/2/1',
+      left: 'C3/4/5 | R/4 | C3/4/5 | R/4 | C3/4/5 | R/4 | C3/4/5 | G3/2/1 C3/2/5',
+      chords: ['C', 'G', 'C', 'G', 'C', 'G', 'C', ['G', 'C']]
+    },
+    {
       id: 'jingle',
       title: 'Jingle Bells',
       subtitle: 'Refrein – met snelle achtste noten',
@@ -246,6 +298,34 @@
         'R/4 | R/4 | C4/0.75/1 C4/0.25/1 C4/0.75/1 B3/0.25/2 A3/1/3 G3/1/4 | C4/0.75/1 C4/0.25/1 C4/0.75/1 B3/0.25/2 A3/1/3 G3/1/4 |' +
         'R/4 | R/4 | A3/2/3 B3/2/2 | R/4 | R/4',
       chords: ['C', 'G7', ['C', 'G7'], ['C', 'G7'], 'C', 'G7', ['F', 'G7'], 'C', 'C']
+    },
+    {
+      // Traditioneel (spiritual). Elke regel begint na een rust: tel "1" en dan spelen.
+      id: 'saints',
+      title: 'When the Saints',
+      subtitle: 'Begin na de rust: tel 1 en dan spelen',
+      level: 2, bpm: 104, meter: 4,
+      melody:
+        'R/1 C4/1/1 E4/1/3 F4/1/4 | G4/4/5 | R/1 C4/1/1 E4/1/3 F4/1/4 | G4/4/5 |' +
+        'R/1 C4/1/1 E4/1/3 F4/1/4 | G4/2/5 E4/2/3 | C4/2/1 E4/2/3 | D4/4/2 |' +
+        'R/1 E4/1/3 E4/1/3 D4/1/2 | C4/3/1 C4/1/1 | E4/2/3 G4/1/5 G4/1/5 | F4/4/4 |' +
+        'R/1 C4/1/1 E4/1/3 F4/1/4 | G4/2/5 E4/2/3 | C4/2/1 D4/2/2 | C4/4/1',
+      chords: ['C', 'C', 'C', 'C', 'C', 'C', 'C', 'G', 'C', 'C', 'C', 'F', 'C', 'C', 'G', 'C'],
+      left: 'whole'
+    },
+    {
+      // Frans volksliedje (traditioneel). In het middenstuk schuift je hand naar beneden.
+      id: 'clairdelune',
+      title: 'Au clair de la lune',
+      subtitle: 'Frans liedje – in het midden schuift je hand omlaag',
+      level: 3, bpm: 96, meter: 4,
+      melody:
+        'C4/1/1 C4/1/1 C4/1/1 D4/1/2 | E4/2/3 D4/2/2 | C4/1/1 E4/1/3 D4/1/2 D4/1/2 | C4/4/1 |' +
+        'C4/1/1 C4/1/1 C4/1/1 D4/1/2 | E4/2/3 D4/2/2 | C4/1/1 E4/1/3 D4/1/2 D4/1/2 | C4/4/1 |' +
+        'D4/1/5 D4/1/5 D4/1/5 D4/1/5 | A3/2/2 A3/2/2 | D4/1/5 C4/1/4 B3/1/3 A3/1/2 | G3/4/1 |' +
+        'C4/1/1 C4/1/1 C4/1/1 D4/1/2 | E4/2/3 D4/2/2 | C4/1/1 E4/1/3 D4/1/2 D4/1/2 | C4/4/1',
+      chords: ['C', ['C', 'G'], ['C', 'G'], 'C', 'C', ['C', 'G'], ['C', 'G'], 'C',
+               'G', 'D', 'G', 'G', 'C', ['C', 'G'], ['C', 'G'], 'C']
     }
   ];
 

@@ -18,14 +18,24 @@
       ]
     },
     {
-      id: 'u2', title: 'Sprongetje naar G', desc: 'Je pink pakt de G. En je linkerhand doet mee.',
+      id: 'u2', title: 'Sprongetje naar G', desc: 'Je pink pakt de G. En je linkerhand speelt alleen.',
       steps: [
         { type: 'drill', id: 'd-cdeg', title: 'C, D, E, G', notes: ['C4', 'D4', 'E4', 'G4'], hand: 'R' },
         { type: 'song', song: 'mary', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'R', mode: 'tempo' },
         { type: 'drill', id: 'd-lh-cg', title: 'Links: C en G', notes: ['C3', 'G3'], hand: 'L' },
-        { type: 'song', song: 'mary', hands: 'L', mode: 'wait' },
-        { type: 'song', song: 'mary', hands: 'B', mode: 'wait' }
+        { type: 'song', song: 'mary', hands: 'L', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u2b', title: 'Twee handen', desc: 'Rustig opbouwen: eerst om de beurt, dan samen, dan links af en toe erbij.',
+      steps: [
+        { type: 'drill', id: 'd-lh-cde', title: 'Links: C, D, E', notes: ['C3', 'D3', 'E3'], hand: 'L' },
+        { type: 'song', song: 'buns-echo', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'buns', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'mary-licht', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'mary', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'mary', hands: 'B', mode: 'tempo' }
       ]
     },
     {
@@ -35,6 +45,7 @@
         { type: 'song', song: 'ode', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'ode', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ode-licht', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'B', mode: 'tempo' }
       ]
@@ -112,6 +123,26 @@
         { type: 'song', song: 'eendjes-nl', hands: 'L', mode: 'wait' },
         { type: 'song', song: 'eendjes-nl', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'eendjes-nl', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u11', title: 'Na de rust', desc: 'When the Saints: elke regel begint na een rust. Tel 1, en dan pas spelen.',
+      steps: [
+        { type: 'song', song: 'saints', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'saints', hands: 'R', mode: 'tempo' },
+        { type: 'drill', id: 'd-lh-cfg2', title: 'Links: C, F, G', notes: ['C3', 'F3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'saints', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'saints', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'saints', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u12', title: 'Hand verschuiven', desc: 'Au clair de la lune: in het middenstuk zet je je duim op de lage G.',
+      steps: [
+        { type: 'drill', id: 'd-g-pos', title: 'G, A, B, C, D', notes: ['G3', 'A3', 'B3', 'C4', 'D4'], hand: 'R',
+          fingers: { G3: 1, A3: 2, B3: 3, C4: 4, D4: 5 }, chordFor: { 7: 'G', 9: 'D', 11: 'G', 0: 'C', 2: 'G' } },
+        { type: 'song', song: 'clairdelune', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'clairdelune', hands: 'R', mode: 'tempo' }
       ]
     }
   ];
