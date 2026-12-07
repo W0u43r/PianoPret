@@ -110,8 +110,11 @@
             <button data-tab="path"><span class="tab-ico">🗺️ </span>Leerpad</button>
             <button data-tab="free"><span class="tab-ico">🎹 </span>Vrij spelen</button>
           </div>
-          <div class="view-pick" id="view-pick">Lessen spelen met
-            <div class="seg" id="home-view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
+          <div class="view-pick" id="view-pick">
+            <span class="pick">Lessen spelen met
+              <span class="seg" id="home-view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></span></span>
+            <span class="pick">Precisie
+              <span class="seg" id="home-prec"><button data-v="easy">Makkelijk</button><button data-v="normal">Normaal</button><button data-v="strict">Precies</button></span></span>
           </div>
         </div>
         <div id="review-card" class="review-card hidden">
@@ -177,6 +180,9 @@
           </div>
           <div class="opt"><span>Aftellen</span>
             <div class="seg" data-key="countdown"><button data-v="3">3 sec</button><button data-v="5">5 sec</button><button data-v="10">10 sec</button></div>
+          </div>
+          <div class="opt"><span>Precisie</span>
+            <div class="seg" data-key="precision"><button data-v="easy">Makkelijk</button><button data-v="normal">Normaal</button><button data-v="strict">Precies</button></div>
           </div>
           <div class="opt"><span>Tempo</span>
             <div class="seg" data-key="tempoMode"><button data-v="fixed">Vast</button><button data-v="build">Opbouwen</button></div>

@@ -260,7 +260,8 @@ h2 {
 }
 .home-tabs button:hover:not(.on) { color: var(--ink); }
 .home-tabs button.on { background: var(--tab-on); border-color: var(--tab-on); color: var(--tab-on-ink); }
-.view-pick { display: flex; align-items: center; gap: 10px; font-weight: var(--w-strong); color: var(--muted); font-size: 14px; }
+.view-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-weight: var(--w-strong); color: var(--muted); font-size: 14px; }
+.view-pick .pick { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 
 .review-card {
   display: flex; align-items: center; gap: 16px; margin: 0 0 20px;

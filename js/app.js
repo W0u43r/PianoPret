@@ -26,7 +26,7 @@
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
-    s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
+    s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes', precision: 'normal' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
       Object.keys(p.best || {}).forEach(k => {
@@ -256,6 +256,7 @@
     $('#view-pick').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-path').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-free').classList.toggle('hidden', homeTab !== 'free');
+    document.querySelectorAll('#home-prec button').forEach(b => b.classList.toggle('on', (store.settings.precision || 'normal') === b.dataset.v));
     document.querySelectorAll('#home-view button').forEach(b => {
       b.classList.toggle('on', store.settings.view === b.dataset.v);
       b.disabled = b.dataset.v === 'sheet' && !Sheet.available();
@@ -267,6 +268,13 @@
     if (homeTab === 'path') renderPath(p); else renderFree(p);
   }
   document.querySelectorAll('.home-tabs button').forEach(b => { b.onclick = () => openHome(b.dataset.tab); });
+  $('#home-prec').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    store.settings.precision = b.dataset.v;
+    save();
+    openHome();
+  });
   $('#home-view').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
@@ -748,6 +756,10 @@
   }
   function noteOff(note) {
     down.delete(note);
+    if (game && game.held) {
+      const n = game.held.get(note);
+      if (n) { game.held.delete(note); checkHold(n, note); }
+    }
     const v = heldVoices.get(note);
     if (v) { v.stop(); heldVoices.delete(note); }
   }
@@ -778,9 +790,19 @@
   });
 
   /* ---------------- Speelmotor ---------------- */
-  const EARLY = 0.75;          // wachtmodus: zoveel tellen te vroeg mag je een noot al spelen
-  const PERFECT_S = 0.10;      // tempomodus: binnen 100 ms = perfect
-  const GOOD_S = 0.25;         //             binnen 250 ms = goed, anders gemist
+  /* Precisie: hoe nauwkeurig je moet spelen.
+     early   = wachtmodus: zoveel tellen te vroeg mag je een noot al aanslaan
+     perfect = tempomodus: binnen zoveel seconden is het "Perfect!"
+     good    = tempomodus: binnen zoveel seconden is het "Goed", anders gemist
+     hold    = zo'n deel van de noot moet je vasthouden (0 = niet gecontroleerd)
+     stars   = hoeveel procent je nodig hebt voor 3 en 2 sterren (wachtmodus) */
+  const PRECISION = {
+    easy:   { label: 'Makkelijk', early: 1.0,  perfect: 0.15, good: 0.35, hold: 0,   stars: [0.85, 0.65] },
+    normal: { label: 'Normaal',   early: 0.75, perfect: 0.10, good: 0.25, hold: 0,   stars: [0.95, 0.8] },
+    strict: { label: 'Precies',   early: 0.35, perfect: 0.06, good: 0.15, hold: 0.6, stars: [0.97, 0.88] }
+  };
+  const prec = () => PRECISION[store.settings.precision] || PRECISION.normal;
+  const EARLY_MAX = 1.0;       // aftellen: zolang telt een aanslag nergens mee
   const VISIBLE_BEATS = 6;     // zoveel tellen zie je vooruit
   let game = null;
 
@@ -837,7 +859,7 @@
       ai: 0, active: [],
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
-      perfect: 0, good: 0, missed: 0, offsets: [],
+      perfect: 0, good: 0, missed: 0, offsets: [], short: 0, held: new Map(),
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
       ready: true, countdown: 0,
@@ -848,7 +870,8 @@
     loopErrors = 0;
     if ($('#notice')) $('#notice').classList.add('hidden');
     $('#play-title').textContent = song.title;
-    $('#play-mode').textContent = (listen ? '🎧 Luisteren' : HANDS[hands] + ' · ' + MODES[game.mode]) +
+    $('#play-mode').textContent = (listen ? '🎧 Luisteren' : HANDS[hands] + ' · ' + MODES[game.mode] +
+      (store.settings.precision && store.settings.precision !== 'normal' ? ' · ' + prec().label : '')) +
       (game.ctx.type === 'lesson' ? ' · Les ' + (game.ctx.ui + 1) : '') +
       (game.tempoPct ? ' · ' + tempoLabel + ' ' + game.tempoPct + '%' : '');
     document.querySelector('.live-score').classList.toggle('hidden', listen);
@@ -880,10 +903,12 @@
   function judge(note) {
     if (game.mode === 'tempo') return judgeTempo(note);
     const g = game.groups[game.gi];
-    if (g && game.beat >= g.b - EARLY) {
+    if (g && game.beat >= g.b - prec().early) {
       const n = g.notes.find(x => x.p === note && !x.hit);
       if (n) {
         n.hit = true;
+        n.hitBeat = game.beat;
+        game.held.set(note, n);
         game.hits++;
         flash(note, 'good');
         burst(note);
@@ -901,8 +926,20 @@
     updateScore();
   }
 
+  // Precies: een noot van een tel of langer moet je lang genoeg vasthouden, anders telt hij maar half.
+  function checkHold(n, note) {
+    const need = prec().hold;
+    if (!need || n.d < 1 || game.finished || !game.running) return;
+    const held = game.beat - Math.max(n.hitBeat, n.b - 0.25);
+    if (held >= need * n.d - 1e-6) return;
+    n.short = true;
+    game.short++;
+    popup(note, 'Te kort', PAL.ok);
+    updateScore();
+  }
+
   function judgeTempo(note) {
-    const win = GOOD_S * bps();
+    const win = prec().good * bps();
     let best = null;
     game.play.forEach(n => {
       if (n.hit || n.missed || n.p !== note) return;
@@ -912,10 +949,12 @@
     if (best) {
       const ms = best.d / bps() * 1000;
       best.n.hit = true;
+      best.n.hitBeat = game.beat;
+      game.held.set(note, best.n);
       best.n.offset = ms;
       game.offsets.push(ms);
       game.hits++;
-      const perfect = Math.abs(ms) <= PERFECT_S * 1000;
+      const perfect = Math.abs(ms) <= prec().perfect * 1000;
       if (perfect) game.perfect++; else game.good++;
       popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? PAL.perfect : PAL.ok);
       flash(note, 'good');
@@ -925,7 +964,7 @@
       updateScore();
       return;
     }
-    if (game.beat < -EARLY) { flash(note, 'neutral'); return; }
+    if (game.beat < -EARLY_MAX) { flash(note, 'neutral'); return; }
     game.mistakes++;
     addError(game.beat);
     flash(note, 'bad');
@@ -972,7 +1011,7 @@
 
     // tempomodus: noten die voorbij zijn tellen als gemist
     if (game.mode === 'tempo') {
-      const win = GOOD_S * bps();
+      const win = prec().good * bps();
       let changed = false;
       game.play.forEach(n => {
         if (!n.hit && !n.missed && nb - n.b > win) {
@@ -1139,14 +1178,18 @@
     let stars, score, stats, note;
     if (game.mode === 'wait') {
       const total = game.hits + game.mistakes;
-      score = total ? game.hits / total : 1;
-      stars = score >= 0.95 ? 3 : score >= 0.8 ? 2 : 1;
-      stats = [[game.hits, 'goede noten'], [game.mistakes, 'foutjes'], [Math.round(score * 100) + '%', 'nauwkeurig']];
+      score = total ? Math.max(0, game.hits - 0.5 * game.short) / total : 1;
+      const [s3, s2] = prec().stars;
+      stars = score >= s3 ? 3 : score >= s2 ? 2 : 1;
+      stats = [[game.hits, 'goede noten'], [game.mistakes, 'foutjes']];
+      if (game.short) stats.push([game.short, 'te kort']);
+      stats.push([Math.round(score * 100) + '%', 'nauwkeurig']);
     } else {
       const n = game.play.length || 1;
-      score = Math.max(0, Math.min(1, (game.perfect + 0.7 * game.good) / n - 0.02 * game.mistakes));
+      score = Math.max(0, Math.min(1, (game.perfect + 0.7 * game.good - 0.5 * game.short) / n - 0.02 * game.mistakes));
       stars = score >= 0.9 ? 3 : score >= 0.7 ? 2 : score >= 0.4 ? 1 : 0;
       stats = [[game.perfect, 'perfect'], [game.good, 'goed'], [game.missed, 'gemist'], [game.mistakes, 'foute toetsen']];
+      if (game.short) stats.splice(3, 0, [game.short, 'te kort']);
       if (game.offsets.length) {
         const avg = game.offsets.reduce((a, b) => a + b, 0) / game.offsets.length;
         note = Math.abs(avg) < 30 ? 'Je timing is precies goed!'
