@@ -41,7 +41,22 @@
         <button id="who" class="who"></button>
         <div id="streak" class="streak"></div>
       </div>
-      <h1>Kies een liedje</h1>
+      <div class="home-tabs">
+        <button data-tab="path">🗺️ Leerpad</button>
+        <button data-tab="free">🎹 Vrij spelen</button>
+      </div>
+      <div id="review-card" class="review-card hidden">
+        <span class="rv-icon">🎯</span>
+        <div class="rv-body"><b>Lastige stukjes</b><div id="review-text"></div></div>
+        <button class="btn primary" id="review-start">Oefenen</button>
+      </div>
+      <div id="tab-path">
+        <div class="view-pick">Weergave bij liedjes
+          <div class="seg" id="home-view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
+        </div>
+        <div id="path" class="path"></div>
+      </div>
+      <div id="tab-free" class="hidden">
       <div id="song-list" class="song-grid"></div>
       <p class="tip">
         Geen keyboard aangesloten? Speel met je computertoetsenbord:
@@ -49,6 +64,7 @@
         en <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> voor de zwarte toetsen.
         Je kunt ook op de toetsen in beeld klikken.
       </p>
+      </div>
       <div id="setup" class="overlay fixed hidden">
         <div class="card setup">
           <h2 id="setup-title"></h2>
@@ -127,6 +143,7 @@
   <script src="js/audio.js"></script>
   <script src="js/midi.js"></script>
   <script src="js/sheet.js"></script>
+  <script src="js/lessons.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

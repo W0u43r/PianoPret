@@ -1,0 +1,134 @@
+/* Pianopret – lespad.
+ * Elke les (unit) heeft stappen. Een stap is vrij als de vorige minstens één ster heeft.
+ *   { type: 'drill', id, title, notes: [...], hand }   – noten leren: speel de noot die je ziet
+ *   { type: 'song', song, hands, mode }                  – een liedje uit songs.js
+ */
+(function () {
+  'use strict';
+
+  const Songs = window.PianoSongs;
+
+  const UNITS = [
+    {
+      id: 'u1', title: 'Je eerste noten', desc: 'Rechterduim op de C: C, D en E.',
+      steps: [
+        { type: 'drill', id: 'd-cde', title: 'C, D, E', notes: ['C4', 'D4', 'E4'], hand: 'R' },
+        { type: 'song', song: 'opwarmer', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'opwarmer', hands: 'R', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u2', title: 'Sprongetje naar G', desc: 'Je pink pakt de G. En je linkerhand doet mee.',
+      steps: [
+        { type: 'drill', id: 'd-cdeg', title: 'C, D, E, G', notes: ['C4', 'D4', 'E4', 'G4'], hand: 'R' },
+        { type: 'song', song: 'mary', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'mary', hands: 'R', mode: 'tempo' },
+        { type: 'drill', id: 'd-lh-cg', title: 'Links: C en G', notes: ['C3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'mary', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'mary', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u3', title: 'Vijf vingers', desc: 'Elke vinger een eigen toets: C tot en met G.',
+      steps: [
+        { type: 'drill', id: 'd-c5', title: 'C tot G', notes: ['C4', 'D4', 'E4', 'F4', 'G4'], hand: 'R' },
+        { type: 'song', song: 'ode', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ode', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ode', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ode', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ode', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u4', title: 'Een stapje verder', desc: 'De A erbij, en links de F.',
+      steps: [
+        { type: 'drill', id: 'd-a', title: 'C tot A', notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], hand: 'R' },
+        { type: 'song', song: 'kortjakje', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'kortjakje', hands: 'R', mode: 'tempo' },
+        { type: 'drill', id: 'd-lh-cfg', title: 'Links: C, F, G', notes: ['C3', 'F3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'kortjakje', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'kortjakje', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u5', title: 'Snelle noten', desc: 'Achtste noten en een echt kerstliedje.',
+      steps: [
+        { type: 'song', song: 'jingle', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'jingle', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'jingle', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'jingle', hands: 'B', mode: 'tempo' }
+      ]
+    }
+  ];
+
+  // Vingers in C-positie.
+  const FINGER = {
+    R: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5, A4: 5 },
+    L: { C3: 5, D3: 4, E3: 3, F3: 2, G3: 1 }
+  };
+  // Akkoord onder een noot, zodat de begeleiding mooi meeklinkt.
+  const CHORD_FOR = { 0: 'C', 2: 'G', 4: 'C', 5: 'F', 7: 'G', 9: 'F', 11: 'G' };
+
+  const DRILL_LEN = 12;          // aantal noten per oefening
+  const DRILL_HINTS = 4;         // bij de eerste noten licht de toets nog op
+
+  // Maakt van een oefening een speelbaar "liedje" met willekeurige noten (nooit twee keer dezelfde achter elkaar).
+  function drillSong(step) {
+    const pool = step.notes.map(Songs.noteToMidi);
+    const notes = [];
+    let prev = null;
+    for (let i = 0; i < DRILL_LEN; i++) {
+      // eerst elke noot één keer op volgorde, daarna willekeurig
+      const options = pool.filter(x => x !== prev);
+      const p = i < pool.length ? pool[i] : options[Math.floor(Math.random() * options.length)];
+      prev = p;
+      notes.push({ p, b: i * 2, d: 2, f: FINGER[step.hand][Songs.midiName(p, true)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
+    }
+    const chords = [];
+    for (let m = 0; m < DRILL_LEN / 2; m++) chords.push(CHORD_FOR[notes[m * 2].p % 12] || 'C');
+    return {
+      id: 'drill:' + step.id,
+      title: 'Noten leren: ' + step.title,
+      subtitle: 'Speel de noot die je ziet',
+      level: 0, bpm: 84, meter: 4,
+      chords,
+      notes,
+      melody: notes.filter(n => n.hand === 'R'),
+      hasLeft: step.hand === 'L',
+      endBeat: DRILL_LEN * 2,
+      isDrill: true
+    };
+  }
+
+  // Een kort stukje uit een liedje, een paar keer achter elkaar (voor "lastige stukjes").
+  function snippetSong(song, m0, len, reps) {
+    const meter = song.meter;
+    const mEnd = Math.min(m0 + len, song.chords.length);
+    const b0 = m0 * meter, b1 = mEnd * meter, L = b1 - b0;
+    const part = song.notes.filter(n => n.b >= b0 - 1e-6 && n.b < b1 - 1e-6);
+    const notes = [], chords = [];
+    for (let k = 0; k < reps; k++) {
+      part.forEach(n => notes.push(Object.assign({}, n, { b: n.b - b0 + k * L, d: Math.min(n.d, b1 - n.b) })));
+      chords.push(...song.chords.slice(m0, mEnd));
+    }
+    return Object.assign({}, song, {
+      title: song.title + ' · maat ' + (m0 + 1) + '–' + mEnd,
+      notes,
+      melody: notes.filter(n => n.hand === 'R'),
+      chords,
+      endBeat: reps * L,
+      isSnippet: true,
+      snippetStart: m0
+    });
+  }
+
+  function songFor(step) {
+    if (step.type === 'drill') return drillSong(step);
+    return Songs.list.find(s => s.id === step.song);
+  }
+  function stepKey(step) {
+    return step.type === 'drill' ? 'drill:' + step.id + '|' + step.hand + '|wait' : step.song + '|' + step.hands + '|' + step.mode;
+  }
+
+  window.PianoLessons = { units: UNITS, songFor, stepKey, snippetSong };
+})();

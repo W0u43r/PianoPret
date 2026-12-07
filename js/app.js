@@ -6,6 +6,7 @@
   const Snd = window.PianoAudio;
   const Midi = window.PianoMidi;
   const Sheet = window.PianoSheet;
+  const Lessons = window.PianoLessons;
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,6 +42,7 @@
   }
   function bumpStreak(p) {
     const today = dayStr(new Date());
+    p.days = (p.days || []).filter(d => d !== today).concat(today).slice(-60);
     if (p.streak && p.streak.last === today) return;
     const count = p.streak && p.streak.last === yesterdayStr() ? p.streak.count + 1 : 1;
     p.streak = { last: today, count };
@@ -143,13 +145,110 @@
   });
   $('#pf-cancel').onclick = () => $('#profile-form').classList.add('hidden');
 
-  /* ---------------- Liedjes ---------------- */
-  function openSongs() {
+  /* ---------------- Thuis: leerpad en vrij spelen ---------------- */
+  let homeTab = 'path';
+  const DAY_LETTERS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  const REVIEW_TEMPO = [60, 70, 80, 90, 100, 100];   // oefentempo per "doosje"
+  const REVIEW_DAYS = [1, 2, 4, 7, 14, 30];          // na hoeveel dagen een stukje terugkomt
+
+  function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }
+  function stepStars(p, step) {
+    const b = p && p.best && p.best[Lessons.stepKey(step)];
+    return b ? b.stars : 0;
+  }
+  function prevStep(ui, si) {
+    if (si > 0) return Lessons.units[ui].steps[si - 1];
+    if (ui === 0) return null;
+    const u = Lessons.units[ui - 1];
+    return u.steps[u.steps.length - 1];
+  }
+  function stepUnlocked(p, ui, si) {
+    const prev = prevStep(ui, si);
+    return !prev || stepStars(p, prev) >= 1;
+  }
+  function stepLabel(step) {
+    if (step.type === 'drill') return { icon: '🎼', name: 'Noten leren', sub: step.title };
+    const song = Songs.list.find(x => x.id === step.song);
+    return { icon: step.mode === 'tempo' ? '⏱️' : '🎵', name: song.title, sub: HANDS[step.hands] + ' · ' + MODES[step.mode] };
+  }
+  function dueReviews(p) {
+    const t = dayStr(new Date());
+    return (p.review || []).filter(r => r.due <= t);
+  }
+
+  function openSongs() { openHome(); }
+  function openHome(tab) {
     const p = profile();
     if (!p) { renderProfiles(); show('screen-profiles'); return; }
+    if (tab) homeTab = tab;
     $('#who').innerHTML = `<span class="avatar sm" style="--c:${p.color}">${p.emoji}</span> ${esc(p.name)} <small>wisselen</small>`;
     const st = streakOf(p);
-    $('#streak').innerHTML = `<span>🔥 ${st} ${st === 1 ? 'dag' : 'dagen'}</span><span>⭐ ${totalStars(p)}</span>`;
+    const days = new Set(p.days || []);
+    let week = '';
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      week += `<span class="day${days.has(dayStr(d)) ? ' on' : ''}${i === 0 ? ' today' : ''}">${DAY_LETTERS[d.getDay()]}</span>`;
+    }
+    $('#streak').innerHTML = `<span>🔥 ${st} ${st === 1 ? 'dag' : 'dagen'}</span><span class="week">${week}</span><span>⭐ ${totalStars(p)}</span>`;
+    document.querySelectorAll('.home-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === homeTab));
+    $('#tab-path').classList.toggle('hidden', homeTab !== 'path');
+    $('#tab-free').classList.toggle('hidden', homeTab !== 'free');
+    document.querySelectorAll('#home-view button').forEach(b => {
+      b.classList.toggle('on', store.settings.view === b.dataset.v);
+      b.disabled = b.dataset.v === 'sheet' && !Sheet.available();
+    });
+    const due = dueReviews(p);
+    $('#review-card').classList.toggle('hidden', !due.length);
+    $('#review-text').textContent = `${due.length} ${due.length === 1 ? 'stukje' : 'stukjes'} om te herhalen, op oefentempo.`;
+    show('screen-songs');
+    if (homeTab === 'path') renderPath(p); else renderFree(p);
+  }
+  document.querySelectorAll('.home-tabs button').forEach(b => { b.onclick = () => openHome(b.dataset.tab); });
+  $('#home-view').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    store.settings.view = b.dataset.v;
+    save();
+    openHome();
+  });
+  $('#who').onclick = () => { renderProfiles(); show('screen-profiles'); };
+
+  function renderPath(p) {
+    const box = $('#path');
+    box.innerHTML = '';
+    let current = null;
+    Lessons.units.forEach((u, ui) => {
+      const el = document.createElement('div');
+      el.className = 'unit';
+      const done = u.steps.filter(st => stepStars(p, st) >= 1).length;
+      el.innerHTML =
+        `<div class="unit-head"><div><div class="unit-num">Les ${ui + 1}</div>` +
+        `<div class="unit-title">${esc(u.title)}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
+        `<div class="unit-prog${done === u.steps.length ? ' full' : ''}">${done}/${u.steps.length}</div></div><div class="steps"></div>`;
+      const row = el.querySelector('.steps');
+      u.steps.forEach((st, si) => {
+        const open = stepUnlocked(p, ui, si);
+        const stars = stepStars(p, st);
+        const lb = stepLabel(st);
+        const isCur = open && stars === 0 && !current;
+        if (isCur) current = st;
+        const b = document.createElement('button');
+        b.className = 'step' + (open ? '' : ' locked') + (isCur ? ' current' : '') + (stars ? ' done' : '');
+        b.disabled = !open;
+        b.innerHTML =
+          `<span class="step-icon">${open ? lb.icon : '🔒'}</span>` +
+          `<span class="step-name">${esc(lb.name)}</span><span class="step-sub">${esc(lb.sub)}</span>` +
+          `<span class="song-stars">${starHtml(stars)}</span>`;
+        b.onclick = () => startStep(ui, si);
+        row.appendChild(b);
+      });
+      box.appendChild(el);
+    });
+    const cur = box.querySelector('.step.current');
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+
+  function renderFree(p) {
     const list = $('#song-list');
     list.innerHTML = '';
     Songs.list.forEach(song => {
@@ -164,9 +263,70 @@
       card.onclick = () => openSetup(song);
       list.appendChild(card);
     });
-    show('screen-songs');
   }
-  $('#who').onclick = () => { renderProfiles(); show('screen-profiles'); };
+
+  function startStep(ui, si) {
+    const step = Lessons.units[ui].steps[si];
+    const song = Lessons.songFor(step);
+    const opts = step.type === 'drill'
+      ? { hands: step.hand, mode: 'wait', view: Sheet.available() ? 'sheet' : 'notes' }
+      : { hands: step.hands, mode: step.mode, view: store.settings.view };
+    opts.ctx = { type: 'lesson', ui, si };
+    startSong(song, opts);
+  }
+
+  /* ---------------- Lastige stukjes (spaced repetition) ---------------- */
+  let reviewQueue = [];
+  $('#review-start').onclick = () => {
+    const p = profile();
+    reviewQueue = dueReviews(p).sort((a, b) => a.box - b.box || a.due.localeCompare(b.due)).slice(0, 3).map(r => r.id);
+    playReview(0);
+  };
+  function playReview(i) {
+    const p = profile();
+    const item = p && (p.review || []).find(r => r.id === reviewQueue[i]);
+    if (!item) { openHome(); return; }
+    const song = Songs.list.find(x => x.id === item.song);
+    if (!song) { openHome(); return; }
+    startSong(Lessons.snippetSong(song, item.m, 2, 3), {
+      hands: item.hands, mode: 'tempo', view: store.settings.view,
+      tempoPct: REVIEW_TEMPO[item.box] || 100,
+      ctx: { type: 'review', i, id: item.id }
+    });
+  }
+  // Na een gewoon spel: maten met fouten worden "lastige stukjes" (twee maten lang).
+  function collectReviews(p) {
+    const song = game.song;
+    if (song.isDrill || song.isSnippet) return;
+    const last = song.chords.length - 1;
+    p.review = p.review || [];
+    Object.keys(game.errByMeasure).forEach(mk => {
+      const m = Math.max(0, Math.min(+mk, last - 1));
+      const id = song.id + '|' + game.hands + '|' + m;
+      const old = p.review.find(r => r.id === id);
+      if (old) { old.box = 0; old.due = dayStr(new Date()); }
+      else p.review.push({ id, song: song.id, hands: game.hands, m, box: 0, due: dayStr(new Date()) });
+    });
+    if (p.review.length > 30) p.review = p.review.slice(-30);
+  }
+  // Na een herhaling: goed gespeeld = later terug, anders morgen opnieuw.
+  function scheduleReview(p, score) {
+    const item = (p.review || []).find(r => r.id === game.ctx.id);
+    if (!item) return '';
+    if (score >= 0.9) {
+      const wait = REVIEW_DAYS[item.box] || 30;
+      item.box++;
+      if (item.box > 5) {
+        p.review = p.review.filter(r => r !== item);
+        return 'Dit stukje kun je nu! Het komt niet meer terug.';
+      }
+      item.due = addDays(wait);
+      return `Goed zo! Dit stukje komt over ${wait} ${wait === 1 ? 'dag' : 'dagen'} terug, een beetje sneller.`;
+    }
+    item.box = 0;
+    item.due = addDays(1);
+    return 'Dit stukje oefenen we morgen nog een keer.';
+  }
 
   const starHtml = n => '<i class="on">★</i>'.repeat(n) + '<i>★</i>'.repeat(3 - n);
 
@@ -214,6 +374,7 @@
   });
   $('#setup-cancel').onclick = () => $('#setup').classList.add('hidden');
   $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong); };
+  const freeOpts = () => ({ hands: store.settings.hands, mode: store.settings.mode, view: store.settings.view, ctx: { type: 'free' } });
 
   /* ---------------- MIDI & invoer ---------------- */
   Midi.init(status => {
@@ -277,12 +438,13 @@
   const VISIBLE_BEATS = 6;     // zoveel tellen zie je vooruit
   let game = null;
 
-  function startSong(song) {
-    Snd.init();
-    Snd.setVolume('acc', store.settings.accVol / 100);
-    stopAccompaniment();
+  function startSong(song, opts) {
     const s = store.settings;
-    const hands = song.hasLeft ? s.hands : 'R';
+    opts = opts || freeOpts();
+    Snd.init();
+    Snd.setVolume('acc', s.accVol / 100);
+    stopAccompaniment();
+    const hands = song.hasLeft ? opts.hands : 'R';
     const practice = h => hands === 'B' || hands === h;
     const notes = song.notes.map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
     const play = notes.filter(n => n.practice);
@@ -302,8 +464,10 @@
     kb.high = Math.max(84, Math.ceil((hi + 1) / 12) * 12);
 
     game = {
-      song, notes, play, groups, acc, hands,
-      mode: s.mode, view: s.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
+      song, notes, play, groups, acc, hands, opts,
+      ctx: opts.ctx || { type: 'free' },
+      tempoPct: opts.tempoPct || null,
+      mode: opts.mode, view: opts.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
       ai: 0, active: [],
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
@@ -315,7 +479,11 @@
     particles.length = 0;
     popups.length = 0;
     $('#play-title').textContent = song.title;
-    $('#play-mode').textContent = HANDS[hands] + ' · ' + MODES[game.mode];
+    $('#play-mode').textContent = HANDS[hands] + ' · ' + MODES[game.mode] +
+      (game.ctx.type === 'lesson' ? ' · Les ' + (game.ctx.ui + 1) : '') +
+      (game.tempoPct ? ' · oefentempo' : '');
+    $('#tempo').disabled = !!game.tempoPct;
+    $('#tempo-val').textContent = (game.tempoPct || s.tempo) + '%';
     $('#pause-overlay').classList.add('hidden');
     $('#result-overlay').classList.add('hidden');
     $('#btn-pause').textContent = '⏸';
@@ -327,7 +495,7 @@
     show('screen-play');
   }
 
-  const bps = () => (game.song.bpm * store.settings.tempo / 100) / 60;
+  const bps = () => (game.song.bpm * (game.tempoPct || store.settings.tempo) / 100) / 60;
   const measureOf = b => Math.floor(Math.max(0, b) / game.song.meter);
   function addError(b) {
     const m = measureOf(b);
@@ -519,17 +687,25 @@
     const p = profile();
     let isRecord = false;
     const key = game.song.id + '|' + game.hands + '|' + game.mode;
+    let reviewText = '';
     if (p) {
       p.best = p.best || {};
       p.stats = p.stats || {};
-      const prev = p.best[key];
-      if (!prev || stars > prev.stars || (stars === prev.stars && score > prev.acc)) {
-        p.best[key] = { stars, acc: score };
-        isRecord = !!prev;
+      if (game.ctx.type === 'review') {
+        reviewText = scheduleReview(p, score);
+      } else {
+        const prev = p.best[key];
+        if (!prev || stars > prev.stars || (stars === prev.stars && score > prev.acc)) {
+          p.best[key] = { stars, acc: score };
+          isRecord = !!prev;
+        }
+        if (!game.song.isDrill) {
+          const st = p.stats[game.song.id] = p.stats[game.song.id] || { plays: 0, errByMeasure: {} };
+          st.plays++;
+          Object.entries(game.errByMeasure).forEach(([m, c]) => { st.errByMeasure[m] = (st.errByMeasure[m] || 0) + c; });
+        }
+        collectReviews(p);
       }
-      const st = p.stats[game.song.id] = p.stats[game.song.id] || { plays: 0, errByMeasure: {} };
-      st.plays++;
-      Object.entries(game.errByMeasure).forEach(([m, c]) => { st.errByMeasure[m] = (st.errByMeasure[m] || 0) + c; });
       bumpStreak(p);
       save();
     }
@@ -542,9 +718,11 @@
     const worstText = worst
       ? `Lastigste stukje: maat ${+worst[0] + 1} (${worst[1]} ${worst[1] === 1 ? 'foutje' : 'foutjes'}).`
       : 'Geen enkel foutje – knap!';
-    $('#res-note').textContent = (note ? note + ' ' : '') + worstText;
-    const idx = Songs.list.indexOf(game.song);
-    $('#res-next').style.display = idx < Songs.list.length - 1 ? '' : 'none';
+    const showWorst = !game.song.isSnippet && !game.song.isDrill;
+    $('#res-note').textContent = (note ? note + ' ' : '') + (reviewText || (showWorst ? worstText : ''));
+    const nx = nextAction();
+    $('#res-next').style.display = nx ? '' : 'none';
+    if (nx) $('#res-next').textContent = nx.label;
     setTimeout(() => { if (game === thisGame) $('#result-overlay').classList.remove('hidden'); }, 600);
   }
 
@@ -552,18 +730,36 @@
   function leavePlay() {
     if (game) { game.running = false; stopAccompaniment(); }
     game = null;
+    $('#tempo').disabled = false;
+    $('#tempo-val').textContent = store.settings.tempo + '%';
     openSongs();
   }
   $('#btn-back').onclick = leavePlay;
   $('#btn-pause').onclick = () => togglePause();
   $('#btn-resume').onclick = () => togglePause(false);
-  $('#btn-restart').onclick = () => game && startSong(game.song);
-  $('#res-again').onclick = () => startSong(game.song);
+  $('#btn-restart').onclick = () => game && startSong(game.song, game.opts);
+  $('#res-again').onclick = () => startSong(game.song, game.opts);
   $('#res-songs').onclick = leavePlay;
-  $('#res-next').onclick = () => {
+  $('#res-next').onclick = () => { const nx = nextAction(); if (nx) nx.go(); };
+
+  // Wat doet de knop "Volgende" op het eindscherm?
+  function nextAction() {
+    if (!game) return null;
+    const c = game.ctx;
+    if (c.type === 'lesson') {
+      const u = Lessons.units[c.ui];
+      const ni = c.si + 1 < u.steps.length ? [c.ui, c.si + 1] : c.ui + 1 < Lessons.units.length ? [c.ui + 1, 0] : null;
+      if (!ni || !stepUnlocked(profile(), ni[0], ni[1])) return null;
+      return { label: ni[1] === 0 ? 'Volgende les →' : 'Volgende stap →', go: () => startStep(ni[0], ni[1]) };
+    }
+    if (c.type === 'review') {
+      if (c.i + 1 < reviewQueue.length) return { label: 'Volgend stukje →', go: () => playReview(c.i + 1) };
+      return null;
+    }
     const i = Songs.list.indexOf(game.song);
-    if (i < Songs.list.length - 1) startSong(Songs.list[i + 1]);
-  };
+    if (i < 0 || i >= Songs.list.length - 1) return null;
+    return { label: 'Volgende liedje →', go: () => startSong(Songs.list[i + 1], freeOpts()) };
+  }
 
   function bindSettings() {
     const s = store.settings;
@@ -689,7 +885,7 @@
     const ppb = hitY / VISIBLE_BEATS;
     const beat = game.beat;
     const meter = game.song.meter;
-    const next = nextNotes();
+    const next = nextNotes().filter(n => !n.hideHint);
     const targets = new Map(next.map(n => [n.p, n]));
     const pulse = game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 0.6;
 

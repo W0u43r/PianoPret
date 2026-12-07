@@ -5,14 +5,20 @@ Leer piano spelen met live feedback van een MIDI-keyboard (getest met een Fazley
 ## Gebruiken
 1. Sluit het keyboard met een USB-kabel aan op de USB MIDI-poort (USB-B) en zet het aan.
 2. Open `index.html` in **Chrome** of **Edge** (Safari en Firefox ondersteunen geen Web MIDI) en sta MIDI-toegang toe.
-3. Kies een profiel en een liedje, en daarna:
+3. Kies een profiel. Op het **Leerpad** speel je de lessen stap voor stap: noten leren, dan het liedje met één hand, op tempo, met links en met beide handen. Een stap gaat open als de vorige minstens één ster heeft.
+4. Bij **Vrij spelen** kies je zelf een liedje, en daarna:
    - **Handen:** rechts, links of beide. De hand die je niet oefent speelt de app mee.
    - **Modus:** *Wachten* (het liedje loopt pas verder als je de juiste toets speelt) of *Op tempo* (het liedje loopt door; je krijgt punten voor perfect ≤100 ms, goed ≤250 ms).
    - **Weergave:** vallende noten of bladmuziek met een meelopende cursor.
 
 Geen keyboard bij de hand? Speel met het computertoetsenbord (A = C, S = D, D = E …, Z/X = octaaf lager/hoger) of klik op de toetsen in beeld.
 
-## Liedjes toevoegen
+## Lastige stukjes
+Maak je fouten in een maat, dan onthoudt de app dat stukje (twee maten). Op het leerpad verschijnt dan "Lastige stukjes": je speelt het drie keer achter elkaar op oefentempo (60% → 100%). Gaat het goed, dan komt het later terug (na 1, 2, 4, 7, 14 en 30 dagen); gaat het mis, dan morgen weer.
+
+## Liedjes en lessen toevoegen
+Lessen staan in `js/lessons.js`.
+
 Liedjes staan in `js/songs.js`. Elke noot is `NOOT/DUUR/VINGER`, bijvoorbeeld `E4/1/3` (E4, één tel, vinger 3).
 Akkoorden voor de begeleiding: één per maat, of `["G","C"]` voor twee per maat.
 De linkerhand (`left`) wordt uit de akkoorden gemaakt (`'whole'` of `'half'`), of je schrijft hem uit zoals de melodie.
