@@ -156,7 +156,7 @@
     const L = Rewards.levelOf(p.xp);
     const pctOf = x => Math.max(0, Math.round(100 * (x - L.from) / (L.to - L.from)));
     const pct = pctOf(p.xp), start = fromXp != null ? pctOf(fromXp) : 0;
-    return `<div class="lvl"><span class="lvl-badge">${L.level}</span><div class="lvl-text"><b>Niveau ${L.level} · ${L.title}</b>` +
+    return `<div class="lvl"><span class="lvl-badge tier${L.tier}">${L.level}</span><div class="lvl-text"><b>Niveau ${L.level} · ${L.icon} ${L.title}</b>` +
       `<div class="lvl-bar"><i style="width:${start}%" data-to="${pct}"></i></div><small>${p.xp} punten · nog ${L.to - p.xp} tot niveau ${L.level + 1}</small></div></div>`;
   }
   // punten optellen en de niveaubalk laten vollopen
@@ -177,15 +177,17 @@
   }
   function pointsHelp(p) {
     const cur = Rewards.levelOf(p.xp).level;
-    const rows = [];
-    for (let l = 1; l <= Math.max(15, cur + 3); l++) {
-      const t = Rewards.TITLES[Math.min(Rewards.TITLES.length - 1, Math.floor((l - 1) / 3))];
-      rows.push(`<tr class="${l === cur ? 'cur' : l < cur ? 'done' : ''}"><td>Niveau ${l}</td><td>${Rewards.xpFor(l).toLocaleString('nl-NL')}</td><td>${t}</td></tr>`);
-    }
+    const R = Rewards.RANKS, rows = [];
+    R.forEach(([l, t, ic], i) => {
+      const nextL = R[i + 1] ? R[i + 1][0] : null;
+      const here = cur >= l && (!nextL || cur < nextL);
+      const range = nextL && nextL - 1 > l ? `${l}–${nextL - 1}` : nextL ? `${l}` : `${l}+`;
+      rows.push(`<tr class="${here ? 'cur' : cur >= l ? 'done' : ''}"><td>Niveau ${range}</td><td>${Rewards.xpFor(l).toLocaleString('nl-NL')}</td><td>${ic} ${t}</td></tr>`);
+    });
     return `<details><summary>Hoe verdien je punten?</summary><table class="rules">` +
       Rewards.RULES.map(([w, v]) => `<tr><td>${esc(w)}</td><td><b>${v}</b></td></tr>`).join('') +
       `</table><p class="muted small">Stop je halverwege, dan krijg je de punten voor je goede noten toch.</p></details>` +
-      `<details><summary>Hoeveel punten per niveau?</summary><table class="rules levels"><tr><th>Niveau</th><th>Punten nodig</th><th>Titel</th></tr>${rows.join('')}</table></details>`;
+      `<details><summary>Hoeveel punten per niveau?</summary><table class="rules levels"><tr><th>Niveau</th><th>Punten nodig</th><th>Titel</th></tr>${rows.join('')}</table><p class="muted small">Elke 10 niveaus krijgt je badge een nieuwe kleur.</p></details>`;
   }
   function openAchievements() {
     const p = profile();
@@ -387,9 +389,9 @@
     const pct = Math.round(100 * (p.xp - lv.from) / (lv.to - lv.from));
     const recent = Rewards.ACH.filter(a => p.ach[a.id]).sort((a, b) => (p.ach[b.id] > p.ach[a.id] ? 1 : -1)).slice(0, 5);
     $('#points-card').innerHTML =
-      `<span class="pc-badge"><small>niveau</small>${lv.level}</span>` +
+      `<span class="pc-badge tier${lv.tier}"><small>niveau</small>${lv.level}</span>` +
       `<span class="pc-main"><span class="pc-top"><b class="pc-pts">${p.xp.toLocaleString('nl-NL')}</b> <span>punten</span>` +
-      `<span class="pc-title">${lv.title}</span></span>` +
+      `<span class="pc-title">${lv.icon} ${lv.title}</span></span>` +
       `<span class="lvl-bar"><i style="width:${pct}%"></i></span>` +
       `<small>Nog <b>${lv.to - p.xp}</b> punten tot niveau ${lv.level + 1}</small></span>` +
       `<span class="pc-ach"><b>🏆 ${nAch}/${Rewards.ACH.length}</b><span class="pc-icons">${recent.map(a => a.icon).join('') || '🔒'}</span><small>prestaties bekijken ›</small></span>`;
@@ -1458,7 +1460,7 @@
       };
       p.notesPlayed = (p.notesPlayed || 0) + Rewards.goodNotes(g);
       const xpBefore = p.xp;
-      const before = Rewards.levelOf(p.xp).level;
+      const beforeL = Rewards.levelOf(p.xp), before = beforeL.level;
       const pts = Rewards.points(g, firstToday);
       p.plays++;
       p.xp += pts.total;
@@ -1467,7 +1469,8 @@
       rewardHtml =
         `<div class="reward-pts">+<b data-count="${pts.total}">0</b> punten</div>` +
         `<div class="reward-parts">${pts.parts.filter(x => x[1]).map(([l, v]) => `${esc(l)} +${v}`).join(' · ')}</div>` +
-        (after > before ? `<div class="reward-up">🎉 Je bent nu niveau ${after}: ${Rewards.levelOf(p.xp).title}!</div>` : '') +
+        (after > before ? (() => { const L = Rewards.levelOf(p.xp);
+          return `<div class="reward-up">🎉 Je bent nu niveau ${after}!` + (L.title !== beforeL.title ? ` Nieuwe titel: ${L.icon} ${L.title}` : '') + '</div>'; })() : '') +
         levelBar(p, after > before ? null : xpBefore) +
         (fresh.length ? `<div class="reward-ach"><b>${fresh.length === 1 ? 'Nieuwe prestatie!' : fresh.length + ' nieuwe prestaties!'}</b>` +
           fresh.slice(0, 4).map((a, i) => `<span class="ach-new" style="animation-delay:${0.9 + i * 0.25}s">${a.icon} ${esc(a.name)}</span>`).join('') +

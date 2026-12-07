@@ -624,3 +624,9 @@ kbd {
 .step.partial .step-node { border-color: var(--gold); }
 .res-keys { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 .btn.key-pick { transform: scale(1.08); box-shadow: 0 0 0 4px var(--accent); }
+/* badgekleur per 10 niveaus */
+.lvl-badge.tier1, .pc-badge.tier1 { background: linear-gradient(135deg, #9aa5b1, #e3e8ee 55%, #7d8894); color: #1f2933; }
+.lvl-badge.tier2, .pc-badge.tier2 { background: linear-gradient(135deg, #c99a2e, #ffe08a 55%, #b8860b); color: #3d2a00; }
+.lvl-badge.tier3, .pc-badge.tier3 { background: linear-gradient(135deg, #2bb3a8, #9ff0e6 55%, #168a80); color: #053b36; }
+.lvl-badge.tier4, .pc-badge.tier4 { background: linear-gradient(135deg, #7b3fe4, #d4b5ff 55%, #5b21b6); color: #fff; }
+.lvl-badge.tier5, .pc-badge.tier5 { background: conic-gradient(#ff6b6b, #ffd43b, #51cf66, #339af0, #cc5de8, #ff6b6b); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }

@@ -7,13 +7,23 @@
 
   // Punten nodig voor niveau n (niveau 1 = 0): 300, 750, 1350, 2100 … (elke stap 150 meer)
   function xpFor(level) { return level <= 1 ? 0 : 75 * (level - 1) * (level + 2); }
+  // Titels: vanaf welk niveau je welke titel krijgt.
+  const RANKS = [
+    [1, 'Pianomuisje', '🐭'], [3, 'Toetsentikker', '👆'], [5, 'Notenvanger', '🎣'], [7, 'Vingerdanser', '💃'],
+    [9, 'Melodiemaker', '🎵'], [11, 'Ritmeridder', '🛡️'], [13, 'Maatmeester', '🥁'], [15, 'Akkoordenkoning', '🤴'],
+    [17, 'Toonladderheld', '🪜'], [19, 'Bladmuzieklezer', '🎼'], [21, 'Pianoheld', '🦸'], [23, 'Klavierkampioen', '🏅'],
+    [25, 'Podiumster', '🌟'], [27, 'Concertpianist', '🎹'], [30, 'Virtuoos', '🎻'], [33, 'Maestro', '🎩'],
+    [36, 'Grootmeester', '🧙'], [40, 'Pianotovenaar', '🪄'], [44, 'Pianolegende', '🏆'], [48, 'Superster', '💫'],
+    [50, 'Onsterfelijke pianist', '👑']
+  ];
+  function rankOf(level) { let r = RANKS[0]; RANKS.forEach(x => { if (level >= x[0]) r = x; }); return r; }
   function levelOf(xp) {
     let l = 1;
     while (xpFor(l + 1) <= xp) l++;
-    return { level: l, from: xpFor(l), to: xpFor(l + 1), title: TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 3))] };
+    const r = rankOf(l);
+    // kleur van je badge: elke 10 niveaus een andere
+    return { level: l, from: xpFor(l), to: xpFor(l + 1), title: r[1], icon: r[2], tier: Math.min(5, Math.floor(l / 10)) };
   }
-  const TITLES = ['Pianomuisje', 'Toetsentikker', 'Notenvanger', 'Melodiemaker', 'Ritmeridder',
-    'Akkoordenkoning', 'Pianoheld', 'Concertpianist', 'Maestro', 'Pianolegende'];
 
   /* Elke prestatie: id, emoji, naam, hoe je hem haalt, en een test op de spelersgegevens (s).
    * s = { p, game: info over het net gespeelde liedje, stars, streak, songs, plays, lessons, lessonsTotal, level } */
@@ -48,7 +58,10 @@
     { id: 'lessonAll', icon: '👑', name: 'Alle lessen', how: 'Maak alle lessen van het leerpad af.', test: s => s.lessonsTotal > 0 && s.lessons >= s.lessonsTotal },
     { id: 'level5', icon: '🥉', name: 'Niveau 5', how: 'Bereik niveau 5.', test: s => s.level >= 5 },
     { id: 'level10', icon: '🥈', name: 'Niveau 10', how: 'Bereik niveau 10.', test: s => s.level >= 10 },
-    { id: 'level20', icon: '🥇', name: 'Niveau 20', how: 'Bereik niveau 20.', test: s => s.level >= 20 }
+    { id: 'level20', icon: '🥇', name: 'Niveau 20', how: 'Bereik niveau 20.', test: s => s.level >= 20 },
+    { id: 'level30', icon: '🏵️', name: 'Niveau 30', how: 'Bereik niveau 30.', test: s => s.level >= 30 },
+    { id: 'level40', icon: '🎖️', name: 'Niveau 40', how: 'Bereik niveau 40.', test: s => s.level >= 40 },
+    { id: 'level50', icon: '🌈', name: 'Niveau 50', how: 'Bereik niveau 50.', test: s => s.level >= 50 }
   ];
 
   // Elke goede toetsaanslag levert punten op: 1 per goede noot, op tempo 2 als hij perfect op tijd is.
@@ -75,5 +88,5 @@
     return { total, parts };
   }
 
-  window.PianoRewards = { ACH, levelOf, xpFor, points, notePoints, goodNotes, RULES, TITLES };
+  window.PianoRewards = { ACH, levelOf, xpFor, points, notePoints, goodNotes, RULES, RANKS, rankOf };
 })();
