@@ -1545,6 +1545,10 @@
   }
 
   /* ---------------- Start ---------------- */
+  // als app te installeren en zonder internet te gebruiken (niet in de voorbeeldschermen)
+  if (!DEMO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* gewoon als website verder */ });
+  }
   if (DEMO) runDemo(DEMO);
   else { renderProfiles(); show('screen-profiles'); }
 

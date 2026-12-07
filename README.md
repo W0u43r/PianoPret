@@ -15,6 +15,9 @@ Leer piano spelen met live feedback van een MIDI-keyboard (getest met een Fazley
    - **Aftellen:** het liedje start pas als je een toets indrukt (of Start/spatie), daarna telt een klok 3, 5 of 10 seconden af en volgt één maat aftellen. Na een pauze krijg je 3 seconden.
    - **🎧 Luisteren:** de app speelt het hele liedje eerst voor, met alle partijen, en daarna speel je het zelf.
 
+**Als app op je computer:** open https://w0u43r.github.io/PianoPret/ in Chrome en klik rechts in de adresbalk op *Installeren* (of menu ⋮ → *Opslaan en delen* → *Pianopret installeren*).
+Pianopret krijgt dan een eigen venster en een icoon in het Dock/Launchpad, en werkt daarna ook zonder internet.
+
 Geen keyboard bij de hand? Speel met het computertoetsenbord (A = C, S = D, D = E …, Z/X = octaaf lager/hoger) of klik op de toetsen in beeld.
 
 ## Eigen liedjes (MIDI en MusicXML)
