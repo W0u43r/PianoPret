@@ -99,10 +99,21 @@
           <div class="opt"><span>Weergave</span>
             <div class="seg" data-key="view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
           </div>
+          <div class="opt"><span>Tempo</span>
+            <div class="seg" data-key="tempoMode"><button data-v="fixed">Vast</button><button data-v="build">Opbouwen</button></div>
+          </div>
+          <div id="setup-tempo-fixed" class="tempo-line">
+            <input id="setup-tempo" type="range" min="50" max="120" step="5"> <b id="setup-tempo-val"></b>
+          </div>
+          <div id="setup-tempo-build" class="tempo-line muted">
+            <span id="setup-build-text"></span>
+            <button class="link" id="setup-build-reset">terug naar 60%</button>
+          </div>
           <p id="setup-help" class="muted help"></p>
           <div id="setup-best"></div>
           <div class="row">
             <button class="btn ghost" id="setup-cancel">Terug</button>
+            <button class="btn ghost" id="setup-listen">🎧 Luisteren</button>
             <button class="btn primary" id="setup-start">Start ▶</button>
           </div>
         </div>

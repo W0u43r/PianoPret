@@ -22,7 +22,7 @@
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
-    s.settings = Object.assign({ tempo: 100, accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
+    s.settings = Object.assign({ tempo: 100, tempoMode: 'fixed', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
       Object.keys(p.best || {}).forEach(k => {
@@ -477,6 +477,14 @@
                      (key === 'view' && b.dataset.v === 'sheet' && !Sheet.available());
       });
     });
+    // tempo: vast of opbouwen
+    $('#setup-tempo-fixed').classList.toggle('hidden', s.tempoMode !== 'fixed');
+    $('#setup-tempo-build').classList.toggle('hidden', s.tempoMode !== 'build');
+    $('#setup-tempo').value = s.tempo;
+    $('#setup-tempo-val').textContent = s.tempo + '%';
+    const lvl = buildLevel(profile(), buildKeyFor(setupSong, s.hands, s.mode));
+    $('#setup-build-text').textContent = `Nu op ${lvl}%. Speel je het goed (2 of 3 sterren), dan gaat het de volgende keer ${BUILD_STEP}% sneller, tot 100%.`;
+    $('#setup-build-reset').classList.toggle('hidden', lvl === BUILD_START);
     $('#setup-help').textContent = s.mode === 'wait'
       ? 'Het liedje wacht tot je de goede toets speelt. Fijn om een nieuw liedje te leren.'
       : 'Het liedje loopt door, net als met een band. Je krijgt punten voor op tijd spelen.';
@@ -500,7 +508,29 @@
   });
   $('#setup-cancel').onclick = () => $('#setup').classList.add('hidden');
   $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong); };
-  const freeOpts = () => ({ hands: store.settings.hands, mode: store.settings.mode, view: store.settings.view, ctx: { type: 'free' } });
+  $('#setup-listen').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, Object.assign(freeOpts(), { listen: true })); };
+  $('#setup-tempo').oninput = () => {
+    store.settings.tempo = +$('#setup-tempo').value;
+    $('#setup-tempo-val').textContent = store.settings.tempo + '%';
+    $('#tempo').value = store.settings.tempo;
+    $('#tempo-val').textContent = store.settings.tempo + '%';
+    save();
+  };
+  $('#setup-build-reset').onclick = () => {
+    const p = profile();
+    if (p && p.tempoBuild) delete p.tempoBuild[buildKeyFor(setupSong, store.settings.hands, store.settings.mode)];
+    save();
+    renderSetup();
+  };
+
+  // Opbouwtempo: begint op 60% en gaat 10% omhoog na elke keer goed spelen.
+  const BUILD_START = 60, BUILD_STEP = 10;
+  const buildKeyFor = (song, hands, mode) => song.id + '|' + (song.hasLeft ? hands : 'R') + '|' + mode;
+  const buildLevel = (p, key) => (p && p.tempoBuild && p.tempoBuild[key]) || BUILD_START;
+  const freeOpts = () => ({
+    hands: store.settings.hands, mode: store.settings.mode, view: store.settings.view,
+    build: store.settings.tempoMode === 'build', ctx: { type: 'free' }
+  });
 
   /* ---------------- MIDI & invoer ---------------- */
   Midi.init(status => {
@@ -570,8 +600,9 @@
     Snd.init();
     Snd.setVolume('acc', s.accVol / 100);
     stopAccompaniment();
+    const listen = !!opts.listen;
     const hands = song.hasLeft ? opts.hands : 'R';
-    const practice = h => hands === 'B' || hands === h;
+    const practice = h => !listen && (hands === 'B' || hands === h);
     const notes = song.notes.filter(n => n.hand !== 'A')
       .map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
     const extra = song.notes.filter(n => n.hand === 'A');   // begeleidingspartijen uit een eigen bestand
@@ -592,11 +623,20 @@
     kb.low = Math.min(48, Math.floor(lo / 12) * 12);
     kb.high = Math.max(84, Math.ceil((hi + 1) / 12) * 12);
 
+    // tempo: oefentempo (lastige stukjes), opbouwtempo of de schuif
+    let tempoPct = opts.tempoPct || null, tempoLabel = tempoPct ? 'oefentempo' : '', buildKey = null;
+    if (!tempoPct && opts.build) {
+      buildKey = buildKeyFor(song, hands, opts.mode);
+      tempoPct = buildLevel(profile(), buildKey);
+      tempoLabel = 'opbouwtempo';
+      if (listen) buildKey = null;
+    }
+
     game = {
-      song, notes, play, groups, acc, hands, opts,
+      song, notes, play, groups, acc, hands, opts, listen, buildKey, tempoLabel,
       ctx: opts.ctx || { type: 'free' },
-      tempoPct: opts.tempoPct || null,
-      mode: opts.mode, view: opts.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
+      tempoPct,
+      mode: listen ? 'tempo' : opts.mode, view: opts.view === 'sheet' && Sheet.available() ? 'sheet' : 'notes',
       ai: 0, active: [],
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
@@ -608,9 +648,10 @@
     particles.length = 0;
     popups.length = 0;
     $('#play-title').textContent = song.title;
-    $('#play-mode').textContent = HANDS[hands] + ' · ' + MODES[game.mode] +
+    $('#play-mode').textContent = (listen ? '🎧 Luisteren' : HANDS[hands] + ' · ' + MODES[game.mode]) +
       (game.ctx.type === 'lesson' ? ' · Les ' + (game.ctx.ui + 1) : '') +
-      (game.tempoPct ? ' · oefentempo' : '');
+      (game.tempoPct ? ' · ' + tempoLabel + ' ' + game.tempoPct + '%' : '');
+    document.querySelector('.live-score').classList.toggle('hidden', listen);
     $('#tempo').disabled = !!game.tempoPct;
     $('#tempo-val').textContent = (game.tempoPct || s.tempo) + '%';
     $('#pause-overlay').classList.add('hidden');
@@ -709,7 +750,7 @@
     // begeleiding
     while (game.ai < game.acc.length && game.acc[game.ai].b <= nb) {
       const e = game.acc[game.ai++];
-      if (s.accOn) e.p.forEach(p => game.active.push({ end: e.b + e.d, v: Snd.accNote(p, e.v) }));
+      if (s.accOn || game.listen) e.p.forEach(p => game.active.push({ end: e.b + e.d, v: Snd.accNote(p, e.v) }));
     }
     game.active = game.active.filter(a => {
       if (a.end <= nb) { a.v.stop(); return false; }
@@ -745,7 +786,7 @@
       const n = game.song.meter - Math.ceil(-game.beat) + 1;
       el.classList.toggle('hidden', n < 1);
       el.firstElementChild.textContent = Math.max(1, n);
-      el.lastElementChild.textContent = game.hands === 'L' ? 'Leg je linkerpink op de C'
+      el.lastElementChild.textContent = game.listen ? 'Luister mee!' : game.hands === 'L' ? 'Leg je linkerpink op de C'
         : game.hands === 'B' ? 'Rechterduim en linkerpink op de C' : 'Leg je rechterduim op de C';
     } else {
       el.classList.add('hidden');
@@ -776,6 +817,7 @@
     return open.filter(n => Math.abs(n.b - b) < 1e-6);
   }
   function updateHint() {
+    if (game && game.listen) { $('#hint').innerHTML = '🎧 Luister en kijk mee…'; return; }
     const list = game ? nextNotes() : [];
     if (!list.length) { $('#hint').innerHTML = 'Bijna klaar…'; return; }
     $('#hint').innerHTML = 'Speel ' + list.map(n =>
@@ -794,6 +836,19 @@
     game.running = false;
     const thisGame = game;
     setTimeout(() => { if (game === thisGame) stopAccompaniment(); }, 900);
+    $('#res-again').textContent = game.listen ? 'Nog een keer luisteren' : 'Opnieuw';
+
+    if (game.listen) {
+      $('#res-title').textContent = 'Klaar met luisteren!';
+      $('#res-stars').innerHTML = '<i class="on" style="animation-delay:.1s">🎧</i>';
+      $('#res-stats').innerHTML = '';
+      $('#res-note').textContent = 'Zo klinkt het. Probeer het nu zelf!';
+      const nx = nextAction();
+      $('#res-next').style.display = '';
+      $('#res-next').textContent = nx.label;
+      setTimeout(() => { if (game === thisGame) $('#result-overlay').classList.remove('hidden'); }, 600);
+      return;
+    }
 
     let stars, score, stats, note;
     if (game.mode === 'wait') {
@@ -834,6 +889,15 @@
           Object.entries(game.errByMeasure).forEach(([m, c]) => { st.errByMeasure[m] = (st.errByMeasure[m] || 0) + c; });
         }
         collectReviews(p);
+        if (game.buildKey) {
+          const cur = game.tempoPct;
+          const nextPct = stars >= 2 ? Math.min(100, cur + BUILD_STEP) : cur;
+          p.tempoBuild = p.tempoBuild || {};
+          p.tempoBuild[game.buildKey] = nextPct;
+          reviewText = stars < 2 ? `Volgende keer blijft het tempo ${cur}% – nog even oefenen.`
+            : cur >= 100 ? 'Je speelt het al op vol tempo!'
+            : `Volgende keer speel je het op ${nextPct}%.`;
+        }
       }
       bumpStreak(p);
       save();
@@ -848,7 +912,7 @@
       ? `Lastigste stukje: maat ${+worst[0] + 1} (${worst[1]} ${worst[1] === 1 ? 'foutje' : 'foutjes'}).`
       : 'Geen enkel foutje – knap!';
     const showWorst = !game.song.isSnippet && !game.song.isDrill;
-    $('#res-note').textContent = (note ? note + ' ' : '') + (reviewText || (showWorst ? worstText : ''));
+    $('#res-note').textContent = (note ? note + ' ' : '') + (showWorst && game.ctx.type !== 'review' ? worstText + ' ' : '') + reviewText;
     const nx = nextAction();
     $('#res-next').style.display = nx ? '' : 'none';
     if (nx) $('#res-next').textContent = nx.label;
@@ -875,6 +939,7 @@
   function nextAction() {
     if (!game) return null;
     const c = game.ctx;
+    if (game.listen) return { label: 'Zelf spelen ▶', go: () => startSong(game.song, Object.assign({}, game.opts, { listen: false })) };
     if (c.type === 'lesson') {
       const u = Lessons.units[c.ui];
       const ni = c.si + 1 < u.steps.length ? [c.ui, c.si + 1] : c.ui + 1 < Lessons.units.length ? [c.ui + 1, 0] : null;
@@ -897,7 +962,7 @@
     tempo.value = s.tempo; accOn.checked = s.accOn; accVol.value = s.accVol; metro.checked = s.metro;
     $('#tempo-val').textContent = s.tempo + '%';
     tempo.oninput = () => { s.tempo = +tempo.value; $('#tempo-val').textContent = s.tempo + '%'; save(); };
-    accOn.onchange = () => { s.accOn = accOn.checked; if (!s.accOn) stopAccompaniment(); save(); };
+    accOn.onchange = () => { s.accOn = accOn.checked; if (!s.accOn && !(game && game.listen)) stopAccompaniment(); save(); };
     accVol.oninput = () => { s.accVol = +accVol.value; Snd.init(); Snd.setVolume('acc', s.accVol / 100); save(); };
     metro.onchange = () => { s.metro = metro.checked; save(); };
   }
@@ -1015,7 +1080,9 @@
     const ppb = hitY / VISIBLE_BEATS;
     const beat = game.beat;
     const meter = game.song.meter;
-    const next = nextNotes().filter(n => !n.hideHint);
+    const next = game.listen
+      ? game.notes.filter(n => n.b <= game.beat + 1e-6 && game.beat < n.b + n.d - 0.05)
+      : nextNotes().filter(n => !n.hideHint);
     const targets = new Map(next.map(n => [n.p, n]));
     const pulse = game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 0.6;
 
@@ -1108,7 +1175,7 @@
       const x = k.x + pad, w = k.w - pad * 2, y = yt + 2, h = n.d * ppb - 4;
       const isTarget = targets.get(n.p) === n;
       let fill = k.black ? c.black : c.base;
-      if (!n.practice) fill = 'rgba(150,160,205,0.28)';
+      if (!n.practice && !game.listen) fill = 'rgba(150,160,205,0.28)';
       else if (n.hit) fill = '#40c057';
       else if (n.missed) fill = 'rgba(224,49,49,0.7)';
       else if (isTarget) fill = c.target;

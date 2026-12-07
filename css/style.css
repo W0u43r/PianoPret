@@ -251,3 +251,9 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-wid
 .check { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 14px; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .error { color: var(--bad); font-weight: 800; min-height: 1em; margin: 8px 0 0; }
+
+/* Tempo kiezen / opbouwen */
+.tempo-line { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 700; margin: -4px 0 8px; text-align: right; }
+.tempo-line input[type=range] { width: 200px; accent-color: var(--accent); }
+.tempo-line .link { white-space: nowrap; }
+.live-score.hidden { display: none; }
