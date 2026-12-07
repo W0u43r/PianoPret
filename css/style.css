@@ -358,13 +358,9 @@ kbd {
 .setup { width: min(540px, 94vw); max-height: 94vh; overflow: auto; }
 .mix { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); background: var(--surface); }
 .mix-head { font-weight: var(--w-strong); margin-bottom: 6px; }
-.mix-row { display: grid; grid-template-columns: 1fr auto 96px 34px; align-items: center; gap: 10px; padding: 4px 0; }
-.mix-row .mix-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mix-row select { padding: 6px 8px; font: inherit; font-size: 14px; color: var(--ink); border-radius: calc(var(--radius) * .5); border: 1px solid var(--line); background: var(--panel, var(--surface)); }
-.mix-row input[type=range] { width: 96px; accent-color: var(--accent); }
-.mix-row.off .mix-name, .mix-row.off select { opacity: .45; }
-.mute { width: 34px; height: 30px; border-radius: calc(var(--radius) * .5); border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: 15px; }
-.mix-row.off .mute { background: var(--accent-soft); border-color: var(--accent); }
+.mix-info { display: flex; flex-wrap: wrap; gap: 6px; }
+.mix-chip { font-size: 13px; font-weight: var(--w-strong); padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+.mix-note { font-size: 13px; margin: 8px 0 0; }
 .track-ctl { display: flex; gap: 8px; flex-shrink: 0; }
 .track select.inst { max-width: 170px; }
 .setup h2 { margin-bottom: 2px; font-size: 26px; }

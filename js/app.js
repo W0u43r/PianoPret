@@ -407,7 +407,8 @@
     $('#imp-quant-wrap').classList.toggle('hidden', parsed.source !== 'midi');
     $('#imp-simplify').checked = parsed.source === 'midi';
     $('#imp-info').textContent = (parsed.source === 'midi' ? 'MIDI-bestand' : 'MusicXML-bestand') +
-      ` · ${parsed.tracks.length} ${parsed.tracks.length === 1 ? 'partij' : 'partijen'} · maatsoort ${parsed.meter}/4. Kies welke partij bij welke hand hoort.`;
+      ` · ${parsed.tracks.length} ${parsed.tracks.length === 1 ? 'partij' : 'partijen'} · maatsoort ${parsed.meter}/4. Kies welke partij bij welke hand hoort` +
+      (parsed.tracks.length > 2 ? ', en welke instrumenten op de achtergrond meespelen. Dit blijft zo voor dit liedje.' : '.');
     $('#imp-tracks').innerHTML = parsed.tracks.map((t, i) => {
       const drums = t.inst === 'drums';
       const opts = drums ? ASSIGN.filter(([v]) => v === 'A' || v === 'X') : ASSIGN;
@@ -594,45 +595,16 @@
     renderMix();
   }
 
-  /* begeleidingsinstrumenten van een eigen liedje: klank, volume, aan/uit */
+  /* begeleidingsinstrumenten van een eigen liedje: vastgelegd bij het toevoegen, hier alleen ter info */
   function renderMix() {
-    const bk = setupSong.backing || [];
+    const bk = (setupSong.backing || []).filter(b => b.vol);
     $('#setup-mix').classList.toggle('hidden', !bk.length);
     if (!bk.length) return;
-    $('#setup-mix-list').innerHTML = bk.map((b, i) =>
-      `<div class="mix-row${b.vol ? '' : ' off'}" data-i="${i}"><span class="mix-name" title="${esc(b.name)}">${esc(b.name)}</span>` +
-      (b.inst === 'drums' ? '<span class="muted">Drums</span>' : `<select class="mix-inst">${instOptions(b.inst)}</select>`) +
-      `<input class="mix-vol" type="range" min="0" max="100" value="${b.vol}" title="Volume">` +
-      `<button class="mute" title="${b.vol ? 'Uitzetten' : 'Aanzetten'}">${b.vol ? '🔊' : '🔇'}</button></div>`
-    ).join('');
+    $('#setup-mix-list').innerHTML = '<div class="mix-info">' +
+      bk.map(b => `<span class="mix-chip">${esc(b.inst === 'drums' ? 'Drums' : Inst.label(b.inst))}</span>`).join('') +
+      '</div><p class="muted mix-note">Anders? Voeg het liedje opnieuw toe en kies dan andere instrumenten.</p>';
     preloadBacking(setupSong);
   }
-  function backingRaw() { return store.imported.find(x => x.id === setupSong.id); }
-  $('#setup-mix-list').addEventListener('input', e => {
-    const row = e.target.closest('.mix-row');
-    if (!row || !e.target.matches('.mix-vol')) return;
-    const b = setupSong.backing[+row.dataset.i];
-    b.vol = +e.target.value;
-    if (b.vol) b.last = b.vol;
-    row.classList.toggle('off', !b.vol);
-    row.querySelector('.mute').textContent = b.vol ? '🔊' : '🔇';
-    save();
-  });
-  $('#setup-mix-list').addEventListener('change', e => {
-    const row = e.target.closest('.mix-row');
-    if (!row || !e.target.matches('.mix-inst')) return;
-    setupSong.backing[+row.dataset.i].inst = +e.target.value;
-    save();
-    preloadBacking(setupSong);
-  });
-  $('#setup-mix-list').addEventListener('click', e => {
-    const btn = e.target.closest('.mute');
-    if (!btn) return;
-    const b = setupSong.backing[+btn.closest('.mix-row').dataset.i];
-    if (b.vol) { b.last = b.vol; b.vol = 0; } else b.vol = b.last || 100;
-    save();
-    renderMix();
-  });
   // klanken alvast laden (alleen het bereik dat de partij gebruikt)
   function preloadBacking(song) {
     const bk = song.backing || [];

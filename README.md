@@ -25,7 +25,7 @@ Bij **Vrij spelen** → *Liedje toevoegen* kies je een bestand of sleep je het i
 Per partij kies je rechterhand, linkerhand, splitsen bij C4, begeleiding (speelt de app) of niet gebruiken.
 MusicXML werkt het mooist: handen, vingerzetting en maatsoort komen mee. Tip: open een MIDI-bestand in MuseScore, ruim het op en exporteer als MusicXML.
 
-Andere partijen (viool, fluit, bas, drums …) kun je als begeleiding laten meespelen met hun eigen klank. Het instrument wordt uit het bestand gehaald; je kunt het per partij veranderen, en bij het starten van het liedje per instrument het volume regelen of het uitzetten. Drums kun je niet zelf spelen, die spelen altijd op de achtergrond.
+Andere partijen (viool, fluit, bas, drums …) kun je als begeleiding laten meespelen met hun eigen klank. Het instrument wordt uit het bestand gehaald en je kunt het per partij veranderen. Wat je bij het toevoegen kiest blijft vast voor dat liedje; wil je het anders, voeg het liedje dan opnieuw toe. Drums kun je niet zelf spelen, die spelen altijd op de achtergrond.
 Eigen liedjes worden in de browser bewaard (gedeeld door alle profielen). Herhalingstekens worden niet gevolgd; mollen worden als kruizen getoond.
 
 ## Lastige stukjes
