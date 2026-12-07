@@ -609,3 +609,13 @@ kbd {
 .reward-pts { font-size: 30px; }
 .lvl-bar i { transition: width 1.2s cubic-bezier(.2, .8, .2, 1); }
 .live-score .pts small { font-size: 12px; font-weight: var(--w-strong); color: var(--muted); }
+.ach-rules { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ach-rules details { border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); padding: 8px 12px; background: var(--surface); }
+.ach-rules summary { cursor: pointer; font-weight: var(--w-strong); }
+.rules { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
+.rules td, .rules th { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+.rules th { color: var(--muted); font-size: 12px; font-weight: var(--w-strong); }
+.rules td:nth-child(2) { text-align: right; white-space: nowrap; }
+.rules.levels td:nth-child(2), .rules.levels th:nth-child(2) { text-align: right; }
+.rules tr.done td { color: var(--muted); }
+.rules tr.cur td { font-weight: var(--w-strong); color: var(--accent); }

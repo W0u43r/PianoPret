@@ -126,26 +126,22 @@
     });
     return fresh;
   }
-  // Gestopt of opnieuw begonnen voor het einde: de oefentijd levert toch punten op.
+  // Gestopt of opnieuw begonnen voor het einde: je goede noten leveren toch punten op.
   function bankPractice() {
     const p = profile();
     if (!p || !game || game.finished || game.banked || game.listen) return;
     game.banked = true;
-    const sec = game.activeTime;
-    if (sec < 20) return;
+    const g = { mode: game.mode, hits: game.hits, perfect: game.perfect, good: game.good };
+    const n = Rewards.goodNotes(g);
+    if (!n) return;
     ensureRewards(p);
-    const pts = Rewards.practicePoints(sec);
-    p.practiceSec = (p.practiceSec || 0) + sec;
+    let pts = Rewards.notePoints(g);
+    if ((store.settings.precision || 'normal') === 'strict') pts = Math.round(pts * 1.5);
+    p.notesPlayed = (p.notesPlayed || 0) + n;
     p.xp += pts;
     const fresh = checkAchievements(p, null);
     save();
-    toast(`+${pts} punten voor ${fmtMin(sec)} oefenen` + (fresh.length ? ` · nieuwe prestatie: ${fresh.map(a => a.icon + ' ' + a.name).join(', ')}` : ''));
-  }
-  function fmtMin(sec) {
-    const m = Math.round(sec / 60);
-    if (m < 1) return 'even';
-    if (m < 60) return m + (m === 1 ? ' minuut' : ' minuten');
-    return Math.floor(m / 60) + ' uur' + (m % 60 ? ' en ' + (m % 60) + ' min' : '');
+    toast(`+${pts} punten voor ${n} goede ${n === 1 ? 'noot' : 'noten'}` + (fresh.length ? ` · nieuwe prestatie: ${fresh.map(a => a.icon + ' ' + a.name).join(', ')}` : ''));
   }
   function toast(text) {
     let el = $('#toast');
@@ -179,6 +175,18 @@
       });
     }, 1300);
   }
+  function pointsHelp(p) {
+    const cur = Rewards.levelOf(p.xp).level;
+    const rows = [];
+    for (let l = 1; l <= Math.max(15, cur + 3); l++) {
+      const t = Rewards.TITLES[Math.min(Rewards.TITLES.length - 1, Math.floor((l - 1) / 3))];
+      rows.push(`<tr class="${l === cur ? 'cur' : l < cur ? 'done' : ''}"><td>Niveau ${l}</td><td>${Rewards.xpFor(l).toLocaleString('nl-NL')}</td><td>${t}</td></tr>`);
+    }
+    return `<details><summary>Hoe verdien je punten?</summary><table class="rules">` +
+      Rewards.RULES.map(([w, v]) => `<tr><td>${esc(w)}</td><td><b>${v}</b></td></tr>`).join('') +
+      `</table><p class="muted small">Stop je halverwege, dan krijg je de punten voor je goede noten toch.</p></details>` +
+      `<details><summary>Hoeveel punten per niveau?</summary><table class="rules levels"><tr><th>Niveau</th><th>Punten nodig</th><th>Titel</th></tr>${rows.join('')}</table></details>`;
+  }
   function openAchievements() {
     const p = profile();
     if (!p) return;
@@ -186,7 +194,8 @@
     const got = Rewards.ACH.filter(a => p.ach[a.id]).length;
     $('#ach-level').innerHTML = levelBar(p, p.xp);
     $('#ach-count').textContent = `Prestaties: ${got} van ${Rewards.ACH.length}` +
-      ` · in totaal ${fmtMin(p.practiceSec || 0).replace('even', 'nog geen minuut')} geoefend`;
+      ` · in totaal ${(p.notesPlayed || 0).toLocaleString('nl-NL')} goede noten gespeeld`;
+    $('#ach-rules').innerHTML = pointsHelp(p);
     $('#ach-grid').innerHTML = Rewards.ACH.map(a => {
       const on = p.ach[a.id];
       return `<div class="ach-item${on ? ' on' : ''}" title="${esc(a.how)}"><span class="ach-ico">${on ? a.icon : '🔒'}</span>` +
@@ -881,7 +890,6 @@
 
   function noteOn(note, vel, src) {
     down.add(note);
-    if (game) game.lastKey = performance.now();
     if (src !== 'midi') {
       Snd.init();
       const old = heldVoices.get(note);
@@ -1002,7 +1010,7 @@
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
       perfect: 0, good: 0, missed: 0, offsets: [], short: 0, held: new Map(),
-      activeTime: 0, lastKey: performance.now(), banked: false, shownPts: 0,
+      banked: false, shownPts: 0,
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
       ready: true, countdown: 0,
@@ -1129,7 +1137,6 @@
       return;
     }
     // oefentijd: telt alleen als je de laatste 15 seconden een toets hebt aangeslagen
-    if (!game.listen && performance.now() - game.lastKey < 15000) { game.activeTime += Math.min(dt, 0.25); showLivePoints(); }
     const s = store.settings;
     let nb = game.beat + dt * bps();
     const g = game.groups[game.gi];
@@ -1305,9 +1312,7 @@
   }
   // Punten die je tot nu toe in dit liedje verdient (sterren en bonussen komen er aan het eind bij).
   function livePoints() {
-    let base = game.mode === 'tempo' ? game.perfect * 2 + game.good : game.hits;
-    if (game.song.isDrill || game.song.isSnippet) base = Math.round(base * 0.5);
-    let pts = base + Rewards.practicePoints(game.activeTime);
+    let pts = Rewards.notePoints(game);
     if ((store.settings.precision || 'normal') === 'strict') pts = Math.round(pts * 1.5);
     return pts;
   }
@@ -1415,9 +1420,9 @@
         hits: game.hits, perfect: game.perfect, good: game.good, mistakes: game.mistakes, missed: game.missed,
         notes: game.mode === 'tempo' ? game.play.length : game.hits + game.mistakes,
         precision: store.settings.precision || 'normal', drill: !!game.song.isDrill, snippet: !!game.song.isSnippet,
-        imported: !!game.baseSong.imported, buildDone, practiceSec: game.activeTime
+        imported: !!game.baseSong.imported, buildDone
       };
-      p.practiceSec = (p.practiceSec || 0) + game.activeTime;
+      p.notesPlayed = (p.notesPlayed || 0) + Rewards.goodNotes(g);
       const xpBefore = p.xp;
       const before = Rewards.levelOf(p.xp).level;
       const pts = Rewards.points(g, firstToday);
