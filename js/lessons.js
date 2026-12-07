@@ -102,6 +102,17 @@
         { type: 'song', song: 'mary-d', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'mary-d', hands: 'B', mode: 'tempo' }
       ]
+    },
+    {
+      id: 'u10', title: 'Om de beurt', desc: 'Alle eendjes: rechts speelt de eendjes, links het falderalderiere. Beide duimen op de middelste C.',
+      steps: [
+        { type: 'drill', id: 'd-lh-cg-hi', title: 'Links: C, B, A, G', notes: ['C4', 'B3', 'A3', 'G3'], hand: 'L',
+          fingers: { C4: 1, B3: 2, A3: 3, G3: 4 } },
+        { type: 'song', song: 'eendjes-nl', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'eendjes-nl', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'eendjes-nl', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'eendjes-nl', hands: 'B', mode: 'tempo' }
+      ]
     }
   ];
 

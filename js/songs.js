@@ -230,6 +230,22 @@
         'F#4/1/3 E4/1/2 D4/1/1 E4/1/2 | F#4/1/3 F#4/1/3 F#4/1/3 F#4/1/3 | E4/1/2 E4/1/2 F#4/1/3 E4/1/2 | D4/4/1',
       chords: ['D', 'D', 'A', 'D', 'D', 'D', 'A', 'D'],
       left: 'whole'
+    },
+    {
+      // Nederlands volksliedje (traditioneel). Om de beurt: rechts de tekst, links "falderalderiere".
+      // Beide duimen delen de middelste C.
+      id: 'eendjes-nl',
+      title: 'Alle eendjes zwemmen in het water',
+      subtitle: 'Om de beurt: rechts de eendjes, links falderalderiere',
+      level: 2, bpm: 92, meter: 4,
+      melody:
+        'C4/1/1 C4/1/1 D4/1/2 D4/1/2 | G4/0.75/5 G4/0.25/5 G4/0.75/5 F4/0.25/4 E4/1/3 D4/1/2 | R/4 | R/4 |' +
+        'C4/1/1 C4/1/1 D4/1/2 D4/1/2 | G4/0.75/5 G4/0.25/5 G4/0.75/5 F4/0.25/4 E4/1/3 D4/1/2 | R/4 |' +
+        'C4/0.75/1 E4/0.25/3 G4/0.75/5 E4/0.25/3 C4/0.75/1 E4/0.25/3 G4/0.75/5 E4/0.25/3 | C4/1/1 C4/1/1 C4/2/1',
+      left:
+        'R/4 | R/4 | C4/0.75/1 C4/0.25/1 C4/0.75/1 B3/0.25/2 A3/1/3 G3/1/4 | C4/0.75/1 C4/0.25/1 C4/0.75/1 B3/0.25/2 A3/1/3 G3/1/4 |' +
+        'R/4 | R/4 | A3/2/3 B3/2/2 | R/4 | R/4',
+      chords: ['C', 'G7', ['C', 'G7'], ['C', 'G7'], 'C', 'G7', ['F', 'G7'], 'C', 'C']
     }
   ];
 
