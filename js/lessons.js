@@ -13,7 +13,9 @@
       id: 'u1', title: 'Je eerste noten', desc: 'Rechterduim op de C: C, D en E.',
       steps: [
         { type: 'drill', id: 'd-cde', title: 'C, D, E', notes: ['C4', 'D4', 'E4'], hand: 'R' },
+        { type: 'song', song: 'ex-trapje', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'opwarmer', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-lang-kort', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'opwarmer', hands: 'R', mode: 'tempo' }
       ]
     },
@@ -21,9 +23,11 @@
       id: 'u2', title: 'Sprongetje naar G', desc: 'Je pink pakt de G. En je linkerhand speelt alleen.',
       steps: [
         { type: 'drill', id: 'd-cdeg', title: 'C, D, E, G', notes: ['C4', 'D4', 'E4', 'G4'], hand: 'R' },
+        { type: 'song', song: 'ex-sprong-g', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'R', mode: 'tempo' },
         { type: 'drill', id: 'd-lh-cg', title: 'Links: C en G', notes: ['C3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'ex-links-cg', hands: 'L', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'L', mode: 'wait' }
       ]
     },
@@ -33,6 +37,7 @@
         { type: 'drill', id: 'd-lh-cde', title: 'Links: C, D, E', notes: ['C3', 'D3', 'E3'], hand: 'L' },
         { type: 'song', song: 'buns-echo', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'buns', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-samen-c', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'mary-licht', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'mary', hands: 'B', mode: 'tempo' }
@@ -42,8 +47,10 @@
       id: 'u3', title: 'Vijf vingers', desc: 'Elke vinger een eigen toets: C tot en met G.',
       steps: [
         { type: 'drill', id: 'd-c5', title: 'C tot G', notes: ['C4', 'D4', 'E4', 'F4', 'G4'], hand: 'R' },
+        { type: 'song', song: 'ex-vijf', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-vijf', hands: 'L', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'L', mode: 'wait' },
         { type: 'song', song: 'ode-licht', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'ode', hands: 'B', mode: 'wait' },
@@ -54,9 +61,11 @@
       id: 'u4', title: 'Een stapje verder', desc: 'De A erbij, en links de F.',
       steps: [
         { type: 'drill', id: 'd-a', title: 'C tot A', notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], hand: 'R' },
+        { type: 'song', song: 'ex-tot-a', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'kortjakje', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'kortjakje', hands: 'R', mode: 'tempo' },
         { type: 'drill', id: 'd-lh-cfg', title: 'Links: C, F, G', notes: ['C3', 'F3', 'G3'], hand: 'L' },
+        { type: 'song', song: 'ex-vijf', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'kortjakje', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'kortjakje', hands: 'B', mode: 'tempo' }
       ]
@@ -64,6 +73,8 @@
     {
       id: 'u5', title: 'Snelle noten', desc: 'Achtste noten en een echt kerstliedje.',
       steps: [
+        { type: 'song', song: 'ex-achtsten', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-achtsten', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'jingle', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'jingle', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'jingle', hands: 'B', mode: 'wait' },
@@ -73,6 +84,7 @@
     {
       id: 'u6', title: 'Liedjes van vroeger', desc: 'Twee bekende kinderliedjes, en links alle vijf de vingers.',
       steps: [
+        { type: 'song', song: 'ex-herhaal', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'eendjes', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'eendjes', hands: 'R', mode: 'tempo' },
         { type: 'drill', id: 'd-lh-c5', title: 'Links: C tot G', notes: ['C3', 'D3', 'E3', 'F3', 'G3'], hand: 'L' },
@@ -85,6 +97,8 @@
     {
       id: 'u7', title: 'Drie tellen', desc: 'Een wals: tel 1-2-3, 1-2-3. Een lange noot duurt nu drie tellen.',
       steps: [
+        { type: 'song', song: 'ex-wals', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-wals', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'walsje', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'walsje', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'walsje', hands: 'L', mode: 'wait' },
@@ -97,6 +111,7 @@
       steps: [
         { type: 'drill', id: 'd-g3', title: 'G, C, D, E', notes: ['G3', 'C4', 'D4', 'E4'], hand: 'R',
           fingers: { G3: 1, C4: 2, D4: 3, E4: 4 } },
+        { type: 'song', song: 'ex-duim', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'vaderjacob', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'vaderjacob', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'vaderjacob', hands: 'B', mode: 'wait' },
@@ -108,6 +123,8 @@
       steps: [
         { type: 'drill', id: 'd-d5', title: 'D, E, F♯, G, A', notes: ['D4', 'E4', 'F#4', 'G4', 'A4'], hand: 'R',
           fingers: { D4: 1, E4: 2, 'F#4': 3, G4: 4, A4: 5 }, chordFor: { 2: 'D', 4: 'A', 6: 'D', 7: 'Em', 9: 'D' } },
+        { type: 'song', song: 'ex-fis', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-fis', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'mary-d', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'mary-d', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'mary-d', hands: 'B', mode: 'wait' },
@@ -128,6 +145,8 @@
     {
       id: 'u11', title: 'Na de rust', desc: 'When the Saints: elke regel begint na een rust. Tel 1, en dan pas spelen.',
       steps: [
+        { type: 'song', song: 'ex-rust', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-rust', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'saints', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'saints', hands: 'R', mode: 'tempo' },
         { type: 'drill', id: 'd-lh-cfg2', title: 'Links: C, F, G', notes: ['C3', 'F3', 'G3'], hand: 'L' },
@@ -141,6 +160,8 @@
       steps: [
         { type: 'drill', id: 'd-g-pos', title: 'G, A, B, C, D', notes: ['G3', 'A3', 'B3', 'C4', 'D4'], hand: 'R',
           fingers: { G3: 1, A3: 2, B3: 3, C4: 4, D4: 5 }, chordFor: { 7: 'G', 9: 'D', 11: 'G', 0: 'C', 2: 'G' } },
+        { type: 'song', song: 'ex-g-pos', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-g-pos', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'clairdelune', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'clairdelune', hands: 'R', mode: 'tempo' }
       ]

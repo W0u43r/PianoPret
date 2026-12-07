@@ -342,12 +342,18 @@
   const STEP_ICON = {
     keys: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 12v8M15 12v8"/><rect x="7" y="4" width="4" height="8" rx="1" fill="currentColor"/><rect x="13" y="4" width="4" height="8" rx="1" fill="currentColor"/>'),
     note: svgIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+    ex: svgIcon('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
     clock: svgIcon('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5V6"/>'),
     lock: svgIcon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>')
   };
   function stepLabel(step) {
     if (step.type === 'drill') return { icon: 'keys', name: 'Noten leren', sub: step.title };
     const song = Songs.list.find(x => x.id === step.song);
+    if (song.exercise) {
+      const short = song.title.replace(/^Oefening:\s*/, '');
+      return { icon: step.mode === 'tempo' ? 'clock' : 'ex', name: short.charAt(0).toUpperCase() + short.slice(1),
+        sub: 'Oefening · ' + HANDS[step.hands] + ' · ' + MODES[step.mode] };
+    }
     return { icon: step.mode === 'tempo' ? 'clock' : 'note', name: song.title, sub: HANDS[step.hands] + ' · ' + MODES[step.mode] };
   }
   function dueReviews(p) {
@@ -490,7 +496,7 @@
       '<span class="song-sub">Kies of sleep een MIDI- of MusicXML-bestand (.mid, .mxl, .musicxml) hierheen.</span></span>';
     add.onclick = () => $('#imp-file').click();
     list.appendChild(add);
-    allSongs().forEach(song => {
+    allSongs().filter(song => !song.exercise).forEach(song => {
       const stars = bestFor(p, song.id);
       const card = document.createElement('button');
       card.className = 'song-card ' + (song.imported ? 'own' : 'lvl' + song.level);

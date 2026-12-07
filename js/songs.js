@@ -326,6 +326,133 @@
         'C4/1/1 C4/1/1 C4/1/1 D4/1/2 | E4/2/3 D4/2/2 | C4/1/1 E4/1/3 D4/1/2 D4/1/2 | C4/4/1',
       chords: ['C', ['C', 'G'], ['C', 'G'], 'C', 'C', ['C', 'G'], ['C', 'G'], 'C',
                'G', 'D', 'G', 'G', 'C', ['C', 'G'], ['C', 'G'], 'C']
+    },
+    // ---- Korte oefeningen voor het leerpad (zelf gemaakt). Staan niet bij Vrij spelen. ----
+    {
+      id: 'ex-trapje', exercise: true,
+      title: 'Oefening: trapje C – D – E',
+      subtitle: 'Stapjes omhoog en omlaag',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/1/1 D4/1/2 E4/2/3 | E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/1/3 D4/1/2 C4/2/1 |C4/1/1 C4/1/1 D4/1/2 D4/1/2 | E4/1/3 E4/1/3 D4/2/2 | E4/1/3 D4/1/2 C4/1/1 D4/1/2 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'C', ['G', 'C'], 'C', 'G', 'C', 'C']
+    },
+    {
+      id: 'ex-lang-kort', exercise: true,
+      title: 'Oefening: lang en kort',
+      subtitle: 'Halve en hele noten: blijf tellen',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/2/1 D4/2/2 | E4/4/3 | D4/2/2 C4/2/1 | D4/4/2 | E4/2/3 E4/2/3 | D4/2/2 D4/2/2 | C4/2/1 D4/2/2 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'G', 'G', 'C', 'G', ['C', 'G'], 'C']
+    },
+    {
+      id: 'ex-sprong-g', exercise: true,
+      title: 'Oefening: sprongetjes naar G',
+      subtitle: 'Van C naar E naar G',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/1/1 E4/1/3 G4/2/5 | G4/1/5 E4/1/3 C4/2/1 | C4/1/1 D4/1/2 E4/1/3 G4/1/5 | G4/4/5 |G4/1/5 E4/1/3 D4/1/2 C4/1/1 | E4/1/3 D4/1/2 C4/2/1 | C4/1/1 E4/1/3 G4/1/5 E4/1/3 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'C', 'G', 'C', ['G', 'C'], 'C', 'C']
+    },
+    {
+      id: 'ex-links-cg', exercise: true,
+      title: 'Oefening: links C en G',
+      subtitle: 'Je linkerhand wisselt tussen C en G',
+      level: 1, bpm: 84, meter: 4,
+      melody: 'E4/4/3 | E4/4/3 | D4/4/2 | E4/4/3 | E4/4/3 | E4/4/3 | D4/4/2 | C4/4/1',
+      left: 'C3/2/5 C3/2/5 | C3/1/5 G3/1/1 C3/2/5 | G3/2/1 G3/2/1 | C3/4/5 | C3/2/5 G3/2/1 | C3/2/5 G3/2/1 | G3/1/1 G3/1/1 G3/2/1 | C3/4/5',
+      chords: ['C', 'C', 'G', 'C', 'C', 'C', 'G', 'C']
+    },
+    {
+      id: 'ex-samen-c', exercise: true,
+      title: 'Oefening: samen op de 1',
+      subtitle: 'Links speelt alleen een lange C, precies samen met rechts',
+      level: 1, bpm: 80, meter: 4,
+      melody: 'C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/4/1 | E4/1/3 D4/1/2 C4/1/1 D4/1/2 | E4/4/3 |C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/2/1 E4/2/3 | D4/1/2 D4/1/2 E4/1/3 D4/1/2 | C4/4/1',
+      left: 'C3/4/5 | C3/4/5 | C3/4/5 | C3/4/5 | C3/4/5 | C3/4/5 | C3/4/5 | C3/4/5',
+      chords: ['C', 'C', 'C', 'C', 'C', 'C', 'C', 'C']
+    },
+    {
+      id: 'ex-vijf', exercise: true,
+      title: 'Oefening: vijf vingers',
+      subtitle: 'C tot G op en neer – met rechts, links of samen',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/1/1 D4/1/2 E4/1/3 F4/1/4 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 D4/1/2 E4/1/3 F4/1/4 | G4/4/5 |G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/1/1 D4/1/2 E4/1/3 F4/1/4 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/4/1',
+      left: 'C3/1/5 D3/1/4 E3/1/3 F3/1/2 | G3/1/1 F3/1/2 E3/1/3 D3/1/4 | C3/1/5 D3/1/4 E3/1/3 F3/1/2 | G3/4/1 |G3/1/1 F3/1/2 E3/1/3 D3/1/4 | C3/1/5 D3/1/4 E3/1/3 F3/1/2 | G3/1/1 F3/1/2 E3/1/3 D3/1/4 | C3/4/5',
+      chords: ['C', ['G', 'C'], 'C', 'G', 'G', ['C', 'F'], 'G', 'C']
+    },
+    {
+      id: 'ex-tot-a', exercise: true,
+      title: 'Oefening: tot de A',
+      subtitle: 'Je pink reikt even naar de A',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/1/1 E4/1/2 G4/1/4 A4/1/5 | G4/2/4 E4/2/2 | F4/1/3 A4/1/5 G4/1/4 F4/1/3 | E4/4/2 |A4/1/5 G4/1/4 F4/1/3 E4/1/2 | F4/1/3 G4/1/4 A4/2/5 | G4/1/4 F4/1/3 E4/1/2 D4/1/1 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'F', 'C', 'F', ['F', 'C'], 'G', 'C']
+    },
+    {
+      id: 'ex-achtsten', exercise: true,
+      title: 'Oefening: snelle achtsten',
+      subtitle: 'Twee noten op één tel: tel 1-en-2-en',
+      level: 1, bpm: 84, meter: 4,
+      melody: 'C4/0.5/1 C4/0.5/1 D4/0.5/2 D4/0.5/2 E4/0.5/3 E4/0.5/3 D4/0.5/2 D4/0.5/2 | C4/1/1 E4/1/3 C4/2/1 |E4/0.5/3 E4/0.5/3 F4/0.5/4 F4/0.5/4 G4/0.5/5 G4/0.5/5 F4/0.5/4 F4/0.5/4 | E4/1/3 D4/1/2 C4/2/1 |G4/0.5/5 F4/0.5/4 E4/0.5/3 D4/0.5/2 C4/1/1 E4/1/3 | G4/0.5/5 F4/0.5/4 E4/0.5/3 D4/0.5/2 C4/2/1',
+      left: 'whole',
+      chords: ['C', 'C', 'C', ['G', 'C'], 'C', ['G', 'C']]
+    },
+    {
+      id: 'ex-herhaal', exercise: true,
+      title: 'Oefening: dezelfde noot',
+      subtitle: 'Vier keer dezelfde toets, netjes gelijk',
+      level: 1, bpm: 92, meter: 4,
+      melody: 'G4/1/5 G4/1/5 G4/1/5 G4/1/5 | F4/1/4 F4/1/4 F4/2/4 | E4/1/3 E4/1/3 E4/1/3 E4/1/3 | D4/1/2 D4/1/2 D4/2/2 |E4/1/3 E4/1/3 F4/1/4 F4/1/4 | G4/1/5 G4/1/5 A4/2/5 | G4/1/5 F4/1/4 E4/1/3 D4/1/2 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'F', 'C', 'G', 'C', ['C', 'F'], 'G', 'C']
+    },
+    {
+      id: 'ex-wals', exercise: true,
+      title: 'Oefening: tel 1-2-3',
+      subtitle: 'Driekwartsmaat: de eerste tel is de belangrijkste',
+      level: 1, bpm: 100, meter: 3,
+      melody: 'C4/3/1 | E4/3/3 | G4/2/5 E4/1/3 | C4/3/1 | D4/1/2 E4/1/3 F4/1/4 | G4/3/5 | F4/1/4 E4/1/3 D4/1/2 | C4/3/1',
+      left: 'whole',
+      chords: ['C', 'C', 'C', 'C', 'G7', 'C', 'G7', 'C']
+    },
+    {
+      id: 'ex-duim', exercise: true,
+      title: 'Oefening: duim naar de G',
+      subtitle: 'Je duim speelt de G onder de C',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'C4/1/2 G3/1/1 C4/2/2 | D4/1/3 C4/1/2 G3/2/1 | C4/1/2 D4/1/3 E4/1/4 C4/1/2 | G3/4/1 |G3/1/1 C4/1/2 D4/1/3 E4/1/4 | E4/1/4 D4/1/3 C4/2/2 | D4/1/3 C4/1/2 G3/1/1 G3/1/1 | C4/4/2',
+      left: 'whole',
+      chords: ['C', 'G', 'C', 'G', 'C', 'C', 'G', 'C']
+    },
+    {
+      id: 'ex-fis', exercise: true,
+      title: 'Oefening: de zwarte F♯',
+      subtitle: 'D-positie: je middelvinger op de zwarte toets',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'D4/1/1 E4/1/2 F#4/1/3 G4/1/4 | A4/1/5 G4/1/4 F#4/1/3 E4/1/2 | D4/1/1 F#4/1/3 A4/1/5 F#4/1/3 | D4/4/1 |A4/1/5 G4/1/4 F#4/1/3 G4/1/4 | A4/2/5 A4/2/5 | F#4/1/3 E4/1/2 D4/1/1 E4/1/2 | D4/4/1',
+      left: 'whole',
+      chords: ['D', 'A', 'D', 'D', 'D', 'D', ['D', 'A'], 'D']
+    },
+    {
+      id: 'ex-rust', exercise: true,
+      title: 'Oefening: rust op de 1',
+      subtitle: 'Tel de 1 in je hoofd, en speel dan',
+      level: 1, bpm: 96, meter: 4,
+      melody: 'R/1 C4/1/1 E4/1/3 G4/1/5 | G4/4/5 | R/1 G4/1/5 E4/1/3 C4/1/1 | C4/4/1 |R/1 D4/1/2 F4/1/4 G4/1/5 | E4/4/3 | R/1 E4/1/3 D4/1/2 E4/1/3 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'C', 'C', 'G', 'C', 'G', 'C']
+    },
+    {
+      id: 'ex-g-pos', exercise: true,
+      title: 'Oefening: G-positie',
+      subtitle: 'Duim op de lage G, dan terug naar de C',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'G3/1/1 A3/1/2 B3/1/3 C4/1/4 | D4/1/5 C4/1/4 B3/1/3 A3/1/2 | G3/1/1 B3/1/3 D4/1/5 B3/1/3 | G3/4/1 |C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/2/1 E4/2/3 | D4/1/2 C4/1/1 D4/1/2 E4/1/3 | C4/4/1',
+      left: 'whole',
+      chords: ['G', 'D', 'G', 'G', 'C', 'C', 'G', 'C']
     }
   ];
 
