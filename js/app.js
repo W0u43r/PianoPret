@@ -1036,39 +1036,25 @@
     if (!first) return hand + ' klaar';
     return hand + ' klaar · eerste noot ' + Songs.midiName(first.p) + (first.f ? ' (vinger ' + first.f + ')' : '');
   }
-  // Eén rondje: eerst seconden aftellen om klaar te gaan zitten, dan zonder pauze
-  // één maat meetellen op tempo (bolletjes per tel), dan begint het liedje.
-  let countInKey = '';
+  // Eerst de aftelklok (seconden), dan één maat voortellen op tempo (grote cijfers).
   function updateCountIn() {
     const el = $('#countin');
-    const set = (key, html, label, beats) => {
-      el.classList.remove('hidden');
-      el.classList.add('clock');
-      el.classList.toggle('beats', beats);
-      if (key === countInKey) return;
-      countInKey = key;
-      el.firstElementChild.innerHTML = html;
-      el.lastElementChild.textContent = label;
-    };
+    el.classList.remove('clock');
     if (game.paused || game.ready) {
       el.classList.add('hidden');
-      countInKey = '';
     } else if (game.countdown > 0) {
-      const s = Math.ceil(game.countdown);
-      set('c' + s, String(s), 'Maak je klaar · ' + handHint().replace(' klaar', ''), false);
+      el.classList.remove('hidden');
+      el.classList.add('clock');
+      el.firstElementChild.textContent = Math.ceil(game.countdown);
+      el.lastElementChild.textContent = handHint();
     } else if (game.beat < 0) {
       const m = game.song.meter;
-      const total = Math.ceil(m - 1e-9);
-      const n = Math.max(0, Math.min(total, Math.floor(m + game.beat + 1e-9) + 1));   // hele tellen, ook bij 5/8 of 7/8
-      let dots = '';
-      for (let i = 1; i <= total; i++) {
-        const half = i === total && m < total ? ' half' : '';
-        dots += `<i class="${i <= n ? 'on' : ''}${i === n ? ' now' : ''}${half}"></i>`;
-      }
-      set('b' + n, `<span class="beat-dots">${dots}</span>`, game.listen ? 'Luister mee…' : 'Tel mee…', true);
+      const n = Math.min(Math.ceil(m - 1e-9), Math.floor(m + game.beat + 1e-9) + 1);   // hele tellen, ook bij 5/8 of 7/8
+      el.classList.toggle('hidden', n < 1);
+      el.firstElementChild.textContent = Math.max(1, n);
+      el.lastElementChild.textContent = game.listen ? 'Luister mee!' : 'Tel mee… en spelen!';
     } else {
       el.classList.add('hidden');
-      countInKey = '';
     }
   }
 
@@ -1079,7 +1065,6 @@
     game.ready = false;
     game.countdown = secs != null ? secs : +store.settings.countdown || 3;
     $('#ready-overlay').classList.add('hidden');
-    countInKey = '';
     updateCountIn();
   }
   $('#btn-ready').onclick = () => startCountdown();

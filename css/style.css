@@ -505,16 +505,7 @@ kbd {
   width: 140px; height: 140px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-soft); border: 6px solid var(--accent); font-size: 80px; text-shadow: none;
   animation: tick 1s ease-in-out infinite;
-  transition: background-color .3s, border-color .3s;
 }
-/* meetellen: zelfde rondje, andere kleur, een bolletje per tel */
-.countin.beats > div { background: var(--done-soft); border-color: var(--good); animation: none; }
-.beat-dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 104px; }
-.beat-dots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--good); background: transparent; }
-.beat-dots i.half { width: 11px; height: 11px; border-width: 2px; }
-.beat-dots i.on { background: var(--good); }
-.beat-dots i.now { animation: beat-pop .3s ease-out; }
-@keyframes beat-pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 @keyframes tick { 0% { transform: scale(1.08); } 30% { transform: scale(1); } }
 
 /* klaar, pauze, resultaat */
