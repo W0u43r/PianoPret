@@ -1,0 +1,447 @@
+/* Pianopret – ontwerpen. Actief via <html data-theme="…">; de standaard staat in index.html (nu "strak").
+ * De waarden in style.css zelf horen bij "nacht".
+ * Elk ontwerp zet de variabelen uit style.css, plus een paar eigen details. */
+
+/* ── Strak: zoals de puzzelmaker. Wit, zwart en één blauwe kleur ── */
+html[data-theme="strak"] {
+  --bg: #ffffff;
+  --bg-image: none;
+  --surface: #f4f4f1;
+  --card: #ffffff;
+  --card2: #ffffff;
+  --line: #e2e2dd;
+  --line-strong: #c7c7c1;
+  --ink: #16181d;
+  --muted: #6b7079;
+  --accent: #2457e6;
+  --accent-soft: #e3ebff;
+  --accent2: #2457e6;
+  --primary: #16181d;
+  --on-primary: #ffffff;
+  --primary-shadow: none;
+  --good: #2f9e44;
+  --bad: #d43c3c;
+  --gold: #f2b300;
+  --star-off: #e4e4df;
+  --done: #2f9e44;
+  --done-soft: #eef8f1;
+  --streak: #ffd84a;
+  --streak-ink: #16181d;
+  --lvl1: #2f9e44;
+  --lvl2: #2457e6;
+  --lvl3: #c2255c;
+  --own: #e8a200;
+  --review-bg: #e3ebff;
+  --review-line: #cfdcff;
+  --review-ink: #3d4b75;
+  --topbar-bg: #ffffff;
+  --topbar-line: #e2e2dd;
+  --playbar-bg: #ffffff;
+  --overlay: rgba(22, 24, 29, .28);
+  --text-glow: none;
+  --shadow: none;
+  --shadow-pop: 0 24px 60px rgba(22, 24, 29, .16), 0 0 0 1px #e2e2dd;
+  --radius: 12px;
+  --btn-radius: 9px;
+  --seg-bg: #f4f4f1;
+  --seg-line: #f4f4f1;
+  --seg-on: #ffffff;
+  --seg-on-ink: #16181d;
+  --seg-on-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 0 0 1px #e2e2dd;
+  --tab-bg: transparent;
+  --tab-line: transparent;
+  --tab-on: #16181d;
+  --tab-on-ink: #ffffff;
+  --logo-bg: #16181d;
+  --logo-white: #ffffff;
+  --logo-black: #16181d;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --w-display: 700;
+  --w-strong: 600;
+  --w-text: 400;
+  --sheet-paper: #ffffff;
+  --sheet-shadow: 0 0 0 1px #e2e2dd;
+  --sheet-cursor: rgba(36, 87, 230, .7);
+  --sheet-hit: #2f9e44;
+  --sheet-miss: #d43c3c;
+  --sheet-other: #b4b8bf;
+  --sheet-right: #16181d;
+  --sheet-left: #e8590c;
+  --cv-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --cv-lane-top: #ffffff;
+  --cv-lane-bottom: #f4f4f1;
+  --cv-lane-black: rgba(22, 24, 29, .035);
+  --cv-octave: rgba(22, 24, 29, .09);
+  --cv-measure: rgba(22, 24, 29, .12);
+  --cv-label: #9a9ea6;
+  --cv-hitline: #16181d;
+  --cv-hitline-wait: #2457e6;
+  --cv-other: rgba(107, 112, 121, .2);
+  --cv-hit: #2f9e44;
+  --cv-miss: rgba(212, 60, 60, .75);
+  --cv-note-text: #ffffff;
+  --cv-finger-bg: #ffffff;
+  --cv-target-line: #16181d;
+  --cv-kb-bg: #16181d;
+  --cv-felt: #2457e6;
+  --cv-white: #ffffff;
+  --cv-white-shade: #ebebe6;
+  --cv-black: #16181d;
+  --cv-black-lip: #42454e;
+  --cv-pressed: #e3ebff;
+  --cv-pressed-black: #4a5160;
+  --cv-good: #8ad39a;
+  --cv-bad: #f19a9a;
+  --cv-c-label: #9a9ea6;
+  --cv-c4-label: #2457e6;
+  --cv-spark1: #2f9e44;
+  --cv-spark2: #ffd84a;
+  --cv-perfect: #2f9e44;
+  --cv-ok: #c78f00;
+  --cv-missed: #d43c3c;
+  --r-base: #2457e6; --r-black: #1b45bf; --r-target: #4d7cff; --r-glow: #8fb0ff; --r-key: #c9d8ff; --r-bkey: #4d7cff; --r-dot: #2457e6;
+  --l-base: #f07a10; --l-black: #d2600a; --l-target: #ff9a3d; --l-glow: #ffc58a; --l-key: #ffe0bd; --l-bkey: #f07a10; --l-dot: #d2600a;
+}
+html[data-theme="strak"] .song-card,
+html[data-theme="strak"] .profile-open,
+html[data-theme="strak"] .profile-card.add { border-width: 1px; }
+html[data-theme="strak"] .step-node { border-width: 2px; }
+html[data-theme="strak"] .stat, html[data-theme="strak"] .week .day { background: var(--surface); border-color: var(--surface); }
+html[data-theme="strak"] .week .day.on { background: var(--streak); border-color: var(--streak); }
+html[data-theme="strak"] .unit-num, html[data-theme="strak"] .lvl-chip { color: var(--muted); }
+html[data-theme="strak"] .home-tabs button { padding: 8px 18px; font-size: 15px; }
+html[data-theme="strak"] .tab-ico { display: none; }
+
+/* ── Speels: warm, rond en vrolijk, met dikke knoppen. Voor kinderen ── */
+html[data-theme="speels"] {
+  --bg: #fff8ef;
+  --bg-image: radial-gradient(900px 480px at -5% -10%, #ffe1cf 0%, transparent 60%),
+              radial-gradient(800px 480px at 105% -5%, #d6f5e8 0%, transparent 58%);
+  --surface: #fff0df;
+  --card: #ffffff;
+  --card2: #fffaf3;
+  --line: #f3dcc2;
+  --line-strong: #e7c39b;
+  --ink: #2b2140;
+  --muted: #7d7190;
+  --accent: #ff6b4a;
+  --accent-soft: rgba(255, 107, 74, .18);
+  --accent2: #1fa37a;
+  --primary: #ff6b4a;
+  --on-primary: #ffffff;
+  --primary-shadow: 0 4px 0 #d94f30;
+  --good: #22b573;
+  --bad: #ff4d4d;
+  --gold: #ffbf1f;
+  --star-off: #f3dcc2;
+  --done: #22b573;
+  --done-soft: #dcf6e9;
+  --streak: #ff6b4a;
+  --streak-ink: #ffffff;
+  --lvl1: #22b573;
+  --lvl2: #3d9df5;
+  --lvl3: #b36cf0;
+  --own: #ffa41b;
+  --review-bg: #fff1c7;
+  --review-line: #ffd45c;
+  --review-ink: #7a5800;
+  --topbar-bg: transparent;
+  --topbar-line: transparent;
+  --playbar-bg: #ffffff;
+  --overlay: rgba(43, 33, 64, .3);
+  --text-glow: none;
+  --shadow: 0 4px 0 #f0d6b8;
+  --shadow-pop: 0 6px 0 #f0d6b8, 0 30px 60px rgba(43, 33, 64, .22);
+  --radius: 24px;
+  --btn-radius: 999px;
+  --seg-bg: #fff0df;
+  --seg-line: #f3dcc2;
+  --seg-on: #ffffff;
+  --seg-on-ink: #2b2140;
+  --seg-on-shadow: 0 2px 0 #e7c39b;
+  --tab-bg: #ffffff;
+  --tab-line: #f3dcc2;
+  --tab-on: #ff6b4a;
+  --tab-on-ink: #ffffff;
+  --logo-bg: #ff6b4a;
+  --logo-white: #ffffff;
+  --logo-black: #2b2140;
+  --font: Nunito, ui-rounded, system-ui, sans-serif;
+  --font-display: Fredoka, Nunito, ui-rounded, system-ui, sans-serif;
+  --w-display: 600;
+  --w-strong: 800;
+  --w-text: 700;
+  --sheet-paper: #fffdf8;
+  --sheet-shadow: 0 4px 0 #f0d6b8, 0 0 0 2px #f3dcc2;
+  --sheet-cursor: rgba(255, 107, 74, .75);
+  --sheet-hit: #22b573;
+  --sheet-miss: #ff4d4d;
+  --sheet-other: #c2b7d0;
+  --sheet-right: #2b2140;
+  --sheet-left: #f07c00;
+  --cv-font: Fredoka, Nunito, system-ui, sans-serif;
+  --cv-lane-top: #dff0ff;
+  --cv-lane-bottom: #fff3e4;
+  --cv-lane-black: rgba(43, 33, 64, .045);
+  --cv-octave: rgba(43, 33, 64, .07);
+  --cv-measure: rgba(43, 33, 64, .12);
+  --cv-label: #9b8fb0;
+  --cv-hitline: #2b2140;
+  --cv-hitline-wait: #ff6b4a;
+  --cv-other: rgba(125, 113, 144, .22);
+  --cv-hit: #22b573;
+  --cv-miss: rgba(255, 77, 77, .75);
+  --cv-note-text: #ffffff;
+  --cv-finger-bg: #ffffff;
+  --cv-target-line: #2b2140;
+  --cv-kb-bg: #2b2140;
+  --cv-felt: #ff6b4a;
+  --cv-white: #ffffff;
+  --cv-white-shade: #f5e6d6;
+  --cv-black: #2b2140;
+  --cv-black-lip: #54477a;
+  --cv-pressed: #ffe0d6;
+  --cv-pressed-black: #6b5a8e;
+  --cv-good: #7be0ab;
+  --cv-bad: #ff9b9b;
+  --cv-c-label: #9b8fb0;
+  --cv-c4-label: #ff6b4a;
+  --cv-spark1: #22b573;
+  --cv-spark2: #ffbf1f;
+  --cv-perfect: #22b573;
+  --cv-ok: #f59f00;
+  --cv-missed: #ff4d4d;
+  --r-base: #6c63ff; --r-black: #5146e0; --r-target: #8c84ff; --r-glow: #b5b0ff; --r-key: #d9d6ff; --r-bkey: #8c84ff; --r-dot: #5146e0;
+  --l-base: #ff9f1c; --l-black: #f07c00; --l-target: #ffb547; --l-glow: #ffd28a; --l-key: #ffe2b8; --l-bkey: #ff9f1c; --l-dot: #f07c00;
+}
+html[data-theme="speels"] .btn.ghost { box-shadow: 0 3px 0 var(--line-strong); }
+html[data-theme="speels"] .btn.ghost:active { transform: translateY(2px); box-shadow: none; }
+html[data-theme="speels"] .icon-btn { box-shadow: 0 3px 0 var(--line-strong); }
+html[data-theme="speels"] .step-node { border-width: 4px; box-shadow: 0 4px 0 var(--line); }
+html[data-theme="speels"] .step.current .step-node { box-shadow: 0 4px 0 #d94f30; }
+html[data-theme="speels"] .home-tabs button { box-shadow: 0 3px 0 var(--line); }
+html[data-theme="speels"] .home-tabs button.on { box-shadow: 0 3px 0 #d94f30; }
+html[data-theme="speels"] .week .day { border-width: 2px; }
+html[data-theme="speels"] .brand em { color: #1fa37a; }
+
+/* ── Concert: zwart en goud, als een vleugel in een concertzaal ── */
+html[data-theme="concert"] {
+  --bg: #0c0b0a;
+  --bg-image: radial-gradient(1100px 520px at 50% -18%, #2b2316 0%, transparent 62%);
+  --surface: #191714;
+  --card: #151311;
+  --card2: #1d1a17;
+  --line: #2d2924;
+  --line-strong: #4b4236;
+  --ink: #f4eee3;
+  --muted: #a69c8b;
+  --accent: #d6b36e;
+  --accent-soft: rgba(214, 179, 110, .16);
+  --on-accent: #17130d;
+  --accent2: #d6b36e;
+  --primary: #d6b36e;
+  --on-primary: #17130d;
+  --primary-shadow: none;
+  --good: #7fc792;
+  --bad: #e2725f;
+  --gold: #e9c46a;
+  --star-off: #3a342b;
+  --done: #6fae7f;
+  --done-soft: rgba(111, 174, 127, .14);
+  --streak: #d6b36e;
+  --streak-ink: #17130d;
+  --lvl1: #8cc79a;
+  --lvl2: #86a9dc;
+  --lvl3: #d993ad;
+  --own: #d6b36e;
+  --review-bg: linear-gradient(90deg, #2a2216, #181512);
+  --review-line: #4f4129;
+  --review-ink: #cdb88f;
+  --topbar-bg: transparent;
+  --topbar-line: #2d2924;
+  --playbar-bg: #100f0d;
+  --overlay: rgba(0, 0, 0, .62);
+  --text-glow: 0 4px 24px rgba(0, 0, 0, .7);
+  --shadow: none;
+  --shadow-pop: 0 30px 80px rgba(0, 0, 0, .65), 0 0 0 1px #2d2924;
+  --radius: 16px;
+  --btn-radius: 999px;
+  --seg-bg: #0c0b0a;
+  --seg-line: #2d2924;
+  --seg-on: #d6b36e;
+  --seg-on-ink: #17130d;
+  --seg-on-shadow: none;
+  --tab-bg: transparent;
+  --tab-line: #2d2924;
+  --tab-on: #d6b36e;
+  --tab-on-ink: #17130d;
+  --logo-bg: #d6b36e;
+  --logo-white: #f8f3e6;
+  --logo-black: #17130d;
+  --font: "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  --w-display: 700;
+  --w-strong: 600;
+  --w-text: 400;
+  --sheet-paper: #f7f1e3;
+  --sheet-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+  --sheet-cursor: rgba(184, 140, 60, .8);
+  --sheet-hit: #2f8a4f;
+  --sheet-miss: #c0392b;
+  --sheet-other: #b5ab95;
+  --sheet-right: #1d1a16;
+  --sheet-left: #a4621a;
+  --cv-font: "Avenir Next", Avenir, -apple-system, system-ui, sans-serif;
+  --cv-lane-top: #060505;
+  --cv-lane-bottom: #17140f;
+  --cv-lane-black: rgba(0, 0, 0, .35);
+  --cv-octave: rgba(214, 179, 110, .08);
+  --cv-measure: rgba(214, 179, 110, .13);
+  --cv-label: rgba(214, 179, 110, .55);
+  --cv-hitline: #d6b36e;
+  --cv-hitline-wait: #f5d995;
+  --cv-other: rgba(166, 156, 139, .2);
+  --cv-hit: #5dbb7c;
+  --cv-miss: rgba(226, 114, 95, .75);
+  --cv-note-text: rgba(255, 255, 255, .92);
+  --cv-finger-bg: rgba(255, 250, 240, .95);
+  --cv-target-line: #fff6e0;
+  --cv-kb-bg: #000000;
+  --cv-felt: #7a1f2b;
+  --cv-white: #f9f4e8;
+  --cv-white-shade: #e0d5bd;
+  --cv-black: #0b0a09;
+  --cv-black-lip: #3d3934;
+  --cv-pressed: #eedfb9;
+  --cv-pressed-black: #5c5243;
+  --cv-good: #8fd19e;
+  --cv-bad: #f09a8a;
+  --cv-c-label: #a69c8b;
+  --cv-c4-label: #a8782c;
+  --cv-spark1: #f5d995;
+  --cv-spark2: #ffffff;
+  --cv-perfect: #f5d995;
+  --cv-ok: #d6b36e;
+  --cv-missed: #e2725f;
+  --r-base: #6f8fd6; --r-black: #56739f; --r-target: #95b0f0; --r-glow: #c3d4ff; --r-key: #d6e1fb; --r-bkey: #7f9be0; --r-dot: #4e6fb8;
+  --l-base: #cf9a4c; --l-black: #ad7c36; --l-target: #e6bd78; --l-glow: #f3d9a6; --l-key: #f4e0b8; --l-bkey: #cf9a4c; --l-dot: #a8762a;
+}
+html[data-theme="concert"] .brand em { font-style: italic; }
+html[data-theme="concert"] h1 { font-size: 42px; }
+html[data-theme="concert"] .unit-num,
+html[data-theme="concert"] .lvl-chip { letter-spacing: .16em; }
+html[data-theme="concert"] .step-node { border-width: 2px; }
+
+/* ── Muziekboek: crèmekleurig papier en een schreefletter, zoals een oud pianoboek ── */
+html[data-theme="muziekboek"] {
+  --bg: #f6f1e7;
+  --bg-image: none;
+  --surface: #ece4d3;
+  --card: #fffdf7;
+  --card2: #fbf7ee;
+  --line: #d8ccb6;
+  --line-strong: #b9aa8f;
+  --ink: #1d1a16;
+  --muted: #6e665a;
+  --accent: #9b2c1f;
+  --accent-soft: rgba(155, 44, 31, .12);
+  --accent2: #9b2c1f;
+  --primary: #1d1a16;
+  --on-primary: #f6f1e7;
+  --primary-shadow: none;
+  --good: #4f7d3a;
+  --bad: #b3261e;
+  --gold: #c8932a;
+  --star-off: #e0d5bf;
+  --done: #4f7d3a;
+  --done-soft: #e7eedb;
+  --streak: #9b2c1f;
+  --streak-ink: #fffdf7;
+  --lvl1: #4f7d3a;
+  --lvl2: #2f5d8a;
+  --lvl3: #9b2c1f;
+  --own: #b8862a;
+  --review-bg: #f4e4b3;
+  --review-line: #e0c77a;
+  --review-ink: #5d4a16;
+  --topbar-bg: transparent;
+  --topbar-line: transparent;
+  --playbar-bg: #fffdf7;
+  --overlay: rgba(29, 26, 22, .3);
+  --text-glow: none;
+  --shadow: none;
+  --shadow-pop: 0 20px 50px rgba(29, 26, 22, .2), 0 0 0 1px #b9aa8f;
+  --radius: 4px;
+  --btn-radius: 3px;
+  --seg-bg: transparent;
+  --seg-line: #b9aa8f;
+  --seg-on: #1d1a16;
+  --seg-on-ink: #f6f1e7;
+  --seg-on-shadow: none;
+  --tab-bg: transparent;
+  --tab-line: #b9aa8f;
+  --tab-on: #1d1a16;
+  --tab-on-ink: #f6f1e7;
+  --logo-bg: #1d1a16;
+  --logo-white: #fffdf7;
+  --logo-black: #1d1a16;
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --w-display: 700;
+  --w-strong: 600;
+  --w-text: 400;
+  --sheet-paper: #fffdf7;
+  --sheet-shadow: 0 0 0 1px #b9aa8f;
+  --sheet-cursor: rgba(155, 44, 31, .7);
+  --sheet-hit: #4f7d3a;
+  --sheet-miss: #b3261e;
+  --sheet-other: #b9aa8f;
+  --sheet-right: #1d1a16;
+  --sheet-left: #8f4e14;
+  --cv-font: "Iowan Old Style", Palatino, Georgia, serif;
+  --cv-lane-top: #fffdf7;
+  --cv-lane-bottom: #f1e9d8;
+  --cv-lane-black: rgba(29, 26, 22, .04);
+  --cv-octave: rgba(29, 26, 22, .09);
+  --cv-measure: rgba(29, 26, 22, .16);
+  --cv-label: #8c826f;
+  --cv-hitline: #1d1a16;
+  --cv-hitline-wait: #9b2c1f;
+  --cv-other: rgba(110, 102, 90, .2);
+  --cv-hit: #4f7d3a;
+  --cv-miss: rgba(179, 38, 30, .75);
+  --cv-note-text: #fffdf7;
+  --cv-finger-bg: #fffdf7;
+  --cv-target-line: #1d1a16;
+  --cv-kb-bg: #1d1a16;
+  --cv-felt: #9b2c1f;
+  --cv-white: #fffdf7;
+  --cv-white-shade: #ebe2d0;
+  --cv-black: #1d1a16;
+  --cv-black-lip: #4a443c;
+  --cv-pressed: #f4e4b3;
+  --cv-pressed-black: #5a5248;
+  --cv-good: #a9cf8f;
+  --cv-bad: #e8968c;
+  --cv-c-label: #8c826f;
+  --cv-c4-label: #9b2c1f;
+  --cv-spark1: #4f7d3a;
+  --cv-spark2: #c8932a;
+  --cv-perfect: #4f7d3a;
+  --cv-ok: #a87a1c;
+  --cv-missed: #b3261e;
+  --r-base: #2f5d8a; --r-black: #234a70; --r-target: #4a7fb5; --r-glow: #8fb3d9; --r-key: #d4e2f0; --r-bkey: #4a7fb5; --r-dot: #2f5d8a;
+  --l-base: #b5651d; --l-black: #8f4e14; --l-target: #d1843a; --l-glow: #e8b07a; --l-key: #f2dcc0; --l-bkey: #b5651d; --l-dot: #8f4e14;
+}
+html[data-theme="muziekboek"] .topbar { border-bottom: 3px double var(--ink); }
+html[data-theme="muziekboek"] .play-bar { border-bottom: 3px double var(--ink); }
+html[data-theme="muziekboek"] .brand,
+html[data-theme="muziekboek"] h1 { font-style: italic; }
+html[data-theme="muziekboek"] .brand em { font-style: italic; }
+html[data-theme="muziekboek"] .unit-num,
+html[data-theme="muziekboek"] .lvl-chip { text-transform: none; font-variant: small-caps; letter-spacing: .08em; font-size: 14px; }
+html[data-theme="muziekboek"] .unit-title { border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+html[data-theme="muziekboek"] .step-node { border-width: 2px; }
+html[data-theme="muziekboek"] .stat, html[data-theme="muziekboek"] .midi-pill { border-radius: 3px; }
+html[data-theme="muziekboek"] .week .day { border-radius: 2px; }

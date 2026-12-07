@@ -59,11 +59,22 @@
 
   function markDirty() { dirty = true; }
 
+  // nootkleuren uit het ontwerp (css-variabelen --sheet-…)
+  let ink = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (n, d) => cs.getPropertyValue(n).trim() || d;
+    ink = {
+      hit: v('--sheet-hit', '#2f9e44'), miss: v('--sheet-miss', '#e03131'), other: v('--sheet-other', '#a3a9c9'),
+      left: v('--sheet-left', '#d9480f'), right: v('--sheet-right', '#1d2350')
+    };
+  }
+
   function styleFor(n) {
-    if (n.hit) return '#2f9e44';
-    if (n.missed) return '#e03131';
-    if (!n.practice) return '#a3a9c9';
-    return n.hand === 'L' ? '#d9480f' : '#1d2350';
+    if (n.hit) return ink.hit;
+    if (n.missed) return ink.miss;
+    if (!n.practice) return ink.other;
+    return n.hand === 'L' ? ink.left : ink.right;
   }
 
   function buildTickables(VF, list, mStart, clef) {
@@ -181,6 +192,7 @@
 
   function render(line) {
     const VF = window.Vex.Flow;
+    readColors();
     svgBox.innerHTML = '';
     const renderer = new VF.Renderer(svgBox, VF.Renderer.Backends.SVG);
     const lines = H >= SYSTEM_H * 2 + 20 ? 2 : 1;

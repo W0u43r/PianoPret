@@ -33,6 +33,12 @@ Liedjes staan in `js/songs.js`. Elke noot is `NOOT/DUUR/VINGER`, bijvoorbeeld `E
 Akkoorden voor de begeleiding: één per maat, of `["G","C"]` voor twee per maat.
 De linkerhand (`left`) wordt uit de akkoorden gemaakt (`'whole'` of `'half'`), of je schrijft hem uit zoals de melodie.
 
+## Ontwerp
+De app gebruikt het ontwerp **Strak** (wit, zwart en blauw, zoals de puzzelmaker). In `ontwerpen.html` zie je alle ontwerpen naast elkaar,
+met verzonnen spelers (je eigen profielen worden niet aangeraakt). Een ander ontwerp de standaard maken: pas `DEFAULT` aan in de `<head>` van `index.html`
+(`strak`, `nacht`, `speels`, `concert` of `muziekboek`). Eenmalig bekijken kan met bijvoorbeeld `index.html?theme=speels`.
+De kleuren staan in `css/themes.css`; ook het speelveld en de bladmuziek halen hun kleuren daaruit.
+
 ## Online zetten
 Het is een statische site zonder build-stap: zet de map in een GitHub-repository en zet GitHub Pages aan (branch `main`, map `/`).
 

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pianopret · Kies een ontwerp</title>
+  <style>
+    :root { --ink: #16181d; --muted: #6b7079; --line: #e2e2dd; --bg: #f4f4f1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { padding: 28px 32px 8px; max-width: 1500px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.01em; }
+    header p { margin: 0; color: var(--muted); max-width: 780px; }
+    .switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+    .switch button { border: 1px solid var(--line); background: #fff; padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; }
+    .switch button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    main { display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 24px; padding: 20px 32px 48px; max-width: 1500px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .card .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px 4px; }
+    .card h2 { margin: 0; font-size: 17px; }
+    .card h2 small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 6px; }
+    .card a { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .card p { margin: 0 18px 12px; color: var(--muted); font-size: 14px; }
+    .swatches { display: flex; gap: 4px; }
+    .swatches i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+    .frame { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: #e9e9e4; }
+    .frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; }
+    @media (max-width: 560px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 20px 16px 0; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pianopret · Kies een ontwerp</h1>
+    <p>Elk voorbeeld is de echte app, met verzonnen spelers (Sam, Noor en Papa). Je eigen profielen en sterren worden niet aangeraakt en er klinkt niets.
+      Wissel hieronder van scherm om alle ontwerpen tegelijk te vergelijken.</p>
+    <div class="switch" id="switch">
+      <button data-demo="path" class="on">Leerpad</button>
+      <button data-demo="free">Liedjes</button>
+      <button data-demo="setup">Instellen</button>
+      <button data-demo="ready">Klaar?</button>
+      <button data-demo="play">Spelen</button>
+      <button data-demo="sheet">Bladmuziek</button>
+      <button data-demo="result">Resultaat</button>
+      <button data-demo="profiles">Spelers</button>
+    </div>
+  </header>
+  <main id="cards"></main>
+
+  <script>
+    const THEMES = [
+      { id: 'strak', name: 'A · Strak', note: 'gekozen · zoals de puzzelmaker', colors: ['#ffffff', '#16181d', '#2457e6', '#f07a10'],
+        text: 'Wit, zwart en één blauwe kleur. Rustig en duidelijk, net als de kruiswoordpuzzels.' },
+      { id: 'nacht', name: 'B · Nacht', note: 'de vorige kleuren, opgefrist', colors: ['#10142e', '#7c5cff', '#5c7cfa', '#f08c00'],
+        text: 'Donkerblauw en paars, zoals het eerst was. Wel met de nieuwe indeling: een echt pad door de lessen en nettere knoppen.' },
+      { id: 'speels', name: 'C · Speels', note: '', colors: ['#fff8ef', '#ff6b4a', '#6c63ff', '#ff9f1c'],
+        text: 'Warm en vrolijk: koraal, mint en dikke ronde knoppen die je kunt indrukken. Het fijnst voor kinderen.' },
+      { id: 'concert', name: 'D · Concert', note: '', colors: ['#0c0b0a', '#d6b36e', '#6f8fd6', '#cf9a4c'],
+        text: 'Zwart en goud, als een vleugel op het podium. Ivoren toetsen met een rode viltstrook.' },
+      { id: 'muziekboek', name: 'E · Muziekboek', note: '', colors: ['#f6f1e7', '#1d1a16', '#2f5d8a', '#b5651d'],
+        text: 'Crèmekleurig papier en een schreefletter, zoals een ouderwets pianoboek.' }
+    ];
+    const cards = document.getElementById('cards');
+    let current = 'path';
+    const src = id => `index.html?theme=${id}&demo=${current}`;
+
+    THEMES.forEach(th => {
+      const card = document.createElement('section');
+      card.className = 'card';
+      card.dataset.theme = th.id;
+      card.innerHTML = `
+        <div class="top"><h2>${th.name}${th.note ? `<small>${th.note}</small>` : ''}</h2>
+          <span class="swatches">${th.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span></div>
+        <p>${th.text} <a href="${src(th.id)}" target="_blank">Open groot ↗</a></p>
+        <div class="frame"><iframe title="${th.name}" loading="lazy" src="${src(th.id)}"></iframe></div>`;
+      cards.append(card);
+    });
+
+    // Schaal de iframes zodat de hele app (1280 × 800) in de kaart past.
+    function fit() {
+      document.querySelectorAll('.frame').forEach(f => {
+        const s = f.clientWidth / 1280;
+        f.style.height = 800 * s + 'px';
+        f.querySelector('iframe').style.transform = `scale(${s})`;
+      });
+    }
+    new ResizeObserver(fit).observe(cards);
+    fit();
+
+    document.getElementById('switch').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      current = b.dataset.demo;
+      document.querySelectorAll('#switch button').forEach(x => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.card').forEach(c => {
+        const url = src(c.dataset.theme);
+        c.querySelector('iframe').src = url;
+        c.querySelector('a').href = url;
+      });
+    });
+  </script>
+</body>
+</html>

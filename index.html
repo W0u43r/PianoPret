@@ -6,12 +6,47 @@
   <title>Pianopret</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <script>
+    /* Ontwerp (thema). ?theme=… in de adresbalk wint (voor ontwerpen.html), anders de bewaarde keuze, anders de standaard.
+       Dit staat in de <head> zodat de pagina meteen in de goede kleuren verschijnt. */
+    window.PianoTheme = (function () {
+      var LIST = ['strak', 'nacht', 'speels', 'concert', 'muziekboek'];
+      var DEFAULT = 'strak';
+      var KEY = 'pianopret.theme';
+      var root = document.documentElement;
+      var fromUrl = new URLSearchParams(location.search).get('theme');
+      var current = DEFAULT;
+      function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+      function apply(t) {
+        current = LIST.indexOf(t) >= 0 ? t : DEFAULT;
+        root.dataset.theme = current;
+        document.dispatchEvent(new CustomEvent('pianopret:theme', { detail: current }));
+      }
+      apply(fromUrl || stored() || DEFAULT);
+      return {
+        list: LIST,
+        get: function () { return current; },
+        set: function (t) { try { localStorage.setItem(KEY, t); } catch (e) { /* geen opslag */ } apply(t); }
+      };
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">🎹 Pianopret</div>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect class="lg-bg" width="32" height="32" rx="9"/>
+        <rect class="lg-w" x="6" y="8" width="6.4" height="16" rx="1.6"/>
+        <rect class="lg-w" x="12.8" y="8" width="6.4" height="16" rx="1.6"/>
+        <rect class="lg-w" x="19.6" y="8" width="6.4" height="16" rx="1.6"/>
+        <rect class="lg-b" x="10.4" y="8" width="4.4" height="9.5" rx="1.2"/>
+        <rect class="lg-b" x="17.2" y="8" width="4.4" height="9.5" rx="1.2"/>
+      </svg>
+      <span>Piano<em>pret</em></span>
+    </div>
     <div id="midi-status" class="midi-pill off">
       <span class="dot"></span>
       <span class="label">Zoeken naar keyboard…</span>
@@ -37,33 +72,37 @@
 
     <!-- Liedjes -->
     <section id="screen-songs" class="screen">
-      <div class="songs-head">
-        <button id="who" class="who"></button>
-        <div id="streak" class="streak"></div>
-      </div>
-      <div class="home-tabs">
-        <button data-tab="path">🗺️ Leerpad</button>
-        <button data-tab="free">🎹 Vrij spelen</button>
-      </div>
-      <div id="review-card" class="review-card hidden">
-        <span class="rv-icon">🎯</span>
-        <div class="rv-body"><b>Lastige stukjes</b><div id="review-text"></div></div>
-        <button class="btn primary" id="review-start">Oefenen</button>
-      </div>
-      <div id="tab-path">
-        <div class="view-pick">Weergave bij liedjes
-          <div class="seg" id="home-view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
+      <div class="wrap">
+        <div class="songs-head">
+          <button id="who" class="who" title="Andere speler kiezen"></button>
+          <div id="streak" class="streak"></div>
         </div>
-        <div id="path" class="path"></div>
-      </div>
-      <div id="tab-free" class="hidden">
-      <div id="song-list" class="song-grid"></div>
-      <p class="tip">
-        Geen keyboard aangesloten? Speel met je computertoetsenbord:
-        <kbd>A</kbd> = C, <kbd>S</kbd> = D, <kbd>D</kbd> = E, <kbd>F</kbd> = F, <kbd>G</kbd> = G …
-        en <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> voor de zwarte toetsen.
-        Je kunt ook op de toetsen in beeld klikken.
-      </p>
+        <div class="home-bar">
+          <div class="home-tabs">
+            <button data-tab="path"><span class="tab-ico">🗺️ </span>Leerpad</button>
+            <button data-tab="free"><span class="tab-ico">🎹 </span>Vrij spelen</button>
+          </div>
+          <div class="view-pick" id="view-pick">Liedjes in de les als
+            <div class="seg" id="home-view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
+          </div>
+        </div>
+        <div id="review-card" class="review-card hidden">
+          <span class="rv-icon">🎯</span>
+          <div class="rv-body"><b>Lastige stukjes</b><div id="review-text"></div></div>
+          <button class="btn primary" id="review-start">Oefenen</button>
+        </div>
+        <div id="tab-path">
+          <div id="path" class="path"></div>
+        </div>
+        <div id="tab-free" class="hidden">
+          <div id="song-list" class="song-grid"></div>
+          <p class="tip">
+            Geen keyboard aangesloten? Speel met je computertoetsenbord:
+            <kbd>A</kbd> = C, <kbd>S</kbd> = D, <kbd>D</kbd> = E, <kbd>F</kbd> = F, <kbd>G</kbd> = G …
+            en <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> voor de zwarte toetsen.
+            Je kunt ook op de toetsen in beeld klikken.
+          </p>
+        </div>
       </div>
       <input type="file" id="imp-file" accept=".mid,.midi,.mxl,.musicxml,.xml" hidden>
       <div id="import" class="overlay fixed hidden">
@@ -135,7 +174,7 @@
     <!-- Spelen -->
     <section id="screen-play" class="screen">
       <div class="play-bar">
-        <button id="btn-back" class="icon-btn" title="Terug naar de liedjes">←</button>
+        <button id="btn-back" class="icon-btn" title="Terug naar de liedjes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
         <div class="play-title">
           <div id="play-title"></div>
           <div id="play-mode" class="play-mode"></div>
@@ -151,8 +190,8 @@
           <label class="ctl">Tempo <input id="tempo" type="range" min="50" max="120" step="5"> <span id="tempo-val"></span></label>
           <label class="ctl"><input id="acc-on" type="checkbox"> Begeleiding <input id="acc-vol" type="range" min="0" max="100" title="Volume begeleiding"></label>
           <label class="ctl"><input id="metro-on" type="checkbox"> Metronoom</label>
-          <button id="btn-pause" class="icon-btn" title="Pauze (spatiebalk)">⏸</button>
-          <button id="btn-restart" class="icon-btn" title="Opnieuw beginnen">↻</button>
+          <button id="btn-pause" class="icon-btn" title="Pauze (spatiebalk)"></button>
+          <button id="btn-restart" class="icon-btn" title="Opnieuw beginnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
         </div>
       </div>
       <div class="stage">

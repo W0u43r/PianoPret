@@ -3,7 +3,9 @@
   'use strict';
 
   const Songs = window.PianoSongs;
-  const Snd = window.PianoAudio;
+  // ?demo=… : voorbeeldscherm voor ontwerpen.html, met verzonnen spelers. Er wordt niets gelezen of bewaard en er klinkt niets.
+  const DEMO = new URLSearchParams(location.search).get('demo');
+  const Snd = DEMO ? silentAudio() : window.PianoAudio;
   const Midi = window.PianoMidi;
   const Sheet = window.PianoSheet;
   const Lessons = window.PianoLessons;
@@ -18,7 +20,8 @@
 
   function loadStore() {
     let s = null;
-    try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leeg */ }
+    if (DEMO) s = demoStore();
+    else try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leeg */ }
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
@@ -31,7 +34,36 @@
     });
     return s;
   }
-  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  function save() { if (!DEMO) localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+
+  function silentAudio() {
+    const voice = { stop() {} };
+    return { init() {}, click() {}, pianoReady: () => false, setVolume() {}, accNote: () => voice, userNote: () => voice };
+  }
+  // Verzonnen spelers voor de voorbeeldschermen.
+  function demoStore() {
+    const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayStr(d); };
+    const best = {};
+    const U = Lessons.units;
+    U[0].steps.forEach((st, i) => { best[Lessons.stepKey(st)] = { stars: i === 1 ? 2 : 3, acc: 0.95 }; });
+    U[1].steps.slice(0, 3).forEach((st, i) => { best[Lessons.stepKey(st)] = { stars: i === 2 ? 2 : 3, acc: 0.9 }; });
+    const sam = {
+      id: 'demo-sam', name: 'Sam', emoji: '🦊', color: '#ffa94d', best, stats: {}, tempoBuild: {},
+      streak: { last: ago(0), count: 4 }, days: [ago(6), ago(3), ago(2), ago(1), ago(0)],
+      review: [
+        { id: 'mary|R|2', song: 'mary', hands: 'R', m: 2, box: 0, due: ago(0) },
+        { id: 'opwarmer|R|1', song: 'opwarmer', hands: 'R', m: 1, box: 1, due: ago(1) }
+      ]
+    };
+    const noor = { id: 'demo-noor', name: 'Noor', emoji: '🦄', color: '#f783ac', stats: {},
+      best: { 'drill:d-cde|R|wait': { stars: 3, acc: 1 }, 'opwarmer|R|wait': { stars: 2, acc: 0.86 } } };
+    const papa = { id: 'demo-papa', name: 'Papa', emoji: '🎸', color: '#4dabf7', stats: {},
+      best: { 'ode|B|wait': { stars: 3, acc: 0.97 }, 'ode|R|tempo': { stars: 2, acc: 0.8 }, 'kortjakje|B|wait': { stars: 3, acc: 0.96 }, 'jingle|R|wait': { stars: 1, acc: 0.7 } } };
+    const ode = Songs.list.find(x => x.id === 'ode');
+    const own = { id: 'demo-own', title: 'Mijn eigen liedje', subtitle: 'Ingelezen uit MuseScore', level: 0, bpm: ode.bpm, meter: ode.meter,
+      notes: ode.notes, endBeat: ode.endBeat, chords: null, imported: true };
+    return { profiles: [sam, noor, papa], current: 'demo-sam', imported: [own], settings: {} };
+  }
   function profile() { return store.profiles.find(p => p.id === store.current) || null; }
 
   function dayStr(d) {
@@ -183,10 +215,18 @@
     const prev = prevStep(ui, si);
     return !prev || stepStars(p, prev) >= 1;
   }
+  // lijn-icoontjes voor het leerpad (kleuren mee met het ontwerp)
+  const svgIcon = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const STEP_ICON = {
+    keys: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 12v8M15 12v8"/><rect x="7" y="4" width="4" height="8" rx="1" fill="currentColor"/><rect x="13" y="4" width="4" height="8" rx="1" fill="currentColor"/>'),
+    note: svgIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+    clock: svgIcon('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5V6"/>'),
+    lock: svgIcon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>')
+  };
   function stepLabel(step) {
-    if (step.type === 'drill') return { icon: '🎼', name: 'Noten leren', sub: step.title };
+    if (step.type === 'drill') return { icon: 'keys', name: 'Noten leren', sub: step.title };
     const song = Songs.list.find(x => x.id === step.song);
-    return { icon: step.mode === 'tempo' ? '⏱️' : '🎵', name: song.title, sub: HANDS[step.hands] + ' · ' + MODES[step.mode] };
+    return { icon: step.mode === 'tempo' ? 'clock' : 'note', name: song.title, sub: HANDS[step.hands] + ' · ' + MODES[step.mode] };
   }
   function dueReviews(p) {
     const t = dayStr(new Date());
@@ -198,7 +238,8 @@
     const p = profile();
     if (!p) { renderProfiles(); show('screen-profiles'); return; }
     if (tab) homeTab = tab;
-    $('#who').innerHTML = `<span class="avatar sm" style="--c:${p.color}">${p.emoji}</span> ${esc(p.name)} <small>wisselen</small>`;
+    $('#who').innerHTML = `<span class="avatar md" style="--c:${p.color}">${p.emoji}</span>` +
+      `<span class="who-text"><b>Hoi ${esc(p.name)}!</b><small>Andere speler kiezen</small></span>`;
     const st = streakOf(p);
     const days = new Set(p.days || []);
     let week = '';
@@ -206,8 +247,12 @@
       const d = new Date(); d.setDate(d.getDate() - i);
       week += `<span class="day${days.has(dayStr(d)) ? ' on' : ''}${i === 0 ? ' today' : ''}">${DAY_LETTERS[d.getDay()]}</span>`;
     }
-    $('#streak').innerHTML = `<span>🔥 ${st} ${st === 1 ? 'dag' : 'dagen'}</span><span class="week">${week}</span><span>⭐ ${totalStars(p)}</span>`;
+    $('#streak').innerHTML =
+      `<span class="stat" title="Zoveel dagen op rij gespeeld">🔥 <b>${st}</b> <span>${st === 1 ? 'dag' : 'dagen'}</span></span>` +
+      `<span class="week">${week}</span>` +
+      `<span class="stat" title="Al je sterren">⭐ <b>${totalStars(p)}</b> <span>sterren</span></span>`;
     document.querySelectorAll('.home-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === homeTab));
+    $('#view-pick').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-path').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-free').classList.toggle('hidden', homeTab !== 'free');
     document.querySelectorAll('#home-view button').forEach(b => {
@@ -238,10 +283,12 @@
       const el = document.createElement('div');
       el.className = 'unit';
       const done = u.steps.filter(st => stepStars(p, st) >= 1).length;
+      const full = done === u.steps.length;
       el.innerHTML =
         `<div class="unit-head"><div><div class="unit-num">Les ${ui + 1}</div>` +
         `<div class="unit-title">${esc(u.title)}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
-        `<div class="unit-prog${done === u.steps.length ? ' full' : ''}">${done}/${u.steps.length}</div></div><div class="steps"></div>`;
+        `<div class="unit-prog${full ? ' full' : ''}">${full ? '✓ ' : ''}${done}/${u.steps.length}</div></div>` +
+        `<div class="unit-bar"><i style="width:${Math.round(done / u.steps.length * 100)}%"></i></div><div class="steps"></div>`;
       const row = el.querySelector('.steps');
       u.steps.forEach((st, si) => {
         const open = stepUnlocked(p, ui, si);
@@ -253,7 +300,7 @@
         b.className = 'step' + (open ? '' : ' locked') + (isCur ? ' current' : '') + (stars ? ' done' : '');
         b.disabled = !open;
         b.innerHTML =
-          `<span class="step-icon">${open ? lb.icon : '🔒'}</span>` +
+          `<span class="step-node">${STEP_ICON[open ? lb.icon : 'lock']}</span>` +
           `<span class="step-name">${esc(lb.name)}</span><span class="step-sub">${esc(lb.sub)}</span>` +
           `<span class="song-stars">${starHtml(stars)}</span>`;
         b.onclick = () => startStep(ui, si);
@@ -261,8 +308,13 @@
       });
       box.appendChild(el);
     });
+    // naar de huidige stap scrollen (alleen dit scherm, niet de pagina eromheen)
     const cur = box.querySelector('.step.current');
-    if (cur) cur.scrollIntoView({ block: 'center' });
+    if (cur && !DEMO) {
+      const sc = $('#screen-songs');
+      const y = cur.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      sc.scrollTop = Math.max(0, y - sc.clientHeight / 2);
+    }
   }
 
   function renderFree(p) {
@@ -270,8 +322,8 @@
     list.innerHTML = '';
     const add = document.createElement('button');
     add.className = 'song-card add-song';
-    add.innerHTML = '<span class="song-title">＋ Liedje toevoegen</span>' +
-      '<span class="song-sub">Kies of sleep een MIDI- of MusicXML-bestand (.mid, .mxl, .musicxml) hierheen.</span>';
+    add.innerHTML = '<span class="song-cover">+</span><span class="song-info"><span class="song-title">Liedje toevoegen</span>' +
+      '<span class="song-sub">Kies of sleep een MIDI- of MusicXML-bestand (.mid, .mxl, .musicxml) hierheen.</span></span>';
     add.onclick = () => $('#imp-file').click();
     list.appendChild(add);
     allSongs().forEach(song => {
@@ -279,11 +331,12 @@
       const card = document.createElement('button');
       card.className = 'song-card ' + (song.imported ? 'own' : 'lvl' + song.level);
       card.innerHTML =
-        (song.imported ? '<span class="lvl-chip">Eigen liedje</span><span class="del-song" title="Verwijderen">×</span>'
-                       : `<span class="lvl-chip">Niveau ${song.level}</span>`) +
+        `<span class="song-cover">${song.imported ? '♫' : '♪'}</span>` +
+        `<span class="song-info"><span class="lvl-chip">${song.imported ? 'Eigen liedje' : 'Niveau ' + song.level}</span>` +
         `<span class="song-title">${esc(song.title)}</span>` +
-        `<span class="song-sub">${esc(song.subtitle)}</span>` +
-        `<span class="song-stars">${starHtml(stars)}</span>`;
+        `<span class="song-sub">${esc(song.subtitle || '')}</span>` +
+        `<span class="song-stars">${starHtml(stars)}</span></span>` +
+        (song.imported ? '<span class="del-song" title="Verwijderen">×</span>' : '');
       card.onclick = e => {
         if (e.target.classList.contains('del-song')) { deleteImported(song); return; }
         openSetup(song);
@@ -585,12 +638,14 @@
   });
 
   /* ---------------- MIDI & invoer ---------------- */
-  Midi.init(status => {
+  function midiStatus(status) {
     const pill = $('#midi-status');
     pill.classList.toggle('on', status.ok);
     pill.classList.toggle('off', !status.ok);
     pill.querySelector('.label').textContent = status.msg;
-  });
+  }
+  if (DEMO) midiStatus({ ok: true, msg: 'Keyboard aangesloten' });
+  else Midi.init(midiStatus);
   Midi.onNote((type, note, vel) => (type === 'on' ? noteOn(note, vel, 'midi') : noteOff(note)));
   $('#midi-retry').onclick = () => Midi.init();
 
@@ -717,7 +772,7 @@
     $('#ready-overlay').classList.remove('hidden');
     $('#progress-fill').style.width = '0%';
     updateCountIn();
-    $('#btn-pause').textContent = '⏸';
+    $('#btn-pause').innerHTML = ICON.pause;
     $('#sheet').classList.toggle('hidden', game.view !== 'sheet');
     if (game.view === 'sheet') Sheet.load(song, notes);
     $('#sc-good-wrap').classList.toggle('hidden', game.mode !== 'tempo');
@@ -773,7 +828,7 @@
       game.hits++;
       const perfect = Math.abs(ms) <= PERFECT_S * 1000;
       if (perfect) game.perfect++; else game.good++;
-      popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? '#8ce99a' : '#ffe066');
+      popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? PAL.perfect : PAL.ok);
       flash(note, 'good');
       if (perfect) burst(note);
       Sheet.markDirty();
@@ -835,7 +890,7 @@
           n.missed = true;
           game.missed++;
           addError(n.b);
-          popup(n.p, 'Gemist', '#ff8787');
+          popup(n.p, 'Gemist', PAL.missed);
           changed = true;
         }
       });
@@ -891,6 +946,12 @@
     if (game) { game.active.forEach(a => a.v.stop()); game.active = []; }
   }
 
+  const ICON = {
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'
+  };
+  $('#btn-pause').innerHTML = ICON.pause;
+
   function togglePause(force) {
     if (!game || game.finished) return;
     game.paused = typeof force === 'boolean' ? force : !game.paused;
@@ -898,7 +959,7 @@
     else if (!game.ready) game.countdown = Math.max(game.countdown, 3);   // even klaarzetten na de pauze
     updateCountIn();
     $('#pause-overlay').classList.toggle('hidden', !game.paused);
-    $('#btn-pause').textContent = game.paused ? '▶' : '⏸';
+    $('#btn-pause').innerHTML = game.paused ? ICON.play : ICON.pause;
   }
 
   const handWord = h => (h === 'L' ? 'links' : 'rechts');
@@ -1171,10 +1232,37 @@
     cx.closePath();
   }
 
-  const COL = {
-    R: { base: '#5c7cfa', black: '#4c5fd6', target: '#9775fa', glow: '#b197fc', key: '208,191,255', bkey: '151,117,250', dot: '#7048e8' },
-    L: { base: '#f08c00', black: '#d9480f', target: '#ffa94d', glow: '#ffc078', key: '255,216,168', bkey: '247,103,7', dot: '#e8590c' }
-  };
+  /* Kleuren van het ontwerp (css: --cv-, --r- en --l-variabelen). */
+  let PAL = null;
+  function readPalette() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = n => cs.getPropertyValue(n).trim();
+    const hand = h => ({ base: v(`--${h}-base`), black: v(`--${h}-black`), target: v(`--${h}-target`), glow: v(`--${h}-glow`),
+      key: v(`--${h}-key`), bkey: v(`--${h}-bkey`), dot: v(`--${h}-dot`) });
+    PAL = {
+      font: v('--cv-font') || 'system-ui, sans-serif',
+      laneTop: v('--cv-lane-top'), laneBottom: v('--cv-lane-bottom'), laneBlack: v('--cv-lane-black'), octave: v('--cv-octave'),
+      measure: v('--cv-measure'), label: v('--cv-label'), hitline: v('--cv-hitline'), hitlineWait: v('--cv-hitline-wait'),
+      other: v('--cv-other'), hit: v('--cv-hit'), miss: v('--cv-miss'), noteText: v('--cv-note-text'), fingerBg: v('--cv-finger-bg'),
+      targetLine: v('--cv-target-line'), kbBg: v('--cv-kb-bg'), felt: v('--cv-felt'),
+      white: v('--cv-white'), whiteShade: v('--cv-white-shade'), black: v('--cv-black'), blackLip: v('--cv-black-lip'),
+      pressed: v('--cv-pressed'), pressedBlack: v('--cv-pressed-black'), good: v('--cv-good'), bad: v('--cv-bad'),
+      cLabel: v('--cv-c-label'), c4Label: v('--cv-c4-label'),
+      spark1: v('--cv-spark1'), spark2: v('--cv-spark2'), perfect: v('--cv-perfect'), ok: v('--cv-ok'), missed: v('--cv-missed'),
+      R: hand('r'), L: hand('l')
+    };
+  }
+  // "#rrggbb" met doorzichtigheid
+  function alpha(hex, a) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    const n = parseInt(m[1], 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  readPalette();
+  document.addEventListener('pianopret:theme', () => { readPalette(); Sheet.markDirty(); });
+  const handPal = h => PAL[h === 'L' ? 'L' : 'R'];
+  const font = (weight, size) => `${weight} ${size}px ${PAL.font}`;
 
   function draw(now, dt) {
     if (!game || !W) return;
@@ -1190,16 +1278,23 @@
 
     // achtergrond
     const bg = cx.createLinearGradient(0, 0, 0, hitY);
-    bg.addColorStop(0, '#0d1029');
-    bg.addColorStop(1, '#1a1f4a');
+    bg.addColorStop(0, PAL.laneTop);
+    bg.addColorStop(1, PAL.laneBottom);
     cx.fillStyle = bg;
     cx.fillRect(0, 0, W, hitY);
 
     if (game.view === 'notes') drawLane(now, hitY, ppb, beat, meter, targets);
     else Sheet.update(beat);
 
-    // raaklijn
-    cx.fillStyle = game.waiting ? '#b197fc' : 'rgba(255,255,255,0.5)';
+    // raaklijn (met een zachte gloed als het liedje op je wacht)
+    if (game.waiting) {
+      const gl = cx.createLinearGradient(0, hitY - 28, 0, hitY);
+      gl.addColorStop(0, alpha(PAL.hitlineWait, 0));
+      gl.addColorStop(1, alpha(PAL.hitlineWait, 0.12 + 0.18 * pulse));
+      cx.fillStyle = gl;
+      cx.fillRect(0, hitY - 28, W, 28);
+    }
+    cx.fillStyle = game.waiting ? PAL.hitlineWait : PAL.hitline;
     cx.fillRect(0, hitY - 2, W, 3);
 
     // vonkjes
@@ -1209,11 +1304,11 @@
       if (p.t >= p.life) { particles.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
       cx.globalAlpha = 1 - p.t / p.life;
-      cx.fillStyle = i % 3 ? '#8ce99a' : '#ffe066';
+      cx.fillStyle = i % 3 ? PAL.spark1 : PAL.spark2;
       cx.fillRect(p.x - 2, p.y - 2, 4, 4);
     }
     // tekstjes (Perfect!, Gemist …)
-    cx.font = '900 16px Nunito, system-ui, sans-serif';
+    cx.font = font(900, 16);
     cx.textAlign = 'center';
     cx.textBaseline = 'middle';
     for (let i = popups.length - 1; i >= 0; i--) {
@@ -1230,34 +1325,35 @@
   }
 
   function drawLane(now, hitY, ppb, beat, meter, targets) {
-    // banen voor zwarte toetsen
-    cx.fillStyle = 'rgba(0,0,0,0.18)';
+    // banen voor zwarte toetsen, en een dun lijntje bij elke C (octaaf)
     for (let m = kb.low; m <= kb.high; m++) {
       const k = kb.keys[m];
-      if (k.black) cx.fillRect(k.x, 0, k.w, hitY);
+      if (k.black) { cx.fillStyle = PAL.laneBlack; cx.fillRect(k.x, 0, k.w, hitY); }
+      else if (m % 12 === 0 && m > kb.low) { cx.fillStyle = PAL.octave; cx.fillRect(Math.round(k.x), 0, 1, hitY); }
     }
     // doellicht in de baan van de volgende noot
     targets.forEach(n => {
       const k = kb.keys[n.p];
       if (!k) return;
-      const lg = cx.createLinearGradient(0, hitY - 160, 0, hitY);
-      lg.addColorStop(0, 'rgba(255,255,255,0)');
-      lg.addColorStop(1, n.hand === 'L' ? 'rgba(255,169,77,0.22)' : 'rgba(151,117,250,0.22)');
+      const c = handPal(n.hand);
+      const lg = cx.createLinearGradient(0, hitY - 170, 0, hitY);
+      lg.addColorStop(0, alpha(c.glow, 0));
+      lg.addColorStop(1, alpha(c.glow, 0.3));
       cx.fillStyle = lg;
-      cx.fillRect(k.x, hitY - 160, k.w, 160);
+      cx.fillRect(k.x, hitY - 170, k.w, 170);
     });
 
     // maatstrepen
-    cx.font = '700 12px Nunito, system-ui, sans-serif';
+    cx.font = font(700, 12);
     cx.textAlign = 'left';
     cx.textBaseline = 'alphabetic';
     for (let mi = Math.max(0, Math.floor(beat / meter)); mi * meter <= game.endBeat; mi++) {
       const y = hitY - (mi * meter - beat) * ppb;
       if (y < 0) break;
       if (y > hitY) continue;
-      cx.fillStyle = 'rgba(255,255,255,0.10)';
+      cx.fillStyle = PAL.measure;
       cx.fillRect(0, y, W, 1);
-      cx.fillStyle = 'rgba(255,255,255,0.35)';
+      cx.fillStyle = PAL.label;
       cx.fillText('maat ' + (mi + 1 + (game.song.isSnippet ? game.song.snippetStart || 0 : 0)), 8, y - 5);
     }
 
@@ -1272,14 +1368,15 @@
       const yb = hitY - (n.b - beat) * ppb;
       const yt = yb - n.d * ppb;
       if (yb < 0 || yt > hitY) return;
-      const c = COL[n.hand] || COL.R;
+      const c = handPal(n.hand);
       const pad = k.black ? 1 : 3;
       const x = k.x + pad, w = k.w - pad * 2, y = yt + 2, h = n.d * ppb - 4;
       const isTarget = targets.get(n.p) === n;
+      const other = !n.practice && !game.listen;
       let fill = k.black ? c.black : c.base;
-      if (!n.practice && !game.listen) fill = 'rgba(150,160,205,0.28)';
-      else if (n.hit) fill = '#40c057';
-      else if (n.missed) fill = 'rgba(224,49,49,0.7)';
+      if (other) fill = PAL.other;
+      else if (n.hit) fill = PAL.hit;
+      else if (n.missed) fill = PAL.miss;
       else if (isTarget) fill = c.target;
       cx.save();
       if (isTarget) {
@@ -1291,9 +1388,15 @@
       cx.fillStyle = fill;
       cx.fill();
       cx.restore();
+      if (!other && h > 14) {
+        // glansje bovenop
+        cx.fillStyle = 'rgba(255,255,255,0.16)';
+        roundRect(x + 2, y + 2, w - 4, Math.min(12, h / 3), 6);
+        cx.fill();
+      }
       if (isTarget) {
         cx.lineWidth = 2;
-        cx.strokeStyle = '#fff';
+        cx.strokeStyle = PAL.targetLine;
         roundRect(x, y, w, h, 8);
         cx.stroke();
       }
@@ -1302,19 +1405,19 @@
         const r = Math.min(11, w / 2 - 2);
         const cyy = y + h - r - 5;
         if (n.f) {
-          cx.fillStyle = 'rgba(255,255,255,0.92)';
+          cx.fillStyle = PAL.fingerBg;
           cx.beginPath();
           cx.arc(x + w / 2, cyy, r, 0, Math.PI * 2);
           cx.fill();
           cx.fillStyle = fill;
-          cx.font = `900 ${Math.round(r * 1.3)}px Nunito, system-ui, sans-serif`;
+          cx.font = font(900, Math.round(r * 1.3));
           cx.textAlign = 'center';
           cx.textBaseline = 'middle';
           cx.fillText(n.f, x + w / 2, cyy + 1);
         }
         if (h > 52) {
-          cx.fillStyle = 'rgba(255,255,255,0.9)';
-          cx.font = '800 13px Nunito, system-ui, sans-serif';
+          cx.fillStyle = PAL.noteText;
+          cx.font = font(800, 13);
           cx.textAlign = 'center';
           cx.textBaseline = 'alphabetic';
           cx.fillText(Songs.midiName(n.p), x + w / 2, cyy - r - 6);
@@ -1325,40 +1428,54 @@
   }
 
   function drawKeyboard(now, targets, pulse) {
-    const top = kb.top, h = kb.h;
-    cx.fillStyle = '#0b0d20';
+    const top = kb.top, h = kb.h, felt = 4;
+    const bh = h * 0.6;
+    cx.fillStyle = PAL.kbBg;
     cx.fillRect(0, top, W, h);
+    // witte en zwarte toetsen krijgen een beetje diepte
+    const whiteGrad = cx.createLinearGradient(0, top, 0, top + h);
+    whiteGrad.addColorStop(0, PAL.white);
+    whiteGrad.addColorStop(0.78, PAL.white);
+    whiteGrad.addColorStop(1, PAL.whiteShade);
+    const blackGrad = cx.createLinearGradient(0, top, 0, top + bh);
+    blackGrad.addColorStop(0, PAL.black);
+    blackGrad.addColorStop(0.84, PAL.black);
+    blackGrad.addColorStop(0.9, PAL.blackLip);
+    blackGrad.addColorStop(1, PAL.black);
     const keyColor = (m, black) => {
       const fx = keyFx.get(m);
-      if (fx && fx.until > now) return fx.type === 'good' ? '#51cf66' : fx.type === 'bad' ? '#ff6b6b' : (black ? '#5c6bc0' : '#c5cdfd');
-      if (down.has(m)) return black ? '#5c6bc0' : '#c5cdfd';
+      if (fx && fx.until > now) return fx.type === 'good' ? PAL.good : fx.type === 'bad' ? PAL.bad : (black ? PAL.pressedBlack : PAL.pressed);
+      if (down.has(m)) return black ? PAL.pressedBlack : PAL.pressed;
       const t = targets.get(m);
       if (t) {
-        const c = COL[t.hand] || COL.R;
-        return black ? `rgba(${c.bkey},${0.7 + 0.3 * pulse})` : `rgba(${c.key},${0.65 + 0.35 * pulse})`;
+        const c = handPal(t.hand);
+        return black ? alpha(c.bkey, 0.7 + 0.3 * pulse) : alpha(c.key, 0.65 + 0.35 * pulse);
       }
-      return black ? '#1b1e2e' : '#fbfbff';
+      return black ? blackGrad : whiteGrad;
     };
     // witte toetsen
     for (let m = kb.low; m <= kb.high; m++) {
       const k = kb.keys[m];
       if (k.black) continue;
-      roundRect(k.x + 1, top + 2, k.w - 2, h - 4, 6);
+      roundRect(k.x + 1, top + felt, k.w - 2, h - felt - 2, 5);
       cx.fillStyle = keyColor(m, false);
       cx.fill();
       if (m % 12 === 0) {
-        cx.fillStyle = m === 60 ? '#7048e8' : '#8a91b8';
-        cx.font = `${m === 60 ? 900 : 700} 12px Nunito, system-ui, sans-serif`;
+        cx.fillStyle = m === 60 ? PAL.c4Label : PAL.cLabel;
+        cx.font = font(m === 60 ? 900 : 700, 12);
         cx.textAlign = 'center';
         cx.textBaseline = 'alphabetic';
-        cx.fillText(Songs.midiName(m, true), k.x + k.w / 2, top + h - 10);
+        cx.fillText(Songs.midiName(m, true), k.x + k.w / 2, top + h - 11);
       }
     }
+    // viltstrook boven de toetsen
+    cx.fillStyle = PAL.felt;
+    cx.fillRect(0, top, W, felt);
     // zwarte toetsen
     for (let m = kb.low; m <= kb.high; m++) {
       const k = kb.keys[m];
       if (!k.black) continue;
-      roundRect(k.x, top, k.w, h * 0.6, 4);
+      roundRect(k.x, top + felt - 1, k.w, bh - felt + 1, 4);
       cx.fillStyle = keyColor(m, true);
       cx.fill();
     }
@@ -1368,14 +1485,14 @@
       const k = kb.keys[n.p];
       if (!k) return;
       const cxp = k.x + k.w / 2;
-      const cyp = k.black ? top + h * 0.6 - 18 : top + h - 40;
+      const cyp = k.black ? top + bh - 18 : top + h - 42;
       const r = Math.min(14, k.w / 2 - 3);
-      cx.fillStyle = (COL[n.hand] || COL.R).dot;
+      cx.fillStyle = handPal(n.hand).dot;
       cx.beginPath();
       cx.arc(cxp, cyp, r, 0, Math.PI * 2);
       cx.fill();
       cx.fillStyle = '#fff';
-      cx.font = `900 ${Math.round(r * 1.25)}px Nunito, system-ui, sans-serif`;
+      cx.font = font(900, Math.round(r * 1.25));
       cx.textAlign = 'center';
       cx.textBaseline = 'middle';
       cx.fillText(n.f, cxp, cyp + 1);
@@ -1394,9 +1511,42 @@
   }
   requestAnimationFrame(loop);
 
+  /* ---------------- Voorbeeldschermen (ontwerpen.html) ---------------- */
+  function runDemo(what) {
+    const ode = findSong('ode');
+    const opts = view => ({ hands: 'B', mode: 'wait', view, ctx: { type: 'free' } });
+    // tot de volgende noot doorlopen (het liedje wacht daar)
+    const advance = () => {
+      update(0.001);
+      for (let i = 0; i < 4000 && game && !game.waiting && !game.finished; i++) update(0.05);
+    };
+    // de eerste groepjes noten goed spelen, eventueel met één foutje
+    const playGroups = (count, wrongAt) => {
+      startCountdown(0);
+      for (let k = 0; k < count && game.gi < game.groups.length; k++) {
+        advance();
+        const g = game.groups[game.gi];
+        if (!g) break;
+        if (k === wrongAt) noteOn(g.notes[0].p + 1, 100, 'midi');
+        g.notes.forEach(n => { noteOn(n.p, 100, 'midi'); noteOff(n.p); });
+      }
+      advance();
+    };
+    switch (what) {
+      case 'profiles': renderProfiles(); show('screen-profiles'); break;
+      case 'free': openHome('free'); break;
+      case 'setup': openHome('free'); openSetup(ode); break;
+      case 'ready': startSong(ode, opts('notes')); break;
+      case 'play': startSong(ode, opts('notes')); playGroups(6); break;
+      case 'sheet': startSong(ode, opts('sheet')); playGroups(9); break;
+      case 'result': startSong(ode, opts('notes')); playGroups(Infinity, 9); break;
+      default: openHome('path');
+    }
+  }
+
   /* ---------------- Start ---------------- */
-  renderProfiles();
-  show('screen-profiles');
+  if (DEMO) runDemo(DEMO);
+  else { renderProfiles(); show('screen-profiles'); }
 
   // Alleen voor testen in de console.
   window.__pianopret = { get game() { return game; }, noteOn, noteOff, go: () => { startCountdown(0); }, step: dt => update(dt), draw: () => draw(performance.now(), 0) };
