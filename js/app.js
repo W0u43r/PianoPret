@@ -155,18 +155,36 @@
     clearTimeout(toast.t);
     toast.t = setTimeout(() => el.classList.remove('show'), 4500);
   }
-  function levelBar(p) {
+  // fromXp: de balk begint daar en schuift dan door naar de nieuwe stand
+  function levelBar(p, fromXp) {
     const L = Rewards.levelOf(p.xp);
-    const pct = Math.round(100 * (p.xp - L.from) / (L.to - L.from));
+    const pctOf = x => Math.max(0, Math.round(100 * (x - L.from) / (L.to - L.from)));
+    const pct = pctOf(p.xp), start = fromXp != null ? pctOf(fromXp) : 0;
     return `<div class="lvl"><span class="lvl-badge">${L.level}</span><div class="lvl-text"><b>Niveau ${L.level} · ${L.title}</b>` +
-      `<div class="lvl-bar"><i style="width:${pct}%"></i></div><small>${p.xp} punten · nog ${L.to - p.xp} tot niveau ${L.level + 1}</small></div></div>`;
+      `<div class="lvl-bar"><i style="width:${start}%" data-to="${pct}"></i></div><small>${p.xp} punten · nog ${L.to - p.xp} tot niveau ${L.level + 1}</small></div></div>`;
+  }
+  // punten optellen en de niveaubalk laten vollopen
+  function animateReward() {
+    const box = $('#res-reward');
+    setTimeout(() => {
+      box.querySelectorAll('.lvl-bar i[data-to]').forEach(i => { i.style.width = i.dataset.to + '%'; });
+      box.querySelectorAll('[data-count]').forEach(el => {
+        const to = +el.dataset.count, t0 = performance.now(), dur = Math.min(1600, 400 + to * 8);
+        const tick = now => {
+          const k = Math.min(1, (now - t0) / dur);
+          el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }, 1300);
   }
   function openAchievements() {
     const p = profile();
     if (!p) return;
     ensureRewards(p);
     const got = Rewards.ACH.filter(a => p.ach[a.id]).length;
-    $('#ach-level').innerHTML = levelBar(p);
+    $('#ach-level').innerHTML = levelBar(p, p.xp);
     $('#ach-count').textContent = `Prestaties: ${got} van ${Rewards.ACH.length}` +
       ` · in totaal ${fmtMin(p.practiceSec || 0).replace('even', 'nog geen minuut')} geoefend`;
     $('#ach-grid').innerHTML = Rewards.ACH.map(a => {
@@ -346,11 +364,19 @@
     const lv = Rewards.levelOf(p.xp);
     const nAch = Rewards.ACH.filter(a => p.ach[a.id]).length;
     $('#streak').innerHTML =
-      `<button class="stat stat-btn" id="open-ach" title="Je niveau en prestaties bekijken">🏅 <b>${lv.level}</b> <span>niveau · ${nAch}/${Rewards.ACH.length} prestaties</span></button>` +
       `<span class="stat" title="Zoveel dagen op rij gespeeld">🔥 <b>${st}</b> <span>${st === 1 ? 'dag' : 'dagen'}</span></span>` +
       `<span class="week">${week}</span>` +
       `<span class="stat" title="Al je sterren">⭐ <b>${totalStars(p)}</b> <span>sterren</span></span>`;
-    $('#open-ach').onclick = openAchievements;
+    const pct = Math.round(100 * (p.xp - lv.from) / (lv.to - lv.from));
+    const recent = Rewards.ACH.filter(a => p.ach[a.id]).sort((a, b) => (p.ach[b.id] > p.ach[a.id] ? 1 : -1)).slice(0, 5);
+    $('#points-card').innerHTML =
+      `<span class="pc-badge"><small>niveau</small>${lv.level}</span>` +
+      `<span class="pc-main"><span class="pc-top"><b class="pc-pts">${p.xp.toLocaleString('nl-NL')}</b> <span>punten</span>` +
+      `<span class="pc-title">${lv.title}</span></span>` +
+      `<span class="lvl-bar"><i style="width:${pct}%"></i></span>` +
+      `<small>Nog <b>${lv.to - p.xp}</b> punten tot niveau ${lv.level + 1}</small></span>` +
+      `<span class="pc-ach"><b>🏆 ${nAch}/${Rewards.ACH.length}</b><span class="pc-icons">${recent.map(a => a.icon).join('') || '🔒'}</span><small>prestaties bekijken ›</small></span>`;
+    $('#points-card').onclick = openAchievements;
     document.querySelectorAll('.home-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === homeTab));
     $('#view-pick').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-path').classList.toggle('hidden', homeTab !== 'path');
@@ -976,7 +1002,7 @@
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
       perfect: 0, good: 0, missed: 0, offsets: [], short: 0, held: new Map(),
-      activeTime: 0, lastKey: performance.now(), banked: false,
+      activeTime: 0, lastKey: performance.now(), banked: false, shownPts: 0,
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
       ready: true, countdown: 0,
@@ -1003,6 +1029,7 @@
     document.querySelectorAll('#ready-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === game.mode));
     $('#ready-overlay').classList.remove('hidden');
     $('#progress-fill').style.width = '0%';
+    $('#sc-pts').textContent = '0';
     updateCountIn();
     $('#btn-pause').innerHTML = ICON.pause;
     $('#sheet').classList.toggle('hidden', game.view !== 'sheet');
@@ -1102,7 +1129,7 @@
       return;
     }
     // oefentijd: telt alleen als je de laatste 15 seconden een toets hebt aangeslagen
-    if (!game.listen && performance.now() - game.lastKey < 15000) game.activeTime += Math.min(dt, 0.25);
+    if (!game.listen && performance.now() - game.lastKey < 15000) { game.activeTime += Math.min(dt, 0.25); showLivePoints(); }
     const s = store.settings;
     let nb = game.beat + dt * bps();
     const g = game.groups[game.gi];
@@ -1276,7 +1303,25 @@
       (n.f ? ` <span class="finger">${game.hands === 'B' ? handWord(n.hand) + ' ' : ''}vinger ${n.f}</span>` : '')
     ).join(' + ');
   }
+  // Punten die je tot nu toe in dit liedje verdient (sterren en bonussen komen er aan het eind bij).
+  function livePoints() {
+    let base = game.mode === 'tempo' ? game.perfect * 2 + game.good : game.hits;
+    if (game.song.isDrill || game.song.isSnippet) base = Math.round(base * 0.5);
+    let pts = base + Rewards.practicePoints(game.activeTime);
+    if ((store.settings.precision || 'normal') === 'strict') pts = Math.round(pts * 1.5);
+    return pts;
+  }
+  function showLivePoints() {
+    if (!game || game.listen) return;
+    const v = livePoints();
+    if (v === game.shownPts) return;
+    const el = $('#sc-pts');
+    el.textContent = v;
+    if (v > (game.shownPts || 0)) { el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump'); }
+    game.shownPts = v;
+  }
   function updateScore() {
+    showLivePoints();
     $('#sc-hits').textContent = game.mode === 'tempo' ? game.perfect : game.hits;
     $('#sc-good').textContent = game.good;
     $('#sc-miss').textContent = game.mistakes + game.missed;
@@ -1373,6 +1418,7 @@
         imported: !!game.baseSong.imported, buildDone, practiceSec: game.activeTime
       };
       p.practiceSec = (p.practiceSec || 0) + game.activeTime;
+      const xpBefore = p.xp;
       const before = Rewards.levelOf(p.xp).level;
       const pts = Rewards.points(g, firstToday);
       p.plays++;
@@ -1380,16 +1426,17 @@
       const fresh = checkAchievements(p, g);
       const after = Rewards.levelOf(p.xp).level;
       rewardHtml =
-        `<div class="reward-pts">+${pts.total} punten</div>` +
+        `<div class="reward-pts">+<b data-count="${pts.total}">0</b> punten</div>` +
         `<div class="reward-parts">${pts.parts.filter(x => x[1]).map(([l, v]) => `${esc(l)} +${v}`).join(' · ')}</div>` +
         (after > before ? `<div class="reward-up">🎉 Je bent nu niveau ${after}: ${Rewards.levelOf(p.xp).title}!</div>` : '') +
-        levelBar(p) +
+        levelBar(p, after > before ? null : xpBefore) +
         (fresh.length ? `<div class="reward-ach"><b>${fresh.length === 1 ? 'Nieuwe prestatie!' : fresh.length + ' nieuwe prestaties!'}</b>` +
           fresh.slice(0, 4).map((a, i) => `<span class="ach-new" style="animation-delay:${0.9 + i * 0.25}s">${a.icon} ${esc(a.name)}</span>`).join('') +
           (fresh.length > 4 ? `<small>en nog ${fresh.length - 4} – kijk bij je prestaties</small>` : '') + '</div>' : '');
       save();
     }
     $('#res-reward').innerHTML = rewardHtml;
+    animateReward();
 
     const titles = ['Nog even oefenen!', 'Goed geprobeerd!', 'Netjes gespeeld!', 'Super gedaan!'];
     $('#res-title').textContent = (isRecord ? 'Nieuw record! ' : '') + titles[stars];
