@@ -839,8 +839,9 @@
 
     const pitches = notes.map(n => n.p);
     const lo = Math.min.apply(null, pitches), hi = Math.max.apply(null, pitches);
-    kb.low = Math.min(48, Math.floor(lo / 12) * 12);
-    kb.high = Math.max(84, Math.ceil((hi + 1) / 12) * 12);
+    kb.baseLow = Math.min(48, Math.floor(lo / 12) * 12);
+    kb.baseHigh = Math.max(84, Math.ceil((hi + 1) / 12) * 12);
+    if (W) buildKeys();
 
     // tempo: oefentempo (lastige stukjes), opbouwtempo of de schuif
     let tempoPct = opts.tempoPct || null, tempoLabel = tempoPct ? 'oefentempo' : '', buildKey = null;
@@ -1311,7 +1312,7 @@
   const cv = $('#stage');
   const cx = cv.getContext('2d');
   let W = 0, H = 0;
-  const kb = { low: 48, high: 84, keys: {}, whiteW: 0, top: 0, h: 0 };
+  const kb = { low: 48, high: 84, baseLow: 48, baseHigh: 84, keys: {}, whiteW: 0, top: 0, h: 0 };
   const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
   const SHEET_GAP = 46;   // strook tussen bladmuziek en toetsenbord voor de feedback
 
@@ -1332,17 +1333,28 @@
   }
   new ResizeObserver(layout).observe(cv.parentElement);
 
+  // Op een heel breed scherm: eerst extra octaven tonen (tot 61 toetsen, C2–C7),
+  // en zijn de toetsen dan nog te breed, dan blijven ze even breed en staat het toetsenbord in het midden.
+  const KEY_MAX_W = 90, KB_MIN = 36, KB_MAX = 96;
+  const countWhites = (lo, hi) => { let n = 0; for (let m = lo; m <= hi; m++) if (!isBlack(m)) n++; return n; };
   function buildKeys() {
-    let whites = 0;
-    for (let m = kb.low; m <= kb.high; m++) if (!isBlack(m)) whites++;
-    kb.whiteW = W / whites;
+    kb.low = kb.baseLow; kb.high = kb.baseHigh;
+    for (let flip = 0; W / countWhites(kb.low, kb.high) > KEY_MAX_W; flip++) {
+      if (flip % 2 === 0 && kb.low - 12 >= KB_MIN) kb.low -= 12;
+      else if (kb.high + 12 <= KB_MAX) kb.high += 12;
+      else if (kb.low - 12 >= KB_MIN) kb.low -= 12;
+      else break;
+    }
+    const whites = countWhites(kb.low, kb.high);
+    kb.whiteW = Math.min(KEY_MAX_W, W / whites);
+    const x0 = (W - kb.whiteW * whites) / 2;
     kb.h = Math.min(200, Math.max(110, H * 0.27));
     kb.top = H - kb.h;
     kb.keys = {};
     let wi = 0;
     for (let m = kb.low; m <= kb.high; m++) {
-      if (!isBlack(m)) { kb.keys[m] = { x: wi * kb.whiteW, w: kb.whiteW, black: false }; wi++; }
-      else { const bw = kb.whiteW * 0.6; kb.keys[m] = { x: wi * kb.whiteW - bw / 2, w: bw, black: true }; }
+      if (!isBlack(m)) { kb.keys[m] = { x: x0 + wi * kb.whiteW, w: kb.whiteW, black: false }; wi++; }
+      else { const bw = kb.whiteW * 0.6; kb.keys[m] = { x: x0 + wi * kb.whiteW - bw / 2, w: bw, black: true }; }
     }
   }
 
