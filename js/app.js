@@ -105,7 +105,7 @@
     p.ach = p.ach || {};
   }
   function lessonsDone(p) {
-    return Lessons.units.filter(u => u.steps.every(st => stepStars(p, st) >= 1)).length;
+    return Lessons.units.filter(u => u.steps.every(st => stepStars(p, st) >= STARS_TO_PASS)).length;
   }
   function rewardState(p, g) {
     return {
@@ -328,15 +328,16 @@
     }
     return stars;
   }
-  // Open is: alles tot en met één stap na de verste stap met een ster. Zo gaat niets op slot wat je
-  // al gehaald hebt, ook niet als je een stap (bijv. via Vrij spelen) hebt overgeslagen.
+  // Een stap gaat open als je de stap ervoor met 3 sterren hebt gehaald.
+  // Wat je al eens gespeeld hebt (minstens één ster) blijft altijd open.
+  const STARS_TO_PASS = 3;
   function stepUnlocked(p, ui, si) {
     const flat = [];
     Lessons.units.forEach((u, a) => u.steps.forEach((st, b) => flat.push({ st, a, b })));
-    let furthest = -1;
-    flat.forEach((x, i) => { if (stepStars(p, x.st) >= 1) furthest = i; });
     const idx = flat.findIndex(x => x.a === ui && x.b === si);
-    return idx <= furthest + 1;
+    if (idx <= 0) return true;
+    if (stepStars(p, flat[idx].st) >= 1) return true;
+    return stepStars(p, flat[idx - 1].st) >= STARS_TO_PASS;
   }
   // lijn-icoontjes voor het leerpad (kleuren mee met het ontwerp)
   const svgIcon = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -440,13 +441,14 @@
     Lessons.units.forEach((u, ui) => {
       const el = document.createElement('div');
       el.className = 'unit';
-      const done = u.steps.filter(st => stepStars(p, st) >= 1).length;
+      const done = u.steps.filter(st => stepStars(p, st) >= STARS_TO_PASS).length;
+      const played = u.steps.some(st => stepStars(p, st) >= 1);
       const full = done === u.steps.length;
       el.innerHTML =
         `<div class="unit-head"><div><div class="unit-num">Les ${ui + 1}</div>` +
         `<div class="unit-title">${esc(u.title)}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
         `<div class="unit-side"><div class="unit-prog${full ? ' full' : ''}">${full ? '✓ ' : ''}${done}/${u.steps.length}</div>` +
-        (done ? `<button class="unit-reset" title="Deze les opnieuw beginnen">↺ Opnieuw</button>` : '') + `</div></div>` +
+        (played ? `<button class="unit-reset" title="Deze les opnieuw beginnen">↺ Opnieuw</button>` : '') + `</div></div>` +
         `<div class="unit-bar"><i style="width:${Math.round(done / u.steps.length * 100)}%"></i></div><div class="steps"></div>`;
       const rb = el.querySelector('.unit-reset');
       if (rb) rb.onclick = () => resetSteps(p, u.steps,
@@ -456,11 +458,13 @@
         const open = stepUnlocked(p, ui, si);
         const stars = stepStars(p, st);
         const lb = stepLabel(st);
-        const isCur = open && stars === 0 && !current;
+        const passed = stars >= STARS_TO_PASS;
+        const isCur = open && !passed && !current;
         if (isCur) current = st;
         const b = document.createElement('button');
-        b.className = 'step' + (open ? '' : ' locked') + (isCur ? ' current' : '') + (stars ? ' done' : '');
+        b.className = 'step' + (open ? '' : ' locked') + (isCur ? ' current' : '') + (passed ? ' done' : stars ? ' partial' : '');
         b.disabled = !open;
+        b.title = open ? (stars && !passed ? 'Haal 3 sterren om verder te gaan' : '') : 'Haal eerst 3 sterren bij de stap ervoor';
         b.innerHTML =
           `<span class="step-node">${STEP_ICON[open ? lb.icon : 'lock']}</span>` +
           `<span class="step-name">${esc(lb.name)}</span><span class="step-sub">${esc(lb.sub)}</span>` +
@@ -1353,6 +1357,7 @@
       $('#res-stats').innerHTML = '';
       $('#res-note').textContent = 'Zo klinkt het. Probeer het nu zelf!';
       $('#res-reward').innerHTML = '';
+      $('#res-lock').textContent = '';
       const nx = nextAction();
       $('#res-next').style.display = '';
       $('#res-next').textContent = nx.label;
@@ -1459,7 +1464,13 @@
       ? `Lastigste stukje: maat ${+worst[0] + 1} (${worst[1]} ${worst[1] === 1 ? 'foutje' : 'foutjes'}).`
       : 'Geen enkel foutje – knap!';
     const showWorst = !game.song.isSnippet && !game.song.isDrill;
+    let lockText = '';
+    if (game.ctx.type === 'lesson' && p) {
+      const st = Lessons.units[game.ctx.ui].steps[game.ctx.si];
+      if (stepStars(p, st) < STARS_TO_PASS && !nextAction()) lockText = 'Haal 3 sterren om de volgende stap te openen – probeer het nog een keer!';
+    }
     $('#res-note').textContent = (note ? note + ' ' : '') + (showWorst && game.ctx.type !== 'review' ? worstText + ' ' : '') + reviewText;
+    $('#res-lock').textContent = lockText;
     const nx = nextAction();
     $('#res-next').style.display = nx ? '' : 'none';
     if (nx) $('#res-next').textContent = nx.label;

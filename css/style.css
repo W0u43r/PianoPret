@@ -619,3 +619,6 @@ kbd {
 .rules.levels td:nth-child(2), .rules.levels th:nth-child(2) { text-align: right; }
 .rules tr.done td { color: var(--muted); }
 .rules tr.cur td { font-weight: var(--w-strong); color: var(--accent); }
+.res-lock { font-weight: var(--w-strong); color: var(--accent); margin: 0 0 6px; }
+.res-lock:empty { display: none; }
+.step.partial .step-node { border-color: var(--gold); }
