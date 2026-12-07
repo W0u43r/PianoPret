@@ -6,6 +6,7 @@ Leer piano spelen met live feedback van een MIDI-keyboard (getest met een Fazley
 1. Sluit het keyboard met een USB-kabel aan op de USB MIDI-poort (USB-B) en zet het aan.
 2. Open `index.html` in **Chrome** of **Edge** (Safari en Firefox ondersteunen geen Web MIDI) en sta MIDI-toegang toe.
 3. Kies een profiel. Op het **Leerpad** speel je de lessen stap voor stap: noten leren, dan het liedje met één hand, op tempo, met links en met beide handen. Een stap gaat open als je de stap ervoor (of een latere stap, bijvoorbeeld via Vrij spelen) minstens één ster hebt gegeven; wat je al gehaald hebt gaat nooit meer op slot.
+   Met elk gespeeld liedje verdien je **punten** (noten, sterren, nieuw gehaald, eerste keer vandaag, extra bij Precies). Met punten ga je een **niveau** omhoog, en er zijn **prestaties** om te ontgrendelen. Klik op 🏅 bij je naam om ze te bekijken.
 4. Bij **Vrij spelen** kies je zelf een liedje, en daarna:
    - **Handen:** rechts, links of beide. De hand die je niet oefent speelt de app mee.
    - **Modus:** *Wachten* (het liedje loopt pas verder als je de juiste toets speelt) of *Op tempo* (het liedje loopt door; je krijgt punten voor perfect ≤100 ms, goed ≤250 ms).

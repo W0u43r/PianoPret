@@ -156,6 +156,14 @@
           </div>
         </div>
       </div>
+      <div id="ach" class="overlay fixed hidden">
+        <div class="card setup ach-card">
+          <div id="ach-level" class="ach-level"></div>
+          <h3 id="ach-count"></h3>
+          <div id="ach-grid" class="ach-grid"></div>
+          <div class="row"><button class="btn primary" id="ach-close">Sluiten</button></div>
+        </div>
+      </div>
       <div id="setup" class="overlay fixed hidden">
         <div class="card setup">
           <h2 id="setup-title"></h2>
@@ -263,6 +271,7 @@
             <h2 id="res-title"></h2>
             <div id="res-stats" class="stats"></div>
             <p id="res-note" class="muted"></p>
+            <div id="res-reward" class="reward"></div>
             <div class="row">
               <button class="btn ghost" id="res-songs">Liedjes</button>
               <button class="btn ghost" id="res-again">Opnieuw</button>
@@ -281,6 +290,7 @@
   <script src="js/midi.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/lessons.js"></script>
+  <script src="js/rewards.js"></script>
   <script src="js/importer.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -1,0 +1,67 @@
+/* Pianopret – punten, niveaus en prestaties.
+ * Punten verdien je met elk gespeeld liedje. Met genoeg punten ga je een niveau omhoog.
+ * Prestaties ontgrendel je één keer; ze blijven altijd staan.
+ */
+(function () {
+  'use strict';
+
+  // Punten nodig voor niveau n (niveau 1 = 0): 100, 250, 450, 700 … (elke stap 50 meer)
+  function xpFor(level) { return level <= 1 ? 0 : 25 * (level - 1) * (level + 2); }
+  function levelOf(xp) {
+    let l = 1;
+    while (xpFor(l + 1) <= xp) l++;
+    return { level: l, from: xpFor(l), to: xpFor(l + 1), title: TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 3))] };
+  }
+  const TITLES = ['Pianomuisje', 'Toetsentikker', 'Notenvanger', 'Melodiemaker', 'Ritmeridder',
+    'Akkoordenkoning', 'Pianoheld', 'Concertpianist', 'Maestro', 'Pianolegende'];
+
+  /* Elke prestatie: id, emoji, naam, hoe je hem haalt, en een test op de spelersgegevens (s).
+   * s = { p, game: info over het net gespeelde liedje, stars, streak, songs, plays, lessons, lessonsTotal, level } */
+  const ACH = [
+    { id: 'first', icon: '🎹', name: 'Eerste noten', how: 'Speel je eerste liedje of oefening.', test: s => s.plays >= 1 },
+    { id: 'star3', icon: '🌟', name: 'Drie sterren', how: 'Haal ergens drie sterren.', test: s => s.g && s.g.stars === 3 },
+    { id: 'clean', icon: '✨', name: 'Foutloos', how: 'Speel een liedje van minstens 20 noten zonder één foutje.', test: s => s.g && s.g.mistakes === 0 && s.g.missed === 0 && s.g.notes >= 20 && !s.g.drill },
+    { id: 'lefty', icon: '🫲', name: 'Linkerhand', how: 'Speel een liedje met alleen je linkerhand (minstens één ster).', test: s => s.g && s.g.hands === 'L' && s.g.stars >= 1 && !s.g.drill },
+    { id: 'both', icon: '🙌', name: 'Twee handen', how: 'Speel een liedje met beide handen (minstens één ster).', test: s => s.g && s.g.hands === 'B' && s.g.stars >= 1 },
+    { id: 'both3', icon: '🤹', name: 'Handige handen', how: 'Haal drie sterren met beide handen.', test: s => s.g && s.g.hands === 'B' && s.g.stars === 3 },
+    { id: 'tempo', icon: '⏱️', name: 'Op tempo', how: 'Speel een liedje op tempo met minstens twee sterren.', test: s => s.g && s.g.mode === 'tempo' && s.g.stars >= 2 },
+    { id: 'timing', icon: '🎯', name: 'Precies op tijd', how: 'Speel op tempo met 9 van de 10 noten perfect.', test: s => s.g && s.g.mode === 'tempo' && s.g.notes >= 15 && s.g.perfect >= 0.9 * s.g.notes },
+    { id: 'strict', icon: '💎', name: 'Scherpschutter', how: 'Haal drie sterren met precisie op Precies.', test: s => s.g && s.g.precision === 'strict' && s.g.stars === 3 },
+    { id: 'sheet', icon: '🎼', name: 'Notenlezer', how: 'Speel een liedje met bladmuziek en haal twee sterren.', test: s => s.g && s.g.view === 'sheet' && s.g.stars >= 2 && !s.g.drill },
+    { id: 'own', icon: '💿', name: 'Eigen liedje', how: 'Speel een liedje dat je zelf hebt toegevoegd.', test: s => s.g && s.g.imported },
+    { id: 'review', icon: '🔁', name: 'Doorzetter', how: 'Oefen 5 keer een lastig stukje.', test: s => (s.p.reviewsDone || 0) >= 5 },
+    { id: 'build', icon: '🚀', name: 'Volle snelheid', how: 'Bouw het tempo op tot 100%.', test: s => s.g && s.g.buildDone },
+    { id: 'streak3', icon: '🔥', name: 'Drie dagen', how: 'Speel drie dagen op rij.', test: s => s.streak >= 3 },
+    { id: 'streak7', icon: '📅', name: 'Hele week', how: 'Speel zeven dagen op rij.', test: s => s.streak >= 7 },
+    { id: 'streak30', icon: '🏆', name: 'Een maand lang', how: 'Speel dertig dagen op rij.', test: s => s.streak >= 30 },
+    { id: 'songs5', icon: '🎵', name: 'Liedjesverzamelaar', how: 'Speel 5 verschillende liedjes.', test: s => s.songs >= 5 },
+    { id: 'songs12', icon: '📚', name: 'Groot repertoire', how: 'Speel 12 verschillende liedjes.', test: s => s.songs >= 12 },
+    { id: 'plays25', icon: '💪', name: 'Oefenbeest', how: 'Speel 25 keer.', test: s => s.plays >= 25 },
+    { id: 'plays100', icon: '🦾', name: 'Honderd keer', how: 'Speel 100 keer.', test: s => s.plays >= 100 },
+    { id: 'stars25', icon: '⭐', name: '25 sterren', how: 'Verzamel 25 sterren.', test: s => s.stars >= 25 },
+    { id: 'stars60', icon: '🌠', name: '60 sterren', how: 'Verzamel 60 sterren.', test: s => s.stars >= 60 },
+    { id: 'lesson1', icon: '🎓', name: 'Eerste les', how: 'Maak een hele les af.', test: s => s.lessons >= 1 },
+    { id: 'lesson5', icon: '🗺️', name: 'Op weg', how: 'Maak vijf lessen af.', test: s => s.lessons >= 5 },
+    { id: 'lessonAll', icon: '👑', name: 'Alle lessen', how: 'Maak alle lessen van het leerpad af.', test: s => s.lessonsTotal > 0 && s.lessons >= s.lessonsTotal },
+    { id: 'level5', icon: '🥉', name: 'Niveau 5', how: 'Bereik niveau 5.', test: s => s.level >= 5 },
+    { id: 'level10', icon: '🥈', name: 'Niveau 10', how: 'Bereik niveau 10.', test: s => s.level >= 10 },
+    { id: 'level20', icon: '🥇', name: 'Niveau 20', how: 'Bereik niveau 20.', test: s => s.level >= 20 }
+  ];
+
+  /* Punten voor één gespeeld liedje.
+   * g = { mode, hits, perfect, good, notes, stars, record, firstTime, precision, drill, snippet } */
+  function points(g, firstToday) {
+    const parts = [];
+    const base = g.mode === 'tempo' ? g.perfect * 2 + g.good : g.hits;
+    parts.push(['noten', Math.round(base * (g.drill || g.snippet ? 0.5 : 1))]);
+    if (g.stars) parts.push([g.stars === 1 ? '1 ster' : g.stars + ' sterren', g.stars * 10]);
+    if (g.firstTime && g.stars >= 1) parts.push(['nieuw gehaald', 25]);
+    else if (g.record) parts.push(['nieuw record', 15]);
+    if (firstToday) parts.push(['eerste keer vandaag', 10]);
+    let total = parts.reduce((a, [, v]) => a + v, 0);
+    if (g.precision === 'strict') { const bonus = Math.round(total * 0.5); parts.push(['Precies-bonus', bonus]); total += bonus; }
+    return { total, parts };
+  }
+
+  window.PianoRewards = { ACH, levelOf, xpFor, points };
+})();
