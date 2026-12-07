@@ -508,7 +508,7 @@
     const step = Lessons.units[ui].steps[si];
     const song = Lessons.songFor(step);
     const opts = step.type === 'drill'
-      ? { hands: step.hand, mode: 'wait', view: Sheet.available() ? 'sheet' : 'notes' }
+      ? { hands: step.hand, mode: 'wait', view: store.settings.view }
       : { hands: step.hands, mode: step.mode, view: store.settings.view };
     opts.ctx = { type: 'lesson', ui, si };
     startSong(song, opts);
