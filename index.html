@@ -108,6 +108,9 @@
             </div>
             <div id="setup-part-list" class="part-list"></div>
           </div>
+          <div class="opt"><span>Aftellen</span>
+            <div class="seg" data-key="countdown"><button data-v="3">3 sec</button><button data-v="5">5 sec</button><button data-v="10">10 sec</button></div>
+          </div>
           <div class="opt"><span>Tempo</span>
             <div class="seg" data-key="tempoMode"><button data-v="fixed">Vast</button><button data-v="build">Opbouwen</button></div>
           </div>
@@ -156,6 +159,15 @@
         <canvas id="stage"></canvas>
         <div id="sheet" class="sheet hidden"></div>
         <div id="countin" class="countin hidden"><div></div><span></span></div>
+        <div id="ready-overlay" class="overlay hidden">
+          <div class="card center ready">
+            <div class="ready-icon">🎹</div>
+            <h2 id="ready-title">Klaar om te spelen?</h2>
+            <p id="ready-hint" class="muted"></p>
+            <p class="muted small">Druk op een toets van je keyboard, de spatiebalk of op Start.</p>
+            <button class="btn primary" id="btn-ready">Start ▶</button>
+          </div>
+        </div>
         <div id="pause-overlay" class="overlay hidden">
           <div class="card center">
             <h2>Pauze</h2>

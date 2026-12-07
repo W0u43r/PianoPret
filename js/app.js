@@ -22,7 +22,7 @@
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
-    s.settings = Object.assign({ tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
+    s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
       Object.keys(p.best || {}).forEach(k => {
@@ -606,7 +606,8 @@
       if (old) old.stop();
       heldVoices.set(note, Snd.userNote(note, vel / 127));
     }
-    if (game && game.running && !game.paused && !game.finished) judge(note);
+    if (game && game.ready && !game.paused && $('#screen-play').classList.contains('active')) { startCountdown(); flash(note, 'neutral'); return; }
+    if (game && game.running && !game.paused && !game.finished && game.countdown <= 0) judge(note);
     else flash(note, 'neutral');
   }
   function noteOff(note) {
@@ -625,7 +626,7 @@
     if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space' && game && game.running && !game.finished && $('#screen-play').classList.contains('active')) {
       e.preventDefault();
-      togglePause();
+      if (game.ready && !game.paused) startCountdown(); else togglePause();
       return;
     }
     if (e.repeat) return;
@@ -697,6 +698,7 @@
       perfect: 0, good: 0, missed: 0, offsets: [],
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
+      ready: true, countdown: 0,
       endBeat: song.endBeat
     };
     particles.length = 0;
@@ -710,6 +712,11 @@
     $('#tempo-val').textContent = (game.tempoPct || s.tempo) + '%';
     $('#pause-overlay').classList.add('hidden');
     $('#result-overlay').classList.add('hidden');
+    $('#ready-title').textContent = listen ? 'Klaar om te luisteren?' : 'Klaar om te spelen?';
+    $('#ready-hint').textContent = handHint() + '.';
+    $('#ready-overlay').classList.remove('hidden');
+    $('#progress-fill').style.width = '0%';
+    updateCountIn();
     $('#btn-pause').textContent = '⏸';
     $('#sheet').classList.toggle('hidden', game.view !== 'sheet');
     if (game.view === 'sheet') Sheet.load(song, notes);
@@ -783,6 +790,14 @@
 
   function update(dt) {
     if (!game || !game.running || game.paused || game.finished) return;
+    if (game.ready) return;                       // wacht tot je op Start drukt
+    if (game.countdown > 0) {                     // aftelklok in seconden
+      const before = Math.ceil(game.countdown);
+      game.countdown -= dt;
+      if (game.countdown > 0 && Math.ceil(game.countdown) < before) Snd.click(false);
+      updateCountIn();
+      return;
+    }
     const s = store.settings;
     let nb = game.beat + dt * bps();
     const g = game.groups[game.gi];
@@ -834,18 +849,43 @@
     if (done) finish();
   }
 
+  function handHint() {
+    if (game.listen) return 'Luister en kijk mee';
+    const first = game.play[0];
+    const hand = game.hands === 'L' ? 'Linkerhand' : game.hands === 'B' ? 'Beide handen' : 'Rechterhand';
+    if (!first) return hand + ' klaar';
+    return hand + ' klaar · eerste noot ' + Songs.midiName(first.p) + (first.f ? ' (vinger ' + first.f + ')' : '');
+  }
   function updateCountIn() {
     const el = $('#countin');
-    if (game.beat < 0 && !game.paused) {
+    el.classList.remove('clock');
+    if (game.paused || game.ready) {
+      el.classList.add('hidden');
+    } else if (game.countdown > 0) {
+      el.classList.remove('hidden');
+      el.classList.add('clock');
+      el.firstElementChild.textContent = Math.ceil(game.countdown);
+      el.lastElementChild.textContent = handHint();
+    } else if (game.beat < 0) {
       const n = game.song.meter - Math.ceil(-game.beat) + 1;
       el.classList.toggle('hidden', n < 1);
       el.firstElementChild.textContent = Math.max(1, n);
-      el.lastElementChild.textContent = game.listen ? 'Luister mee!' : game.hands === 'L' ? 'Leg je linkerpink op de C'
-        : game.hands === 'B' ? 'Rechterduim en linkerpink op de C' : 'Leg je rechterduim op de C';
+      el.lastElementChild.textContent = game.listen ? 'Luister mee!' : 'Tel mee… en spelen!';
     } else {
       el.classList.add('hidden');
     }
   }
+
+  // Klaar-scherm → aftelklok → één maat aftellen → spelen
+  function startCountdown(secs) {
+    if (!game) return;
+    Snd.init();
+    game.ready = false;
+    game.countdown = secs != null ? secs : +store.settings.countdown || 3;
+    $('#ready-overlay').classList.add('hidden');
+    updateCountIn();
+  }
+  $('#btn-ready').onclick = () => startCountdown();
 
   function stopAccompaniment() {
     if (game) { game.active.forEach(a => a.v.stop()); game.active = []; }
@@ -855,6 +895,8 @@
     if (!game || game.finished) return;
     game.paused = typeof force === 'boolean' ? force : !game.paused;
     if (game.paused) stopAccompaniment();
+    else if (!game.ready) game.countdown = Math.max(game.countdown, 3);   // even klaarzetten na de pauze
+    updateCountIn();
     $('#pause-overlay').classList.toggle('hidden', !game.paused);
     $('#btn-pause').textContent = game.paused ? '▶' : '⏸';
   }
@@ -1357,5 +1399,5 @@
   show('screen-profiles');
 
   // Alleen voor testen in de console.
-  window.__pianopret = { get game() { return game; }, noteOn, noteOff, step: dt => update(dt), draw: () => draw(performance.now(), 0) };
+  window.__pianopret = { get game() { return game; }, noteOn, noteOff, go: () => { startCountdown(0); }, step: dt => update(dt), draw: () => draw(performance.now(), 0) };
 })();

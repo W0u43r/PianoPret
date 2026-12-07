@@ -266,3 +266,14 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-wid
 .part span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .part .song-stars { font-size: 14px; margin: 0; }
 .part.on { border-color: var(--accent); background: #2a2563; }
+
+/* Klaar-scherm en aftelklok */
+.ready { min-width: 340px; }
+.ready-icon { font-size: 54px; }
+.small { font-size: 13px; }
+.countin.clock div {
+  width: 140px; height: 140px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(124,92,255,.25); border: 6px solid var(--accent); font-size: 80px;
+  animation: tick 1s ease-in-out infinite;
+}
+@keyframes tick { 0% { transform: scale(1.08); } 30% { transform: scale(1); } }
