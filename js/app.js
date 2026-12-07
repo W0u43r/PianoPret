@@ -766,6 +766,7 @@
       return;
     }
     if (e.repeat) return;
+    if (e.key === 'ArrowRight' && game && $('#screen-play').classList.contains('active')) { e.preventDefault(); skipAhead(); return; }
     const k = e.key.toLowerCase();
     if (k === 'z') { kbdBase = Math.max(36, kbdBase - 12); return; }
     if (k === 'x') { kbdBase = Math.min(84, kbdBase + 12); return; }
@@ -984,11 +985,47 @@
     }
 
     game.beat = nb;
+    updateSkip();
     $('#progress-fill').style.width = Math.max(0, Math.min(100, (nb / game.endBeat) * 100)) + '%';
     updateCountIn();
     const done = game.mode === 'wait' ? !g && nb >= game.endBeat : nb >= game.endBeat + 0.25;
     if (done) finish();
   }
+
+  /* Doorspoelen: komt er lang niets voor jou (meer dan 2 maten), dan kun je doorspoelen
+     naar één maat vóór je volgende noot, zodat je rustig weer kunt instappen. */
+  const SKIP_MEASURES = 2;
+  function skipTarget() {
+    if (!game || game.listen || game.finished || game.ready || game.paused || game.countdown > 0 || game.beat < 0) return null;
+    let next;
+    if (game.mode === 'wait') next = game.groups[game.gi] && game.groups[game.gi].b;
+    else { const n = game.play.find(x => !x.hit && !x.missed && x.b > game.beat); next = n && n.b; }
+    if (next == null) return null;
+    const meter = game.song.meter;
+    if (next - game.beat <= SKIP_MEASURES * meter) return null;
+    const target = (Math.floor(next / meter + 1e-9) - 1) * meter;
+    return target > game.beat + 0.5 ? target : null;
+  }
+  let skipShown = null;
+  function updateSkip() {
+    const t = skipTarget();
+    if (t === skipShown) return;
+    skipShown = t;
+    $('#skip').classList.toggle('hidden', t === null);
+    if (t !== null) $('#skip-to').textContent = 'verder vanaf maat ' + (t / game.song.meter + 1 + (game.song.snippetStart || 0));
+  }
+  function skipAhead() {
+    const t = skipTarget();
+    if (t === null) return;
+    while (game.ai < game.acc.length && game.acc[game.ai].b < t) game.ai++;   // overgeslagen begeleiding niet naspelen
+    game.active.forEach(a => a.v.stop());
+    game.active = [];
+    game.beat = t;
+    game.waiting = false;
+    Sheet.markDirty();
+    updateSkip();
+  }
+  $('#skip').onclick = () => { skipAhead(); $('#skip').blur(); };
 
   function handHint() {
     if (game.listen) return 'Luister en kijk mee';
@@ -1046,6 +1083,7 @@
     updateCountIn();
     $('#pause-overlay').classList.toggle('hidden', !game.paused);
     $('#btn-pause').innerHTML = game.paused ? ICON.play : ICON.pause;
+    updateSkip();
   }
 
   const handWord = h => (h === 'L' ? 'links' : 'rechts');
@@ -1077,6 +1115,7 @@
   function finish() {
     game.finished = true;
     game.running = false;
+    updateSkip();
     const thisGame = game;
     setTimeout(() => { if (game === thisGame) stopAccompaniment(); }, 900);
     $('#res-again').textContent = game.listen ? 'Nog een keer luisteren' : 'Opnieuw';
