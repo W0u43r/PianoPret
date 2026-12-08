@@ -12,7 +12,7 @@
   let busy = null;
   let poll = null;
   const log = m => { if (window.ppLog) window.ppLog(m); };
-  log('midi.js versie 11');           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
+  log('midi.js versie 23');           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
 
   // Lijst met invoer. Oudere MIDI-versies (o.a. in iPad-apps) geven inputs als functie of als lijst i.p.v. Map.
   function listInputs(a) {
@@ -57,7 +57,7 @@
     clearTimeout(stateTimer);
     stateTimer = setTimeout(() => {
       if (!access) return;
-      const now = listInputs(access).filter(i => i && i.state !== 'disconnected');
+      const now = listInputs(access).filter(i => i && i.state !== 'disconnected').filter(isKeyboard);
       // alleen verversen als er echt iets veranderd is (een ander of nieuw keyboard)
       // op naam/id vergelijken: sommige iPad-apps geven elke keer nieuwe objecten voor hetzelfde keyboard
       if (keyOf(now) !== boundKey) refresh();
@@ -76,9 +76,15 @@
     refreshing = true;
     try { doRefresh(); } finally { refreshing = false; }
   }
+  // Geen keyboards: verbindingen met andere Apple-apparaten (MacBook ↔ iPad via kabel, netwerk of Bluetooth)
+  // en de interne Mac-bus. Die laten we weg, zodat alleen echte keyboards in de lijst staan.
+  const NOT_A_KEYBOARD = /network|netwerk|session|sessie|idam|macbook|imac|mac mini|mac studio|mac pro|\bmac\b|ipad|iphone|ipod|iac|bus \d|driver/i;
+  const isKeyboard = i => !NOT_A_KEYBOARD.test(String(i.name || '') + ' ' + String(i.manufacturer || ''));
   function doRefresh() {
     unbindAll();
-    const inputs = listInputs(access).filter(i => i && i.state !== 'disconnected');
+    const all = listInputs(access).filter(i => i && i.state !== 'disconnected');
+    const inputs = all.filter(isKeyboard);
+    if (inputs.length < all.length) log('overgeslagen (geen keyboard): ' + all.filter(i => !isKeyboard(i)).map(i => i.name).join(', '));
     boundKey = keyOf(inputs);
     // onmidimessage zetten opent de invoer vanzelf; zelf open() aanroepen is niet nodig
     inputs.forEach(i => {
