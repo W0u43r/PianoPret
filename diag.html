@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pianopret – test</title>
+<style>
+  body { font: 16px/1.45 -apple-system, system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .row { padding: 8px 10px; border-radius: 8px; margin: 6px 0; background: #f1f3f5; }
+  .ok { background: #d3f9d8; } .bad { background: #ffe3e3; } .wait { background: #fff3bf; }
+  #keys { font-size: 20px; font-weight: 700; min-height: 30px; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Pianopret – test op dit apparaat</h1>
+<p><small>Maak een schermafbeelding van deze pagina en stuur die op. Druk ook een paar toetsen op het keyboard in.</small></p>
+<div id="out"></div>
+<div class="row" id="keys">Toetsen: (nog niets)</div>
+<script>
+/* Bewust ouderwets JavaScript, zodat deze test in elke browser werkt. */
+var out = document.getElementById('out');
+function row(id, text, cls) {
+  var el = document.getElementById(id);
+  if (!el) { el = document.createElement('div'); el.id = id; out.appendChild(el); }
+  el.className = 'row ' + (cls || '');
+  el.textContent = text;
+}
+window.onerror = function (msg, file, line) {
+  row('err' + Math.random(), 'Fout: ' + msg + ' (' + String(file || '').split('/').pop() + ':' + line + ')', 'bad');
+};
+row('ua', 'Browser: ' + navigator.userAgent);
+row('size', 'Scherm: ' + window.innerWidth + ' × ' + window.innerHeight + ', pixelratio ' + (window.devicePixelRatio || 1));
+
+// moderne JavaScript die de app gebruikt
+var feats = [['optional chaining', 'var a = null; a?.b'], ['?? operator', 'null ?? 1'], ['async/await', '(async function(){ await 1; })'],
+  ['class fields', '(class { x = 1 })'], ['Array.at', '[1].at(-1)'], ['replaceAll', '"a".replaceAll("a","b")']];
+var miss = [];
+for (var i = 0; i < feats.length; i++) { try { new Function(feats[i][1])(); } catch (e) { miss.push(feats[i][0]); } }
+row('js', miss.length ? 'JavaScript mist: ' + miss.join(', ') : 'JavaScript: alles aanwezig', miss.length ? 'bad' : 'ok');
+
+try { localStorage.setItem('pp-test', '1'); localStorage.removeItem('pp-test'); row('ls', 'Opslag (localStorage): werkt', 'ok'); }
+catch (e) { row('ls', 'Opslag (localStorage): werkt NIET – ' + e.message, 'bad'); }
+
+var AC = window.AudioContext || window.webkitAudioContext;
+row('audio', AC ? 'Geluid (Web Audio): aanwezig' : 'Geluid (Web Audio): ontbreekt', AC ? 'ok' : 'bad');
+row('ro', window.ResizeObserver ? 'ResizeObserver: aanwezig' : 'ResizeObserver: ontbreekt', window.ResizeObserver ? 'ok' : 'bad');
+
+// de app-bestanden één voor één laden, om te zien of er een stuk vastloopt
+var files = ['js/songs.js', 'js/instruments.js', 'js/audio.js', 'js/midi.js', 'js/sheet.js', 'js/lessons.js', 'js/rewards.js', 'js/importer.js'];
+(function next(k) {
+  if (k >= files.length) { row('files', 'App-bestanden: allemaal geladen', 'ok'); return; }
+  row('files', 'App-bestanden laden: ' + files[k] + ' …', 'wait');
+  var s = document.createElement('script');
+  s.src = files[k] + '?t=' + Date.now();
+  s.onload = function () { next(k + 1); };
+  s.onerror = function () { row('files', 'App-bestand kon niet laden: ' + files[k], 'bad'); };
+  document.body.appendChild(s);
+})(0);
+
+// MIDI
+function midiTest(tries) {
+  if (!navigator.requestMIDIAccess) {
+    if (tries < 20) { row('midi', 'MIDI: wachten op de MIDI-functie… (' + tries + ')', 'wait'); setTimeout(function () { midiTest(tries + 1); }, 250); }
+    else row('midi', 'MIDI: deze browser heeft GEEN MIDI-functie', 'bad');
+    return;
+  }
+  row('midi', 'MIDI: functie aanwezig, toegang vragen…', 'wait');
+  var done = false;
+  setTimeout(function () { if (!done) row('midi', 'MIDI: toegang vragen duurt > 5 s (geen antwoord)', 'bad'); }, 5000);
+  navigator.requestMIDIAccess().then(function (acc) {
+    done = true;
+    function list() {
+      var ins = acc.inputs, arr = [];
+      var kind = typeof ins;
+      if (typeof ins === 'function') { ins = ins.call(acc); kind = 'functie'; }
+      if (ins && typeof ins.forEach === 'function') ins.forEach(function (v) { arr.push(v); });
+      else if (ins && ins.length != null) for (var j = 0; j < ins.length; j++) arr.push(ins[j]);
+      var names = [];
+      for (var n = 0; n < arr.length; n++) {
+        names.push(arr[n].name || '?');
+        arr[n].onmidimessage = function (e) {
+          var d = e.data;
+          if ((d[0] & 0xf0) === 0x90 && d[2] > 0) {
+            var el = document.getElementById('keys');
+            el.className = 'row ok';
+            el.textContent = 'Toetsen: noot ' + d[1] + ' ontvangen ✔';
+          }
+        };
+      }
+      row('midi', 'MIDI: toegang OK (' + kind + '). Apparaten: ' + (names.length ? names.join(', ') : 'GEEN'), names.length ? 'ok' : 'bad');
+    }
+    list();
+    acc.onstatechange = list;
+    setInterval(list, 3000);
+  }, function (err) {
+    done = true;
+    row('midi', 'MIDI: toegang geweigerd – ' + (err && (err.message || err.name)), 'bad');
+  });
+}
+midiTest(0);
+</script>
+</body>
+</html>
