@@ -298,6 +298,21 @@
   }
 
   /* ---------------- Simon zegt ---------------- */
+  // Elke toon een eigen felle kleur (zoals bij het echte Simon-spel), zodat je ze beter onthoudt.
+  const SIMON_COLORS = ['#ff3b3b', '#ff5fa2', '#ff8c1a', '#c45bff', '#ffd000', '#2fd05a', '#00c2c7', '#2e8bff', '#8a5cff', '#ff6a3d', '#e04bd0', '#a3e635'];
+  function simonFlash(n, ms) {
+    const col = SIMON_COLORS[((n % 12) + 12) % 12];
+    const k = keyEl(n);
+    if (k) k.style.setProperty('--lit', col);
+    mark(n, 'lit', ms);
+    const dot = $('#simon-dot');
+    if (dot) {
+      dot.style.setProperty('--lit', col);
+      dot.classList.remove('on'); void dot.offsetWidth; dot.classList.add('on');
+      clearTimeout(simonFlash.t);
+      simonFlash.t = setTimeout(() => dot.classList.remove('on'), ms);
+    }
+  }
   function startSimon() {
     const pool = opts.diff === 'easy' ? [60, 62, 64, 65, 67] : opts.diff === 'normal' ? whites(60, 72) : [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71];
     const st = { timers: [], voices: [], seq: [], idx: 0, phase: 'listen', score: 0, correct: 0 };
@@ -307,13 +322,13 @@
       st.phase = 'listen';
       st.idx = 0;
       upd();
-      $('#game-prompt').innerHTML = `<div class="big-letter">${st.seq.length}</div><div class="clef-name">${st.seq.length === 1 ? 'noot' : 'noten'}</div>`;
+      $('#game-prompt').innerHTML = `<div id="simon-dot" class="simon-dot"><span>${st.seq.length}</span></div><div class="clef-name">${st.seq.length === 1 ? 'noot' : 'noten'}</div>`;
       setMsg('Luister en kijk…');
       const speed = opts.diff === 'hard' ? 0.75 : 1;
       const dur = Math.max(260, (560 - st.seq.length * 18) * speed), gap = 160 * speed;
       st.seq.forEach((n, i) => {
         later(() => {
-          mark(n, 'lit', dur);
+          simonFlash(n, dur);
           const v = deps.play(n);
           if (v) { st.voices.push(v); later(() => v.stop(), dur); }
         }, 500 + i * (dur + gap));
@@ -323,7 +338,7 @@
     st.note = n => {
       if (st.over || st.phase !== 'input') return;
       if (n === st.seq[st.idx]) {
-        mark(n, 'good', 250);
+        simonFlash(n, 260);
         st.correct++;
         st.idx++;
         if (st.idx === st.seq.length) {
