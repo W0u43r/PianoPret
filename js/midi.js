@@ -48,14 +48,33 @@
     bound.clear();
   }
 
+  // Een verandering (keyboard erin/eruit) even laten bezinken en dan één keer verversen.
+  // Nooit direct vanuit het bericht zelf: in sommige iPad-apps levert verversen weer een nieuw bericht op,
+  // en dan bleef de app eindeloos rondgaan en liep hij vast.
+  let stateTimer = null;
+  function onState() {
+    clearTimeout(stateTimer);
+    stateTimer = setTimeout(() => {
+      if (!access) return;
+      const now = listInputs(access).filter(i => i && i.state !== 'disconnected');
+      // alleen verversen als er echt iets veranderd is (een ander of nieuw keyboard)
+      if (now.length !== bound.size || now.some(i => !bound.has(i))) refresh();
+    }, 400);
+  }
+  let refreshing = false;
+
   function refresh() {
-    if (!access) return;
+    if (!access || refreshing) return;
+    refreshing = true;
+    try { doRefresh(); } finally { refreshing = false; }
+  }
+  function doRefresh() {
     unbindAll();
     const inputs = listInputs(access).filter(i => i && i.state !== 'disconnected');
+    // onmidimessage zetten opent de invoer vanzelf; zelf open() aanroepen is niet nodig
     inputs.forEach(i => {
       i.onmidimessage = handle;
       bound.add(i);
-      if (typeof i.open === 'function') { try { const r = i.open(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* oud */ } }
     });
     log('MIDI-invoer: ' + (inputs.map(i => i.name).join(', ') || 'geen'));
     if (inputs.length) {
@@ -96,7 +115,7 @@
       log('MIDI-toegang gekregen');
       if (access && access !== fresh) access.onstatechange = null;
       access = fresh;
-      try { access.onstatechange = refresh; } catch (e) { /* niet overal */ }
+      try { access.onstatechange = onState; } catch (e) { /* niet overal */ }
       refresh();
     } catch (err) {
       statusCb({ ok: false, msg: 'Geen toegang tot MIDI (toestemming geweigerd?)' });
