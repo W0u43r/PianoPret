@@ -142,6 +142,9 @@ html.in-midiweb .topbar { padding-left: 140px; }
 html.in-midiweb .topbar { padding-top: max(26px, env(safe-area-inset-top)); padding-right: max(24px, env(safe-area-inset-right)); }
 html.in-midiweb .icon-btn, html.in-midiweb .mode-btn { width: 44px; height: 44px; touch-action: manipulation; }
 html.in-midiweb .top-right { gap: 14px; }
+/* Oefenen: de bovenbalk (keyboard-status, wolk, donkere modus) verdwijnt; is het keyboard weg, dan komt hij terug. */
+html.focus-play:not(.midi-off) .topbar { display: none; }
+html.in-midiweb.focus-play:not(.midi-off) .play-bar { padding-left: 140px; padding-top: max(22px, env(safe-area-inset-top)); }
 .brand {
   display: flex; align-items: center; gap: 10px;
   font-family: var(--font-display); font-weight: var(--w-display); font-style: var(--display-style);

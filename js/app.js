@@ -239,6 +239,8 @@
   /* ---------------- Schermen ---------------- */
   function show(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    // Tijdens het oefenen geen bovenbalk (meer ruimte voor de bladmuziek), behalve als het keyboard weg is.
+    document.documentElement.classList.toggle('focus-play', id === 'screen-play');
     if (id === 'screen-play') requestAnimationFrame(layout);
   }
 
@@ -953,6 +955,9 @@
     const pill = $('#midi-status');
     pill.classList.toggle('on', status.ok);
     pill.classList.toggle('off', !status.ok);
+    const was = document.documentElement.classList.contains('midi-off');
+    document.documentElement.classList.toggle('midi-off', !status.ok);
+    if (was !== !status.ok && $('#screen-play').classList.contains('active')) requestAnimationFrame(layout);
     pill.querySelector('.label').textContent = status.msg;
   }
   if (DEMO) midiStatus({ ok: true, msg: 'Keyboard aangesloten' });
