@@ -137,6 +137,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 10px 24px; background: var(--topbar-bg); border-bottom: 1px solid var(--topbar-line);
 }
 html.in-midiweb .topbar { padding-left: 140px; }
+/* In MIDIWeb (volledig scherm) vangt de iPad tikken vlak bij de bovenrand zelf op (statusbalk,
+   Bedieningspaneel). Daarom de balk wat lager en de knoppen groter (44 px, zoals Apple aanraadt). */
+html.in-midiweb .topbar { padding-top: max(26px, env(safe-area-inset-top)); padding-right: max(24px, env(safe-area-inset-right)); }
+html.in-midiweb .icon-btn, html.in-midiweb .mode-btn { width: 44px; height: 44px; touch-action: manipulation; }
+html.in-midiweb .top-right { gap: 14px; }
 .brand {
   display: flex; align-items: center; gap: 10px;
   font-family: var(--font-display); font-weight: var(--w-display); font-style: var(--display-style);
