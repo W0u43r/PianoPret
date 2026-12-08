@@ -1,6 +1,6 @@
 /* Pianopret – bladmuziek met een meelopende cursor (VexFlow).
  * Toont een pianosysteem (rechterhand in de vioolsleutel, linkerhand in de bassleutel)
- * met een paar maten per regel, plus de volgende regel eronder.
+ * met een paar maten per regel, plus de volgende regel eronder (op een laag scherm wat kleiner getekend).
  */
 (function () {
   'use strict';
@@ -17,7 +17,10 @@
 
   // maatsoort voor VexFlow: 3 → 3/4, 2.5 → 5/8 (meter is in kwartnoten)
   const timeSig = () => Number.isInteger(meter) ? { n: meter, v: 4 } : Number.isInteger(meter * 2) ? { n: meter * 2, v: 8 } : { n: Math.round(meter * 4), v: 16 };
-  let W = 0, H = 0;
+  let W = 0, H = 0;      // tekenmaat (kan groter zijn dan het vak: dan wordt alles kleiner getoond)
+  let boxW = 0, boxH = 0, zoom = 1, lines = 1;
+  const NEED2 = SYSTEM_H * 2 + 40;   // hoogte voor twee regels onder elkaar
+  const MIN_ZOOM = 0.55;              // kleiner wordt te priegelig: dan maar één regel
 
   const available = () => !!(window.Vex && window.Vex.Flow);
 
@@ -56,9 +59,15 @@
     failed = false;
   }
 
+  /* Altijd liefst twee regels onder elkaar, zodat je ziet wat er komt. Is het vak daar te laag voor
+   * (bijv. op een iPad), dan tekenen we alles wat kleiner. */
   function resize(w, h) {
-    W = w; H = h;
-    perLine = w > 1150 ? 4 : w > 760 ? 3 : 2;
+    boxW = w; boxH = h;
+    if (h >= NEED2) { zoom = 1; lines = 2; }
+    else if (h / NEED2 >= MIN_ZOOM) { zoom = h / NEED2; lines = 2; }
+    else { zoom = Math.min(1, Math.max(MIN_ZOOM, h / (SYSTEM_H + 40))); lines = 1; }
+    W = w / zoom; H = h / zoom;
+    perLine = W > 1150 ? 4 : W > 760 ? 3 : 2;
     dirty = true;
   }
 
@@ -202,14 +211,22 @@
     readColors();
     svgBox.innerHTML = '';
     const renderer = new VF.Renderer(svgBox, VF.Renderer.Backends.SVG);
-    const lines = H >= SYSTEM_H * 2 + 20 ? 2 : 1;
     renderer.resize(W, Math.max(H, SYSTEM_H));
     const ctx = renderer.getContext();
     const top = Math.max(10, Math.round((H - SYSTEM_H * lines) / 2)) + 10;
     points = renderSystem(VF, ctx, line, top + 20);
     if (lines === 2) renderSystem(VF, ctx, line + 1, top + 20 + SYSTEM_H);
-    cursor.style.top = (top + 10) + 'px';
-    cursor.style.height = (BASS_OFFSET + 100) + 'px';
+    const svg = svgBox.querySelector('svg');
+    if (svg) {
+      const vh = Math.max(H, SYSTEM_H);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + vh);
+      svg.setAttribute('width', boxW);
+      svg.setAttribute('height', vh * zoom);
+      svg.style.width = boxW + 'px';
+      svg.style.height = (vh * zoom) + 'px';
+    }
+    cursor.style.top = ((top + 10) * zoom) + 'px';
+    cursor.style.height = ((BASS_OFFSET + 100) * zoom) + 'px';
     shownLine = line;
     dirty = false;
   }
@@ -229,7 +246,7 @@
     const line = Math.min(Math.floor(Math.max(0, beat) / meter / perLine), Math.ceil(measures / perLine) - 1);
     try {
       if (dirty || line !== shownLine) render(line);
-      cursor.style.transform = 'translateX(' + Math.round(xAt(Math.max(0, beat))) + 'px)';
+      cursor.style.transform = 'translateX(' + Math.round(xAt(Math.max(0, beat)) * zoom) + 'px)';
     } catch (err) {
       console.error('Bladmuziek kon niet getekend worden:', err);
       failed = true;
