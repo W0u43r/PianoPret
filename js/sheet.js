@@ -67,7 +67,7 @@
     if (h / NEED2 >= MIN_ZOOM) { zoom = Math.min(MAX_ZOOM, h / NEED2); lines = 2; }
     else { zoom = Math.min(1, Math.max(MIN_ZOOM, h / (SYSTEM_H + 40))); lines = 1; }
     W = w / zoom; H = h / zoom;
-    perLine = W > 1300 ? 4 : W > 800 ? 3 : 2;   // minder maten per regel = grotere noten
+    perLine = W > 1000 ? 4 : W > 720 ? 3 : 2;   // iPad en groter: 4 maten per regel
     dirty = true;
   }
 
