@@ -461,9 +461,22 @@ kbd {
 .error { color: var(--bad); font-weight: var(--w-strong); min-height: 1em; margin: 8px 0 0; }
 
 /* ---------- Spelen ---------- */
+/* Spelbalk: links de knoppen en de titel, in het midden welke toets je speelt (groot),
+   rechts de score met daaronder tempo en begeleiding. */
 .play-bar {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 10px 16px; background: var(--playbar-bg); border-bottom: 1px solid var(--line);
+  display: grid; align-items: center; column-gap: 16px; row-gap: 6px;
+  grid-template-columns: auto minmax(140px, auto) 1fr auto;
+  grid-template-areas: "btns title hint score" "btns title hint controls";
+  padding: 8px 16px; background: var(--playbar-bg); border-bottom: 1px solid var(--line);
+}
+.play-btns { grid-area: btns; display: flex; gap: 8px; }
+.play-bar .play-title { grid-area: title; }
+.play-bar .hint { grid-area: hint; }
+.play-bar .live-score { grid-area: score; justify-self: end; }
+.play-bar .controls { grid-area: controls; justify-self: end; }
+@media (max-width: 760px) {
+  .play-bar { grid-template-columns: auto 1fr; grid-template-areas: "btns title" "hint hint" "score score" "controls controls"; }
+  .play-bar .live-score, .play-bar .controls { justify-self: center; }
 }
 .icon-btn {
   width: 42px; height: 42px; display: grid; place-items: center; flex: none;
@@ -471,7 +484,7 @@ kbd {
 }
 .icon-btn:hover { border-color: var(--line-strong); background: var(--card2); }
 .icon-btn svg { width: 20px; height: 20px; }
-.play-title { min-width: 176px; }
+.play-title { min-width: 0; }
 #play-title { font-family: var(--font-display); font-weight: var(--w-display); font-style: var(--display-style); font-size: 18px; line-height: 1.2; }
 .play-mode { font-size: 12px; font-weight: var(--w-strong); color: var(--muted); }
 .progress { height: 6px; background: var(--surface); border-radius: 3px; margin-top: 6px; overflow: hidden; }
@@ -483,13 +496,14 @@ kbd {
 }
 .hint b.hL { background: var(--l-base); }
 .hint .finger { font-size: 15px; color: var(--muted); white-space: nowrap; }
-.live-score { display: flex; gap: 8px; font-weight: var(--w-display); font-size: 17px; }
-.live-score > span { padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.live-score { display: flex; gap: 8px; font-weight: var(--w-display); font-size: 16px; }
+.live-score > span { white-space: nowrap; }
+.live-score > span { padding: 3px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
 .live-score .good { color: var(--good); }
 .live-score .ok { color: var(--gold); }
 .live-score .bad { color: var(--bad); }
 .live-score.hidden { display: none; }
-.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.controls { display: flex; align-items: center; gap: 16px; }
 .ctl { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: var(--w-strong); color: var(--muted); }
 .ctl input[type=range] { width: 76px; accent-color: var(--accent); }
 #acc-vol { width: 62px; }

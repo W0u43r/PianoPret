@@ -26,7 +26,7 @@
     s = s || {};
     s.profiles = s.profiles || [];
     s.imported = s.imported || [];
-    s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, metro: false, hands: 'R', mode: 'wait', view: 'notes', precision: 'normal' }, s.settings);
+    s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, hands: 'R', mode: 'wait', view: 'notes', precision: 'normal' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
       Object.keys(p.best || {}).forEach(k => {
@@ -1270,9 +1270,9 @@
       }
     }
 
-    // aftellen en metronoom
+    // aftellen (tikken tijdens de voortelmaat)
     for (let k = Math.floor(game.beat) + 1; k <= Math.floor(nb); k++) {
-      if (k < 0 || (s.metro && k < game.endBeat)) Snd.click(((k % game.song.meter) + game.song.meter) % game.song.meter === 0);
+      if (k < 0) Snd.click(((k % game.song.meter) + game.song.meter) % game.song.meter === 0);
     }
 
     // begeleiding
@@ -1634,13 +1634,12 @@
 
   function bindSettings() {
     const s = store.settings;
-    const tempo = $('#tempo'), accOn = $('#acc-on'), accVol = $('#acc-vol'), metro = $('#metro-on');
-    tempo.value = s.tempo; accOn.checked = s.accOn; accVol.value = s.accVol; metro.checked = s.metro;
+    const tempo = $('#tempo'), accOn = $('#acc-on'), accVol = $('#acc-vol');
+    tempo.value = s.tempo; accOn.checked = s.accOn; accVol.value = s.accVol;
     $('#tempo-val').textContent = s.tempo + '%';
     tempo.oninput = () => { s.tempo = +tempo.value; $('#tempo-val').textContent = s.tempo + '%'; save(); };
     accOn.onchange = () => { s.accOn = accOn.checked; if (!s.accOn && !(game && game.listen)) stopAccompaniment(); save(); };
     accVol.oninput = () => { s.accVol = +accVol.value; Snd.init(); Snd.setVolume('acc', s.accVol / 100); save(); };
-    metro.onchange = () => { s.metro = metro.checked; save(); };
   }
   bindSettings();
 

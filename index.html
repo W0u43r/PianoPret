@@ -74,8 +74,8 @@
       }, 2000);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=32">
-  <link rel="stylesheet" href="css/themes.css?v=32">
+  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/themes.css?v=33">
   <script>
     /* Ontwerp (thema). ?theme=… in de adresbalk wint (voor ontwerpen.html), anders de bewaarde keuze, anders de standaard.
        Dit staat in de <head> zodat de pagina meteen in de goede kleuren verschijnt. */
@@ -289,7 +289,11 @@
     <!-- Spelen -->
     <section id="screen-play" class="screen">
       <div class="play-bar">
-        <button id="btn-back" class="icon-btn" title="Terug naar de liedjes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <div class="play-btns">
+          <button id="btn-back" class="icon-btn" title="Terug naar de liedjes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+          <button id="btn-pause" class="icon-btn" title="Pauze (spatiebalk)"></button>
+          <button id="btn-restart" class="icon-btn" title="Opnieuw beginnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+        </div>
         <div class="play-title">
           <div id="play-title"></div>
           <div id="play-mode" class="play-mode"></div>
@@ -305,9 +309,6 @@
         <div class="controls">
           <label class="ctl">Tempo <input id="tempo" type="range" min="50" max="120" step="5"> <span id="tempo-val"></span></label>
           <label class="ctl"><input id="acc-on" type="checkbox"> Begeleiding <input id="acc-vol" type="range" min="0" max="100" title="Volume begeleiding"></label>
-          <label class="ctl"><input id="metro-on" type="checkbox"> Metronoom</label>
-          <button id="btn-pause" class="icon-btn" title="Pauze (spatiebalk)"></button>
-          <button id="btn-restart" class="icon-btn" title="Opnieuw beginnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
         </div>
       </div>
       <div class="stage">
@@ -415,17 +416,17 @@
   </div>
   <!-- bladmuziek laadt op de achtergrond: de app start meteen (scheelt veel op een iPad) -->
   <script async src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" onload="document.dispatchEvent(new Event('pianopret:vex'))"></script>
-  <script src="js/awake.js?v=32"></script>
-  <script src="js/songs.js?v=32"></script>
-  <script src="js/instruments.js?v=32"></script>
-  <script src="js/audio.js?v=32"></script>
-  <script src="js/midi.js?v=32"></script>
-  <script src="js/sheet.js?v=32"></script>
-  <script src="js/lessons.js?v=32"></script>
-  <script src="js/rewards.js?v=32"></script>
-  <script src="js/importer.js?v=32"></script>
-  <script src="js/sync.js?v=32"></script>
-  <script src="js/games.js?v=32"></script>
-  <script src="js/app.js?v=32"></script>
+  <script src="js/awake.js?v=33"></script>
+  <script src="js/songs.js?v=33"></script>
+  <script src="js/instruments.js?v=33"></script>
+  <script src="js/audio.js?v=33"></script>
+  <script src="js/midi.js?v=33"></script>
+  <script src="js/sheet.js?v=33"></script>
+  <script src="js/lessons.js?v=33"></script>
+  <script src="js/rewards.js?v=33"></script>
+  <script src="js/importer.js?v=33"></script>
+  <script src="js/sync.js?v=33"></script>
+  <script src="js/games.js?v=33"></script>
+  <script src="js/app.js?v=33"></script>
 </body>
 </html>
