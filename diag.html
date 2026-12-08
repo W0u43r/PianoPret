@@ -22,7 +22,8 @@
 <pre id="bootlog" class="row" style="white-space:pre-wrap;font:12px/1.4 Menlo,monospace">(nog niets bewaard)</pre>
 <p><button id="reset" style="font:inherit;padding:8px 14px;border-radius:8px">Bewaarde app-versies wissen</button>
 <small> (je profielen en sterren blijven bewaard)</small></p>
-<p><a href="./?debug">Pianopret openen (met logboek)</a></p>
+<p><a id="openapp" href="./?debug">Pianopret openen (met logboek)</a></p>
+<script>document.getElementById('openapp').href = './?debug&t=' + Date.now();</script>
 <script>
 /* Bewust ouderwets JavaScript, zodat deze test in elke browser werkt. */
 var out = document.getElementById('out');

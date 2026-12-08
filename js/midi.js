@@ -11,7 +11,8 @@
   const bound = new Set();   // invoer waar onze luisteraar op zit
   let busy = null;
   let poll = null;
-  const log = m => { if (window.ppLog) window.ppLog(m); };           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
+  const log = m => { if (window.ppLog) window.ppLog(m); };
+  log('midi.js versie 11');           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
 
   // Lijst met invoer. Oudere MIDI-versies (o.a. in iPad-apps) geven inputs als functie of als lijst i.p.v. Map.
   function listInputs(a) {
@@ -58,19 +59,27 @@
       if (!access) return;
       const now = listInputs(access).filter(i => i && i.state !== 'disconnected');
       // alleen verversen als er echt iets veranderd is (een ander of nieuw keyboard)
-      if (now.length !== bound.size || now.some(i => !bound.has(i))) refresh();
+      // op naam/id vergelijken: sommige iPad-apps geven elke keer nieuwe objecten voor hetzelfde keyboard
+      if (keyOf(now) !== boundKey) refresh();
     }, 400);
   }
   let refreshing = false;
+  let boundKey = '';
+  const keyOf = list => list.map(i => i.id || i.name).sort().join('|');
+  let burst = 0, burstT = 0;   // noodrem: nooit meer dan 5 keer verversen per seconde
 
   function refresh() {
     if (!access || refreshing) return;
+    const t = Date.now();
+    if (t - burstT > 1000) { burstT = t; burst = 0; }
+    if (++burst > 5) return;
     refreshing = true;
     try { doRefresh(); } finally { refreshing = false; }
   }
   function doRefresh() {
     unbindAll();
     const inputs = listInputs(access).filter(i => i && i.state !== 'disconnected');
+    boundKey = keyOf(inputs);
     // onmidimessage zetten opent de invoer vanzelf; zelf open() aanroepen is niet nodig
     inputs.forEach(i => {
       i.onmidimessage = handle;
