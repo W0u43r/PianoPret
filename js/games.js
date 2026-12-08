@@ -27,7 +27,7 @@
     },
     hl: {
       id: 'hl', icon: '↕️', name: 'Hoger of lager',
-      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag, en hoe ver? Je hebt drie hartjes.',
+      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag, en hoe ver? Je hebt vijf hartjes.',
       options: [],
       key: o => 'hl|' + o.diff + '|afstand',
       unit: 'goed',
@@ -35,7 +35,7 @@
       labels: () => false,
       help(o) {
         return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel stapjes (1 t/m 7).') +
-          ' Je telt alleen witte toetsen: C → D is 1 stapje, C → E 2, C → hoge C 7. Een punt voor de richting en een punt voor de afstand; fout kost een hartje.';
+          ' Je telt alleen witte toetsen: C → D is 1 stapje, C → E 2, C → hoge C 7. Een punt voor de richting en een punt voor de afstand. Je hebt 5 hartjes: een foute richting kost er 2, een foute afstand 1 (allebei fout: 2).';
       }
     },
     simon: {
@@ -260,8 +260,9 @@
     const withDist = true;   // altijd: eerst hoger of lager, dan hoe ver
     const [lo, hi] = opts.diff === 'easy' ? [5, 12] : opts.diff === 'normal' ? [2, 7] : [1, 4];
     const dists = withDist ? distChoices() : null;
-    const st = { timers: [], voices: [], score: 0, lives: 3, a: null, b: null, phase: 'listen', up: null };
-    const hearts = () => '❤️'.repeat(st.lives) + '🤍'.repeat(3 - st.lives);
+    const LIVES = 5;
+    const st = { timers: [], voices: [], score: 0, lives: LIVES, a: null, b: null, phase: 'listen', up: null };
+    const hearts = () => '❤️'.repeat(Math.max(0, st.lives)) + '🤍'.repeat(LIVES - Math.max(0, st.lives));
     const upd = () => setStats(`✔ ${st.score}`, hearts());
     const setButtons = (sel, on) => document.querySelectorAll('#game-prompt ' + sel).forEach(b => { b.disabled = !on; });
     const playPair = () => {
@@ -323,7 +324,7 @@
       setButtons('.hl-btn', false);
       const right = (st.b > st.a) === up;
       document.querySelector(`#game-prompt .hl-btn[data-a="${up ? 'up' : 'down'}"]`).classList.add(right ? 'right' : 'wrong');
-      if (right) st.score++; else st.lives--;
+      if (right) st.score++; else st.lives -= 2;   // foute richting: 2 hartjes
       if (withDist && st.lives > 0) {
         st.up = up;
         st.dirRight = right;
@@ -348,7 +349,8 @@
       const right = n >= d[3] && n <= d[4];
       document.querySelector(`#game-prompt .dist-btn[data-d="${id}"]`).classList.add(right ? 'right' : 'wrong');
       if (!right) { const ok = dists.find(x => n >= x[3] && n <= x[4]); const el = ok && document.querySelector(`#game-prompt .dist-btn[data-d="${ok[0]}"]`); if (el) el.classList.add('right'); }
-      if (right) st.score++; else st.lives--;
+      // foute afstand: 1 hartje; was de richting ook al fout, dan blijft het bij die 2 hartjes
+      if (right) st.score++; else if (st.dirRight) st.lives -= 1;
       reveal(right && st.dirRight);
       setMsg(`${right ? 'Goed! ' : ''}${n} ${n === 1 ? 'stapje' : 'stapjes'} ${dirText()} (witte toetsen)`, right ? 'good' : 'bad');
       next();
