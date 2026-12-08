@@ -32,6 +32,14 @@ Safari en Chrome op de iPad kunnen geen MIDI lezen. Gebruik daarom de app **MIDI
 
 Werkt iets niet, open dan `w0u43r.github.io/PianoPret/diag.html`. Die pagina test het apparaat (JavaScript, opslag, MIDI, toetsen) en toont het logboek van de laatste keer dat Pianopret opstartte. Met `?debug` achter het adres staat dat logboek ook live in beeld.
 
+## Voortgang synchroniseren (iPad ↔ computer)
+
+Met de wolk-knop rechtsboven koppel je een apparaat aan je GitHub-account. De voortgang (spelers, sterren, punten, prestaties, eigen liedjes) staat dan in een geheime gist `pianopret.json`. De app synchroniseert vanzelf bij het opstarten, na het spelen en als je terugkomt in de app. Het bolletje bij de wolk is groen als het gelukt is, oranje als het bezig is en rood bij een fout.
+
+- Maak één token aan op github.com/settings/tokens/new, met alleen het vinkje **gist**. Plak het op elk apparaat één keer in het venster. Het token blijft op dat apparaat bewaard en heeft alleen toegang tot gists.
+- Samenvoegen: punten en tellers worden niet dubbel geteld, per liedje blijft de beste score staan en verwijderde dingen blijven weg. Spelers met dezelfde naam worden de eerste keer samengevoegd.
+- Instellingen (tempo, precisie, weergave) blijven per apparaat.
+
 ## Eigen liedjes (MIDI en MusicXML)
 Bij **Vrij spelen** → *Liedje toevoegen* kies je een bestand of sleep je het in het venster: `.mid`, `.midi`, `.mxl` of `.musicxml`.
 Per partij kies je rechterhand, linkerhand, splitsen bij C4, begeleiding (speelt de app) of niet gebruiken.

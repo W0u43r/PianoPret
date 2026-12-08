@@ -35,7 +35,11 @@
     });
     return s;
   }
-  function save() { if (!DEMO) localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  function save() {
+    if (DEMO) return;
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    if (window.scheduleSync) window.scheduleSync();
+  }
 
   function silentAudio() {
     const voice = { stop() {} };
@@ -2030,13 +2034,93 @@
     }
   }
 
+  /* ---------------- Synchroniseren tussen apparaten ---------------- */
+  const Sync = window.PianoSync;
+  function syncUi(state, msg) {
+    const btn = $('#sync-btn');
+    btn.classList.toggle('ok', state === 'ok');
+    btn.classList.toggle('busy', state === 'busy');
+    btn.classList.toggle('err', state === 'err');
+    btn.title = msg || 'Voortgang synchroniseren';
+    const linked = Sync.linked();
+    $('#sync-off').classList.toggle('hidden', linked);
+    $('#sync-on').classList.toggle('hidden', !linked);
+    const last = Sync.lastSync();
+    $('#sync-state').textContent = linked
+      ? (last ? 'Gekoppeld. Laatst gesynchroniseerd: ' + new Date(last).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : 'Gekoppeld.')
+        + ' Dit gebeurt vanzelf bij het opstarten en na het spelen.'
+      : '';
+    const m = $('#sync-msg');
+    m.textContent = state === 'err' ? msg : (state === 'busy' ? 'Bezig…' : (msg || ''));
+    m.classList.toggle('err', state === 'err');
+  }
+  // De samengevoegde voortgang overnemen. Bestaande profielen worden ter plekke bijgewerkt,
+  // zodat een liedje dat net speelt gewoon in hetzelfde profiel blijft schrijven.
+  function applyMerged(m) {
+    if (m.idMap && m.idMap[store.current]) store.current = m.idMap[store.current];
+    const old = {};
+    store.profiles.forEach(p => { old[p.id] = p; });
+    store.profiles = m.profiles.map(np => {
+      const o = old[np.id];
+      if (!o) return np;
+      Object.keys(o).forEach(k => { if (!(k in np)) delete o[k]; });
+      return Object.assign(o, np);
+    });
+    store.imported = m.imported;
+    if (store.current && !profile()) store.current = null;
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));   // zonder opnieuw te synchroniseren
+    const active = document.querySelector('.screen.active');
+    if (active && active.id === 'screen-profiles') renderProfiles();
+    else if (active && active.id === 'screen-songs') { if (profile()) openHome(); else { renderProfiles(); show('screen-profiles'); } }
+  }
+  function runSync(manual) {
+    if (DEMO || !Sync.linked()) { syncUi(''); return Promise.resolve(); }
+    syncUi('busy', 'Bezig met synchroniseren…');
+    return Sync.syncNow(() => store, applyMerged)
+      .then(() => syncUi('ok', manual ? 'Klaar! Alles is gelijk.' : 'Gesynchroniseerd'))
+      .catch(err => {
+        const offline = err instanceof TypeError;   // geen internet
+        syncUi('err', offline ? 'Geen internet – probeert het later opnieuw.' : err.message);
+      });
+  }
+  let syncTimer = null;
+  window.scheduleSync = () => {
+    if (!Sync.linked()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => runSync(false), 4000);
+  };
+  let lastAutoSync = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || DEMO || !Sync.linked() || Date.now() - lastAutoSync < 30000) return;
+    lastAutoSync = Date.now();
+    runSync(false);
+  });
+  $('#sync-btn').onclick = () => { syncUi(Sync.linked() ? '' : ''); $('#sync-msg').textContent = ''; $('#sync').classList.remove('hidden'); };
+  $('#sync-close').onclick = () => $('#sync').classList.add('hidden');
+  $('#sync-link').onclick = () => {
+    const tok = $('#sync-token').value.trim();
+    if (!tok) { syncUi('err', 'Plak eerst de code van GitHub.'); return; }
+    syncUi('busy', 'Koppelen…');
+    Sync.link(tok)
+      .then(() => { $('#sync-token').value = ''; return runSync(true); })
+      .catch(err => syncUi('err', err instanceof TypeError ? 'Geen internet.' : err.message));
+  };
+  $('#sync-now').onclick = () => runSync(true);
+  $('#sync-unlink').onclick = () => {
+    if (!confirm('Dit apparaat ontkoppelen? De voortgang hier blijft gewoon staan.')) return;
+    Sync.unlink();
+    syncUi('', 'Ontkoppeld.');
+  };
+  syncUi('');
+  if (DEMO) $('#sync-btn').classList.add('hidden');
+
   /* ---------------- Start ---------------- */
   // als app te installeren en zonder internet te gebruiken (niet in de voorbeeldschermen)
   if (!DEMO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* gewoon als website verder */ });
   }
   if (DEMO) runDemo(DEMO);
-  else { renderProfiles(); show('screen-profiles'); }
+  else { renderProfiles(); show('screen-profiles'); lastAutoSync = Date.now(); runSync(false); }
 
   // Alleen voor testen in de console.
   window.__pianopret = { get game() { return game; }, noteOn, noteOff, go: () => { startCountdown(0); }, step: dt => update(dt), draw: () => draw(performance.now(), 0) };

@@ -156,6 +156,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mode-btn .sun, html[data-mode="dark"] .mode-btn .moon { display: none; }
 html[data-mode="dark"] .mode-btn .sun { display: block; }
 html:not([data-theme="strak"]) .mode-btn { display: none; }
+.icon-btn {
+  position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0;
+}
+.icon-btn:hover { border-color: var(--line-strong); }
+.icon-btn svg { width: 18px; height: 18px; }
+.sync-dot { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); border: 2px solid var(--card); }
+.sync-btn.ok .sync-dot { background: #2f9e44; }
+.sync-btn.busy .sync-dot { background: #f59f00; }
+.sync-btn.err .sync-dot { background: #e03131; }
+.sync-steps { padding-left: 20px; line-height: 1.5; }
+.sync-steps li { margin: 4px 0; }
+#sync-token { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); margin: 6px 0 4px; }
+.sync-msg { min-height: 1.4em; font-weight: var(--w-strong); }
+.sync-msg.err { color: #e03131; }
 .midi-pill {
   display: flex; align-items: center; gap: 8px;
   background: var(--card); border: 1px solid var(--line); border-radius: 999px;

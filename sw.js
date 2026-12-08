@@ -5,11 +5,11 @@
  *    die worden één keer bewaard en daarna uit de opslag gehaald.
  *    Instrumentklanken (gleitz.github.io) worden bewaard zodra een liedje ze gebruikt.
  */
-const CACHE = 'pianopret-v11';
+const CACHE = 'pianopret-v12';
 const EXTERN = 'pianopret-extern-v1';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'css/themes.css',
-  'js/songs.js', 'js/instruments.js', 'js/audio.js', 'js/midi.js', 'js/sheet.js', 'js/lessons.js', 'js/rewards.js', 'js/importer.js', 'js/app.js',
+  'js/songs.js', 'js/instruments.js', 'js/audio.js', 'js/midi.js', 'js/sheet.js', 'js/lessons.js', 'js/rewards.js', 'js/importer.js', 'js/sync.js', 'js/app.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/favicon-32.png'
 ];
 const SAMPLES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4',
