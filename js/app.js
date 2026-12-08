@@ -1571,6 +1571,11 @@
   const SHEET_GAP = 46;   // strook tussen bladmuziek en toetsenbord voor de feedback
 
   Sheet.attach($('#sheet'));
+  // Bladmuziek is (later) geladen: knoppen voor bladmuziek aanzetten.
+  document.addEventListener('pianopret:vex', () => {
+    document.querySelectorAll('button[data-v="sheet"]').forEach(b => { b.disabled = false; });
+    if (setupSong && !$('#setup').classList.contains('hidden')) renderSetup();
+  });
 
   let lite = false;   // eenvoudiger tekenen op een trager apparaat
   function layout() {

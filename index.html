@@ -11,7 +11,17 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script>
+    /* Gaat er iets mis bij het starten (bijv. in een andere browser), laat dan zien wat, in plaats van niets te doen. */
+    window.addEventListener('error', function (e) {
+      try {
+        var box = document.getElementById('crash') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'crash' }));
+        box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#c92a2a;color:#fff;padding:10px 12px;border-radius:10px;font:14px/1.4 system-ui,sans-serif;white-space:pre-wrap';
+        box.textContent = 'Er ging iets mis: ' + e.message + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : '');
+      } catch (x) { /* niets */ }
+    });
+  </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/themes.css">
   <script>
@@ -288,7 +298,8 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js"></script>
+  <!-- bladmuziek laadt op de achtergrond: de app start meteen (scheelt veel op een iPad) -->
+  <script async src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" onload="document.dispatchEvent(new Event('pianopret:vex'))"></script>
   <script src="js/songs.js"></script>
   <script src="js/instruments.js"></script>
   <script src="js/audio.js"></script>
