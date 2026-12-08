@@ -60,25 +60,29 @@
     if (ctx.state !== 'running') wake(true);
   }
 
-  /* Na het vergrendelen van de iPad (of een telefoontje, of even een andere app) zet iOS het geluid
-   * op "onderbroken" en zet het niet vanzelf weer aan. Dan blijft alles stil (begeleiding, metronoom).
-   * Daarom: bij terugkomen en bij elke tik/toets het geluid weer aanzetten. Lukt dat niet, dan bij de
-   * volgende tik een nieuw geluidskanaal maken. De geladen pianoklanken kunnen gewoon mee. */
-  let stale = false, checkTimer = null;
+  /* Na het vergrendelen of de slaapstand van de iPad (of een telefoontje, of even een andere app)
+   * blijft het geluid vaak stil. Soms zegt iOS dan zelfs dat het geluid "aan" staat terwijl er niets
+   * klinkt. Daarom maken we na elke afwezigheid een nieuw geluidskanaal; de geladen klanken gaan mee.
+   * Bij elke tik zetten we het geluid daarnaast nog eens aan (iOS wil dat soms tijdens een tik). */
+  let stale = false, checkTimer = null, lastRenew = 0;
   const log = m => { if (window.ppLog) window.ppLog(m); };
+  function renew(why) {
+    if (!ctx || Date.now() - lastRenew < 1500) return;
+    lastRenew = Date.now();
+    log('nieuw geluidskanaal (' + why + ', was ' + ctx.state + ')');
+    const old = ctx;
+    build();
+    noise = null;
+    if (old.state !== 'closed') old.close().catch(() => {});
+    stale = false;
+    wake(false);
+  }
   function wake(gesture) {
     if (!ctx) return;
-    if (ctx.state === 'running') { stale = false; return; }
-    if (gesture && (stale || ctx.state === 'closed')) {
-      log('geluid opnieuw opgestart (was ' + ctx.state + ')');
-      const old = ctx;
-      build();
-      noise = null;
-      if (old.state !== 'closed') old.close().catch(() => {});
-      stale = false;
-    }
-    try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* toch proberen we het straks opnieuw */ }
+    if (gesture && (stale || ctx.state === 'closed' || ctx.state === 'interrupted')) { renew('tik'); }
     if (gesture) unlock();
+    if (ctx.state === 'running') { stale = false; return; }
+    try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* straks opnieuw */ }
     clearTimeout(checkTimer);
     checkTimer = setTimeout(() => { if (ctx.state !== 'running') stale = true; }, 500);
   }
@@ -91,11 +95,18 @@
       src.start(0);
     } catch (e) { /* niet erg */ }
   }
+  // Weg geweest? Na terugkomen altijd een nieuw kanaal, en bij de eerstvolgende tik nog eens (voor de zekerheid).
+  let wasAway = false;
+  function back(why) { if (!wasAway) return; wasAway = false; renew(why); stale = true; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; else back('terug in de app'); });
+  window.addEventListener('pagehide', () => { wasAway = true; });
+  window.addEventListener('pageshow', () => back('pagina terug'));
+  window.addEventListener('focus', () => wake(false));
+  // Niet elke iPad-app meldt het vergrendelen. Een "gat" in de tijd (de app lag stil) telt dan ook.
+  let tick = Date.now();
+  setInterval(() => { const n = Date.now(); if (n - tick > 5000) { wasAway = true; back('slaapstand'); } tick = n; }, 1000);
   ['pointerdown', 'touchend', 'keydown', 'mousedown'].forEach(k =>
     document.addEventListener(k, () => wake(true), { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(false); });
-  window.addEventListener('pageshow', () => wake(false));
-  window.addEventListener('focus', () => wake(false));
 
   const freq = m => 440 * Math.pow(2, (m - 69) / 12);
 
