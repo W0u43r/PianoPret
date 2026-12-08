@@ -51,6 +51,7 @@ catch (e) { row('ls', 'Opslag (localStorage): werkt NIET – ' + e.message, 'bad
 
 var AC = window.AudioContext || window.webkitAudioContext;
 row('audio', AC ? 'Geluid (Web Audio): aanwezig' : 'Geluid (Web Audio): ontbreekt', AC ? 'ok' : 'bad');
+row('wake', 'Scherm aan houden: ' + ('wakeLock' in navigator ? 'Wake Lock aanwezig' : 'geen Wake Lock – Pianopret gebruikt een stil filmpje'), 'wakeLock' in navigator ? 'ok' : '');
 row('ro', window.ResizeObserver ? 'ResizeObserver: aanwezig' : 'ResizeObserver: ontbreekt', window.ResizeObserver ? 'ok' : 'bad');
 
 // de app-bestanden één voor één laden, om te zien of er een stuk vastloopt

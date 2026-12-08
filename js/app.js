@@ -1005,6 +1005,7 @@
   }
   function noteOn(note, vel, src) {
     down.add(note);
+    if (window.PianoAwake) window.PianoAwake.activity();   // spelen = scherm blijft aan
     if (game && game.finished && src === 'midi' && $('#screen-play').classList.contains('active') &&
         !$('#result-overlay').classList.contains('hidden')) { resultKey(note); return; }
     if (src !== 'midi') {
