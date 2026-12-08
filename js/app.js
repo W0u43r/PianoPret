@@ -896,6 +896,8 @@
   document.addEventListener('visibilitychange', backAgain);
   window.addEventListener('focus', backAgain);
   window.addEventListener('pageshow', backAgain);
+  // Als de pagina helemaal geladen is nog een keer (in sommige iPad-apps werkt MIDI pas dan).
+  window.addEventListener('load', () => { if (!DEMO) setTimeout(() => Midi.reconnect(), 300); });
 
   const down = new Set();        // toetsen die nu ingedrukt zijn
   const heldVoices = new Map();  // geluid voor muis/computertoetsen

@@ -10,7 +10,8 @@
   const noteCbs = [];
   const bound = new Set();   // invoer waar onze luisteraar op zit
   let busy = null;
-  let poll = null;           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
+  let poll = null;
+  const log = m => { if (window.ppLog) window.ppLog(m); };           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
 
   // Lijst met invoer. Oudere MIDI-versies (o.a. in iPad-apps) geven inputs als functie of als lijst i.p.v. Map.
   function listInputs(a) {
@@ -56,6 +57,7 @@
       bound.add(i);
       if (typeof i.open === 'function') { try { const r = i.open(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* oud */ } }
     });
+    log('MIDI-invoer: ' + (inputs.map(i => i.name).join(', ') || 'geen'));
     if (inputs.length) {
       stopPoll();
       statusCb({ ok: true, msg: inputs.map(i => i.name || 'Keyboard').join(', ') + ' verbonden' });
@@ -78,7 +80,20 @@
       return;
     }
     try {
-      const fresh = await navigator.requestMIDIAccess();
+      // In sommige iPad-apps komt er soms nooit antwoord: dan na 4 s gewoon opnieuw vragen.
+      let fresh = null;
+      for (let t = 1; !fresh && t <= (access ? 1 : 5); t++) {
+        log('MIDI-toegang vragen (poging ' + t + ')');
+        fresh = await Promise.race([
+          navigator.requestMIDIAccess(),
+          new Promise(r => setTimeout(() => r(null), 4000))
+        ]);
+        if (!fresh && !access) statusCb({ ok: false, msg: 'MIDI reageert niet, opnieuw proberen…' });
+      }
+      // Al eerder toegang gehad? Dan die gewoon blijven gebruiken.
+      if (!fresh && access) { log('geen nieuw antwoord, oude MIDI-toegang blijft'); refresh(); return; }
+      if (!fresh) { statusCb({ ok: false, msg: 'MIDI geeft geen antwoord – tik op Opnieuw zoeken' }); return; }
+      log('MIDI-toegang gekregen');
       if (access && access !== fresh) access.onstatechange = null;
       access = fresh;
       try { access.onstatechange = refresh; } catch (e) { /* niet overal */ }
