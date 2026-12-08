@@ -410,9 +410,6 @@
       b.classList.toggle('on', store.settings.view === b.dataset.v);
       b.disabled = b.dataset.v === 'sheet' && !Sheet.available();
     });
-    const due = dueReviews(p);
-    $('#review-card').classList.toggle('hidden', !due.length);
-    $('#review-text').textContent = `${due.length} ${due.length === 1 ? 'stukje' : 'stukjes'} om te herhalen, op oefentempo.`;
     show('screen-songs');
     if (homeTab === 'path') renderPath(p); else if (homeTab === 'games') renderGames(p); else renderFree(p);
   }
@@ -751,13 +748,9 @@
     startSong(song, opts);
   }
 
-  /* ---------------- Lastige stukjes (spaced repetition) ---------------- */
+  /* ---------------- Lastige stukjes (spaced repetition) ----------------
+   * Het blok op het beginscherm is weggehaald; er worden geen nieuwe stukjes meer verzameld. */
   let reviewQueue = [];
-  $('#review-start').onclick = () => {
-    const p = profile();
-    reviewQueue = dueReviews(p).sort((a, b) => a.box - b.box || a.due.localeCompare(b.due)).slice(0, 3).map(r => r.id);
-    playReview(0);
-  };
   function playReview(i) {
     const p = profile();
     const item = p && (p.review || []).find(r => r.id === reviewQueue[i]);
@@ -1526,7 +1519,6 @@
           st.plays++;
           Object.entries(game.errByMeasure).forEach(([m, c]) => { st.errByMeasure[m] = (st.errByMeasure[m] || 0) + c; });
         }
-        collectReviews(p);
         if (game.buildKey) {
           const cur = game.tempoPct;
           const nextPct = stars >= 2 ? Math.min(100, cur + BUILD_STEP) : cur;

@@ -58,9 +58,6 @@ MusicXML werkt het mooist: handen, vingerzetting en maatsoort komen mee. Tip: op
 Andere partijen (viool, fluit, bas, drums …) kun je als begeleiding laten meespelen met hun eigen klank. Het instrument wordt uit het bestand gehaald en je kunt het per partij veranderen. Wat je bij het toevoegen kiest blijft vast voor dat liedje; wil je het anders, voeg het liedje dan opnieuw toe. Drums kun je niet zelf spelen, die spelen altijd op de achtergrond.
 Eigen liedjes worden in de browser bewaard (gedeeld door alle profielen). Herhalingstekens worden niet gevolgd; mollen worden als kruizen getoond.
 
-## Lastige stukjes
-Maak je fouten in een maat, dan onthoudt de app dat stukje (twee maten). Op het leerpad verschijnt dan "Lastige stukjes": je speelt het drie keer achter elkaar op oefentempo (60% → 100%). Gaat het goed, dan komt het later terug (na 1, 2, 4, 7, 14 en 30 dagen); gaat het mis, dan morgen weer.
-
 ## Liedjes en lessen toevoegen
 Lessen staan in `js/lessons.js`.
 

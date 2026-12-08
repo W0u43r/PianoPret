@@ -39,7 +39,6 @@
     { id: 'strict', icon: '💎', name: 'Scherpschutter', how: 'Haal drie sterren met precisie op Precies.', test: s => s.g && s.g.precision === 'strict' && s.g.stars === 3 },
     { id: 'sheet', icon: '🎼', name: 'Notenlezer', how: 'Speel een liedje met bladmuziek en haal twee sterren.', test: s => s.g && s.g.view === 'sheet' && s.g.stars >= 2 && !s.g.drill },
     { id: 'own', icon: '💿', name: 'Eigen liedje', how: 'Speel een liedje dat je zelf hebt toegevoegd.', test: s => s.g && s.g.imported },
-    { id: 'review', icon: '🔁', name: 'Doorzetter', how: 'Oefen 5 keer een lastig stukje.', test: s => (s.p.reviewsDone || 0) >= 5 },
     { id: 'build', icon: '🚀', name: 'Volle snelheid', how: 'Bouw het tempo op tot 100%.', test: s => s.g && s.g.buildDone },
     { id: 'streak3', icon: '🔥', name: 'Drie dagen', how: 'Speel drie dagen op rij.', test: s => s.streak >= 3 },
     { id: 'streak7', icon: '📅', name: 'Hele week', how: 'Speel zeven dagen op rij.', test: s => s.streak >= 7 },
