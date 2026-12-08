@@ -34,7 +34,8 @@
       range: () => [48, 84],
       labels: () => false,
       help(o) {
-        if (o.ask === 'dist') return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel toetsen (1 t/m 7).') + ' Een punt voor de richting en een punt voor de afstand.';
+        if (o.ask === 'dist') return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel stapjes (1 t/m 7).') +
+          ' Je telt alleen witte toetsen: C → D is 1 stapje, C → E 2, C → hoge C 7. Een punt voor de richting en een punt voor de afstand.';
         return o.diff === 'easy' ? 'De noten liggen ver uit elkaar.' : o.diff === 'normal' ? 'De noten liggen dichter bij elkaar.' : 'Soms maar één toets verschil!';
       }
     },
@@ -248,12 +249,14 @@
   }
 
   /* ---------------- Hoger of lager ---------------- */
-  // Afstanden om in te schatten (in toetsen, zwart en wit tellen mee).
+  // Afstanden om in te schatten, geteld in witte toetsen (zoals stapjes op de notenbalk:
+  // C → D = 1, C → E = 2, C → hoge C = 7). Bij de afstand zijn beide noten altijd witte toetsen.
   function distChoices() {
-    if (opts.diff === 'easy') return [['near', 'Dichtbij', '1–2 toetsen', 1, 2], ['far', 'Ver', '7 of meer', 7, 12]];
-    if (opts.diff === 'normal') return [['near', 'Dichtbij', '1–2 toetsen', 1, 2], ['mid', 'Middel', '3–5 toetsen', 3, 5], ['far', 'Ver', '6 of meer', 6, 12]];
-    return [1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n), n === 1 ? 'toets' : 'toetsen', n, n]);
+    if (opts.diff === 'easy') return [['near', 'Dichtbij', '1–2 stapjes', 1, 2], ['far', 'Ver', '5–7 stapjes', 5, 7]];
+    if (opts.diff === 'normal') return [['near', 'Dichtbij', '1–2 stapjes', 1, 2], ['mid', 'Middel', '3–4 stapjes', 3, 4], ['far', 'Ver', '5–7 stapjes', 5, 7]];
+    return [1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n), n === 1 ? 'stapje' : 'stapjes', n, n]);
   }
+  const WHITE = whites(48, 84);
   function startHL() {
     const withDist = opts.ask === 'dist';
     const [lo, hi] = opts.diff === 'easy' ? [5, 12] : opts.diff === 'normal' ? [2, 7] : [1, 4];
@@ -276,15 +279,20 @@
     };
     const ask = () => {
       unmarkAll('lit'); unmarkAll('good'); unmarkAll('bad'); unmarkAll('between');
-      let step;
-      if (withDist) {
-        const d = dists[Math.floor(Math.random() * dists.length)];
-        step = d[3] + Math.floor(Math.random() * (d[4] - d[3] + 1));
-      } else step = lo + Math.floor(Math.random() * (hi - lo + 1));
       const up = Math.random() < 0.5;
-      const a = 55 + Math.floor(Math.random() * 18);   // G3 … C5
-      st.a = a;
-      st.b = up ? a + step : a - step;
+      if (withDist) {
+        // witte toetsen: start tussen C4 en C5, dan tot 7 witte toetsen omhoog of omlaag (blijft altijd op het toetsenbord C3–C6)
+        const d = dists[Math.floor(Math.random() * dists.length)];
+        const step = d[3] + Math.floor(Math.random() * (d[4] - d[3] + 1));
+        const i0 = WHITE.indexOf(60), i1 = WHITE.indexOf(72);
+        const ia = i0 + Math.floor(Math.random() * (i1 - i0 + 1));
+        st.a = WHITE[ia];
+        st.b = WHITE[up ? ia + step : ia - step];
+      } else {
+        const step = lo + Math.floor(Math.random() * (hi - lo + 1));
+        st.a = 55 + Math.floor(Math.random() * 18);   // G3 … C5
+        st.b = up ? st.a + step : st.a - step;
+      }
       st.up = null;
       $('#game-prompt').innerHTML =
         `<div class="hl-row"><button class="hl-btn" data-a="down">⬇️<span>Lager</span></button>` +
@@ -305,9 +313,10 @@
       mark(st.a, 'lit');
       mark(st.b, good ? 'good' : 'bad');
       const [x, y] = st.a < st.b ? [st.a, st.b] : [st.b, st.a];
-      for (let m = x + 1; m < y; m++) mark(m, 'between');
+      for (let m = x + 1; m < y; m++) if (!withDist || !isBlack(m)) mark(m, 'between');
     };
-    const steps = () => Math.abs(st.b - st.a);
+    // afstand: in witte toetsen bij "+ Afstand", anders in alle toetsen
+    const steps = () => (withDist ? Math.abs(WHITE.indexOf(st.b) - WHITE.indexOf(st.a)) : Math.abs(st.b - st.a));
     const dirText = () => (st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️');
     const next = () => { upd(); if (st.lives <= 0) later(() => end(st.score, { good: st.score }), 1700); else later(ask, 1900); };
     const answer = up => {
@@ -342,7 +351,7 @@
       if (!right) { const ok = dists.find(x => n >= x[3] && n <= x[4]); const el = ok && document.querySelector(`#game-prompt .dist-btn[data-d="${ok[0]}"]`); if (el) el.classList.add('right'); }
       if (right) st.score++;
       reveal(right && st.dirRight);
-      setMsg(`${right ? 'Goed! ' : ''}${n} ${n === 1 ? 'toets' : 'toetsen'} ${dirText()}`, right ? 'good' : 'bad');
+      setMsg(`${right ? 'Goed! ' : ''}${n} ${n === 1 ? 'stapje' : 'stapjes'} ${dirText()} (witte toetsen)`, right ? 'good' : 'bad');
       next();
     };
     // pianotoets: bij omhoog/omlaag linkerhelft = lager, rechterhelft = hoger;

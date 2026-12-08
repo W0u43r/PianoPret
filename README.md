@@ -37,7 +37,7 @@ Werkt iets niet, open dan `w0u43r.github.io/PianoPret/diag.html`. Die pagina tes
 Onder het tabblad **Spelletjes**:
 
 - **Op het gehoor**: je hoort een noot en zoekt hem op het keyboard. Na een foute toets hoor je of hij hoger of lager is. Er zijn 10 noten per ronde, en je punten komen van de noten die je in één keer vindt.
-- **Hoger of lager**: je hoort twee noten en kiest of de tweede omhoog of omlaag ging. Dat kan met de knoppen of met je keyboard (links = lager, rechts = hoger). Je hebt drie levens.
+- **Hoger of lager**: je hoort twee noten en kiest of de tweede omhoog of omlaag ging. Dat kan met de knoppen of met je keyboard (links = lager, rechts = hoger). Je hebt drie levens. Met **+ Afstand** schat je daarna ook hoe ver de noten uit elkaar liggen. Je telt dan alleen witte toetsen (C → D = 1 stapje, C → hoge C = 7), en beide noten zijn witte toetsen.
 - **Simon zegt**: de app speelt een reeks toetsen voor en jij speelt ze na. Elke ronde komt er één bij.
 
 Elk spelletje heeft drie moeilijkheden (Makkelijk, Normaal, Moeilijk), een record per moeilijkheid en prestaties. Punten: Normaal ×1,5, Moeilijk ×2. Je kiest en start met de pianotoetsen. "Nog eens horen" kan ook met de laagste toetsen (C2–B2, helemaal links) of met de spatiebalk.
