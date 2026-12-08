@@ -27,13 +27,16 @@
     },
     hl: {
       id: 'hl', icon: '↕️', name: 'Hoger of lager',
-      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag? Je hebt drie levens.',
-      options: [],
-      key: o => 'hl|' + o.diff,
+      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag – en hoe ver? Je hebt drie levens.',
+      options: [['ask', 'Wat raad je', [['dir', 'Hoger of lager'], ['dist', '+ Afstand']]]],
+      key: o => 'hl|' + o.diff + (o.ask === 'dist' ? '|afstand' : ''),
       unit: 'goed',
       range: () => [48, 84],
       labels: () => false,
-      help(o) { return o.diff === 'easy' ? 'De noten liggen ver uit elkaar.' : o.diff === 'normal' ? 'De noten liggen dichter bij elkaar.' : 'Soms maar één toets verschil!'; }
+      help(o) {
+        if (o.ask === 'dist') return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel toetsen (1 t/m 7).') + ' Een punt voor de richting en een punt voor de afstand.';
+        return o.diff === 'easy' ? 'De noten liggen ver uit elkaar.' : o.diff === 'normal' ? 'De noten liggen dichter bij elkaar.' : 'Soms maar één toets verschil!';
+      }
     },
     simon: {
       id: 'simon', icon: '🧠', name: 'Simon zegt',
@@ -245,55 +248,118 @@
   }
 
   /* ---------------- Hoger of lager ---------------- */
+  // Afstanden om in te schatten (in toetsen, zwart en wit tellen mee).
+  function distChoices() {
+    if (opts.diff === 'easy') return [['near', 'Dichtbij', '1–2 toetsen', 1, 2], ['far', 'Ver', '7 of meer', 7, 12]];
+    if (opts.diff === 'normal') return [['near', 'Dichtbij', '1–2 toetsen', 1, 2], ['mid', 'Middel', '3–5 toetsen', 3, 5], ['far', 'Ver', '6 of meer', 6, 12]];
+    return [1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n), n === 1 ? 'toets' : 'toetsen', n, n]);
+  }
   function startHL() {
+    const withDist = opts.ask === 'dist';
     const [lo, hi] = opts.diff === 'easy' ? [5, 12] : opts.diff === 'normal' ? [2, 7] : [1, 4];
-    const st = { timers: [], voices: [], score: 0, lives: 3, a: null, b: null, phase: 'listen' };
+    const dists = withDist ? distChoices() : null;
+    const st = { timers: [], voices: [], score: 0, lives: 3, a: null, b: null, phase: 'listen', up: null };
     const hearts = () => '❤️'.repeat(st.lives) + '🤍'.repeat(3 - st.lives);
     const upd = () => setStats(`✔ ${st.score}`, hearts());
+    const setButtons = (sel, on) => document.querySelectorAll('#game-prompt ' + sel).forEach(b => { b.disabled = !on; });
     const playPair = () => {
+      const was = st.phase;
       st.phase = 'listen';
-      setButtons(false);
+      setButtons('.hl-btn', false); setButtons('.dist-btn', false);
       playNote(st, st.a, 650);
       later(() => playNote(st, st.b, 650), 850);
-      later(() => { st.phase = 'answer'; setButtons(true); setMsg('Ging hij omhoog of omlaag?'); }, 1550);
+      later(() => {
+        st.phase = was === 'dist' ? 'dist' : 'answer';
+        if (st.phase === 'dist') { setButtons('.dist-btn', true); setMsg('Hoe ver liggen ze uit elkaar?'); }
+        else { setButtons('.hl-btn', true); setMsg('Ging hij omhoog of omlaag?'); }
+      }, 1550);
     };
-    const setButtons = on => document.querySelectorAll('#game-prompt .hl-btn').forEach(b => { b.disabled = !on; });
     const ask = () => {
-      unmarkAll('lit'); unmarkAll('good'); unmarkAll('bad');
-      const step = lo + Math.floor(Math.random() * (hi - lo + 1));
+      unmarkAll('lit'); unmarkAll('good'); unmarkAll('bad'); unmarkAll('between');
+      let step;
+      if (withDist) {
+        const d = dists[Math.floor(Math.random() * dists.length)];
+        step = d[3] + Math.floor(Math.random() * (d[4] - d[3] + 1));
+      } else step = lo + Math.floor(Math.random() * (hi - lo + 1));
       const up = Math.random() < 0.5;
       const a = 55 + Math.floor(Math.random() * 18);   // G3 … C5
       st.a = a;
       st.b = up ? a + step : a - step;
+      st.up = null;
       $('#game-prompt').innerHTML =
         `<div class="hl-row"><button class="hl-btn" data-a="down">⬇️<span>Lager</span></button>` +
-        `<button class="hl-btn" data-a="up">⬆️<span>Hoger</span></button></div>` + replayBtn('Nog eens horen');
+        `<button class="hl-btn" data-a="up">⬆️<span>Hoger</span></button></div>` +
+        (withDist ? `<div class="dist-row hidden"><div class="dist-q">Hoe ver?</div>` +
+          dists.map(d => `<button class="dist-btn${dists.length > 3 ? ' small' : ''}" data-d="${d[0]}"><b>${d[1]}</b><span>${d[2]}</span></button>`).join('') + '</div>' : '') +
+        replayBtn('Nog eens horen');
       document.querySelectorAll('#game-prompt .hl-btn').forEach(b => { b.onclick = () => answer(b.dataset.a === 'up'); });
-      $('#game-replay').onclick = () => { if (st.phase === 'answer') playPair(); };
-      st.replay = () => { if (st.phase === 'answer') playPair(); };
+      document.querySelectorAll('#game-prompt .dist-btn').forEach(b => { b.onclick = () => answerDist(b.dataset.d); });
+      $('#game-replay').onclick = () => st.replay();
+      st.replay = () => { if (st.phase === 'answer' || st.phase === 'dist') playPair(); };
       setMsg('Luister…');
       upd();
       later(playPair, 400);
     };
+    // alles laten zien: beide toetsen, en de toetsen ertussen
+    const reveal = good => {
+      mark(st.a, 'lit');
+      mark(st.b, good ? 'good' : 'bad');
+      const [x, y] = st.a < st.b ? [st.a, st.b] : [st.b, st.a];
+      for (let m = x + 1; m < y; m++) mark(m, 'between');
+    };
+    const steps = () => Math.abs(st.b - st.a);
+    const dirText = () => (st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️');
+    const next = () => { upd(); if (st.lives <= 0) later(() => end(st.score, { good: st.score }), 1700); else later(ask, 1900); };
     const answer = up => {
       if (st.over || st.phase !== 'answer') return;
-      st.phase = 'wait';
-      setButtons(false);
+      setButtons('.hl-btn', false);
       const right = (st.b > st.a) === up;
-      mark(st.a, 'lit');
-      mark(st.b, right ? 'good' : 'bad');
-      if (right) { st.score++; setMsg(`Goed! Hij ging ${st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️'}`, 'good'); }
-      else { st.lives--; setMsg(`Nee, hij ging ${st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️'}`, 'bad'); }
-      upd();
-      if (st.lives <= 0) later(() => end(st.score, { good: st.score }), 1500);
-      else later(ask, 1500);
+      document.querySelector(`#game-prompt .hl-btn[data-a="${up ? 'up' : 'down'}"]`).classList.add(right ? 'right' : 'wrong');
+      if (right) st.score++; else st.lives--;
+      if (withDist && st.lives > 0) {
+        st.up = up;
+        st.dirRight = right;
+        st.phase = 'dist';
+        $('#game-prompt .dist-row').classList.remove('hidden');
+        setButtons('.dist-btn', true);
+        setMsg(right ? `Goed, ${dirText()}! En hoe ver?` : `Nee, hij ging ${dirText()}. En hoe ver?`, right ? 'good' : 'bad');
+        upd();
+        return;
+      }
+      st.phase = 'wait';
+      reveal(right);
+      setMsg(right ? `Goed! Hij ging ${dirText()}` : `Nee, hij ging ${dirText()}`, right ? 'good' : 'bad');
+      next();
     };
-    // pianotoets: linkerhelft = lager, rechterhelft = hoger (de laagste toetsen zijn voor nog eens horen)
-    st.note = n => answer(n >= 66);
+    const answerDist = id => {
+      if (st.over || st.phase !== 'dist') return;
+      st.phase = 'wait';
+      setButtons('.dist-btn', false);
+      const d = dists.find(x => x[0] === id);
+      const n = steps();
+      const right = n >= d[3] && n <= d[4];
+      document.querySelector(`#game-prompt .dist-btn[data-d="${id}"]`).classList.add(right ? 'right' : 'wrong');
+      if (!right) { const ok = dists.find(x => n >= x[3] && n <= x[4]); const el = ok && document.querySelector(`#game-prompt .dist-btn[data-d="${ok[0]}"]`); if (el) el.classList.add('right'); }
+      if (right) st.score++;
+      reveal(right && st.dirRight);
+      setMsg(`${right ? 'Goed! ' : ''}${n} ${n === 1 ? 'toets' : 'toetsen'} ${dirText()}`, right ? 'good' : 'bad');
+      next();
+    };
+    // pianotoets: bij omhoog/omlaag linkerhelft = lager, rechterhelft = hoger;
+    // bij de afstand het keyboard in stukken van links (dichtbij) naar rechts (ver)
+    st.note = n => {
+      if (st.phase === 'answer') answer(n >= 66);
+      else if (st.phase === 'dist' && dists.length <= 3) {
+        const i = dists.length === 2 ? (n >= 66 ? 1 : 0) : (n < 61 ? 0 : n < 73 ? 1 : 2);
+        answerDist(dists[i][0]);
+      }
+    };
     $('#game-prompt').innerHTML = '<div class="big-letter">Klaar?</div>';
-    setMsg('Antwoord met de knoppen, of met je keyboard: links = lager, rechts = hoger.');
+    setMsg(withDist
+      ? 'Eerst: omhoog of omlaag? Dan: hoe ver? Met de knoppen, of met je keyboard van links (dichtbij) naar rechts (ver).'
+      : 'Antwoord met de knoppen, of met je keyboard: links = lager, rechts = hoger.');
     upd();
-    st.timers.push(setTimeout(ask, 1200));
+    st.timers.push(setTimeout(ask, 1400));
     return st;
   }
 

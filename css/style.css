@@ -709,3 +709,19 @@ kbd {
 .simon-dot span { font-family: var(--font-display); font-weight: var(--w-display); font-size: clamp(48px, 9vh, 72px); }
 .simon-dot.on { background: var(--lit); border-color: var(--lit); box-shadow: 0 0 40px 12px var(--lit); transform: scale(1.08); color: #fff; }
 .simon-dot + .clef-name { margin-top: 16px; }
+
+.dist-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; }
+.dist-q { width: 100%; text-align: center; font-weight: var(--w-strong); font-size: 18px; }
+.dist-btn {
+  display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 10px 16px; border-radius: 16px;
+  border: 2px solid var(--line-strong); background: var(--card); color: var(--ink); font: inherit; cursor: pointer;
+}
+.dist-btn b { font-size: 20px; }
+.dist-btn span { font-size: 13px; color: var(--muted); }
+.dist-btn.small { min-width: 58px; padding: 8px 10px; }
+.dist-btn:hover:not(:disabled) { border-color: var(--primary); }
+.dist-btn:disabled { cursor: default; }
+.hl-btn.right, .dist-btn.right { border-color: #2f9e44; background: #d3f9d8; color: #1b1b1b; opacity: 1; }
+.hl-btn.wrong, .dist-btn.wrong { border-color: #e03131; background: #ffe3e3; color: #1b1b1b; opacity: 1; }
+.gk.between { background: #ffe8a3 !important; }
+.gk.black.between { background: #b08900 !important; }
