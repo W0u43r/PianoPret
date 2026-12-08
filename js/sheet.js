@@ -7,8 +7,8 @@
 
   const KEYS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
   const DURS = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, '8', 1], [0.5, '8', 0], [0.25, '16', 0]];
-  const SYSTEM_H = 250;          // hoogte van één regel (twee notenbalken)
-  const BASS_OFFSET = 105;       // afstand tussen viool- en bassleutel
+  const SYSTEM_H = 210;          // hoogte van één regel (twee notenbalken)
+  const BASS_OFFSET = 100;       // afstand tussen viool- en bassleutel
 
   let box = null, svgBox = null, cursor = null;
   let notes = [], meter = 4, measures = 0, perLine = 4, mOffset = 0;
@@ -19,8 +19,9 @@
   const timeSig = () => Number.isInteger(meter) ? { n: meter, v: 4 } : Number.isInteger(meter * 2) ? { n: meter * 2, v: 8 } : { n: Math.round(meter * 4), v: 16 };
   let W = 0, H = 0;      // tekenmaat (kan groter zijn dan het vak: dan wordt alles kleiner getoond)
   let boxW = 0, boxH = 0, zoom = 1, lines = 1;
-  const NEED2 = SYSTEM_H * 2 + 40;   // hoogte voor twee regels onder elkaar
+  const NEED2 = SYSTEM_H * 2 + 60;   // hoogte voor twee regels onder elkaar
   const MIN_ZOOM = 0.55;              // kleiner wordt te priegelig: dan maar één regel
+  const MAX_ZOOM = 1.35;              // is er ruimte over, dan groter tekenen (makkelijker lezen)
 
   const available = () => !!(window.Vex && window.Vex.Flow);
 
@@ -63,11 +64,10 @@
    * (bijv. op een iPad), dan tekenen we alles wat kleiner. */
   function resize(w, h) {
     boxW = w; boxH = h;
-    if (h >= NEED2) { zoom = 1; lines = 2; }
-    else if (h / NEED2 >= MIN_ZOOM) { zoom = h / NEED2; lines = 2; }
+    if (h / NEED2 >= MIN_ZOOM) { zoom = Math.min(MAX_ZOOM, h / NEED2); lines = 2; }
     else { zoom = Math.min(1, Math.max(MIN_ZOOM, h / (SYSTEM_H + 40))); lines = 1; }
     W = w / zoom; H = h / zoom;
-    perLine = W > 1150 ? 4 : W > 760 ? 3 : 2;
+    perLine = W > 1300 ? 4 : W > 800 ? 3 : 2;   // minder maten per regel = grotere noten
     dirty = true;
   }
 
@@ -213,7 +213,7 @@
     const renderer = new VF.Renderer(svgBox, VF.Renderer.Backends.SVG);
     renderer.resize(W, Math.max(H, SYSTEM_H));
     const ctx = renderer.getContext();
-    const top = Math.max(10, Math.round((H - SYSTEM_H * lines) / 2)) + 10;
+    const top = Math.max(5, Math.round((H - SYSTEM_H * lines) / 2)) + 5;
     points = renderSystem(VF, ctx, line, top + 20);
     if (lines === 2) renderSystem(VF, ctx, line + 1, top + 20 + SYSTEM_H);
     const svg = svgBox.querySelector('svg');
@@ -225,8 +225,8 @@
       svg.style.width = boxW + 'px';
       svg.style.height = (vh * zoom) + 'px';
     }
-    cursor.style.top = ((top + 10) * zoom) + 'px';
-    cursor.style.height = ((BASS_OFFSET + 100) * zoom) + 'px';
+    cursor.style.top = ((top + 5) * zoom) + 'px';
+    cursor.style.height = ((BASS_OFFSET + 80) * zoom) + 'px';
     shownLine = line;
     dirty = false;
   }
