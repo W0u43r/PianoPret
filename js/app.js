@@ -404,6 +404,7 @@
     $('#view-pick').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-path').classList.toggle('hidden', homeTab !== 'path');
     $('#tab-free').classList.toggle('hidden', homeTab !== 'free');
+    $('#tab-games').classList.toggle('hidden', homeTab !== 'games');
     document.querySelectorAll('#home-prec button').forEach(b => b.classList.toggle('on', (store.settings.precision || 'normal') === b.dataset.v));
     document.querySelectorAll('#home-view button').forEach(b => {
       b.classList.toggle('on', store.settings.view === b.dataset.v);
@@ -413,8 +414,76 @@
     $('#review-card').classList.toggle('hidden', !due.length);
     $('#review-text').textContent = `${due.length} ${due.length === 1 ? 'stukje' : 'stukjes'} om te herhalen, op oefentempo.`;
     show('screen-songs');
-    if (homeTab === 'path') renderPath(p); else renderFree(p);
+    if (homeTab === 'path') renderPath(p); else if (homeTab === 'games') renderGames(p); else renderFree(p);
   }
+
+  /* ---------------- Spelletjes ---------------- */
+  const Games = window.PianoGames;
+  function renderGames(p) {
+    const list = $('#games-list');
+    list.innerHTML = '';
+    const games = p.games || {};
+    Games.LIST.forEach(g => {
+      let best = 0;
+      Object.keys(games).forEach(k => { if (k.split('|')[0] === g.id) best = Math.max(best, games[k]); });
+      const card = document.createElement('button');
+      card.className = 'song-card game-card lvl1';
+      card.innerHTML = `<span class="song-cover">${g.icon}</span><span class="song-info"><span class="lvl-chip">Spelletje</span>` +
+        `<span class="song-title">${esc(g.name)}</span><span class="song-sub">${esc(g.blurb)}</span>` +
+        `<span class="song-sub">${best ? '🏆 Record: <b>' + best + '</b> ' + g.unit : 'Nog niet gespeeld'}</span></span>`;
+      card.onclick = () => { Snd.init(); show('screen-game'); Games.open(g.id); };
+      list.appendChild(card);
+    });
+  }
+  // Punten en record voor een gespeeld spelletje; geeft de tekst voor het eindscherm terug.
+  function finishGame(r) {
+    const p = profile();
+    let html = `<div class="game-result"><h2>${r.game === 'simon' ? (r.score ? 'Je onthield er' : 'Volgende keer beter!') : 'Tijd is om!'}</h2>` +
+      `<div class="big">${r.score}</div><div class="muted">${r.game === 'simon' ? (r.score === 1 ? 'noot' : 'noten') + ' op een rij' : 'noten goed geraden' + (r.wrong ? ` · ${r.wrong} fout` : '')}</div>`;
+    if (!p) return html + '</div>';
+    ensureRewards(p);
+    p.games = p.games || {};
+    const prev = p.games[r.key] || 0;
+    const record = r.score > prev;
+    if (record) p.games[r.key] = r.score;
+    const fromXp = p.xp;
+    const firstToday = !(p.days || []).includes(dayStr(new Date()));
+    const mult = r.diff === 'hard' ? 2 : r.diff === 'normal' ? 1.5 : 1;
+    const parts = [[r.good + ' goed' + (mult > 1 ? ` (×${String(mult).replace('.', ',')} voor ${r.diff === 'hard' ? 'Moeilijk' : 'Normaal'})` : ''), Math.round(r.good * mult)]];
+    if (record && prev) parts.push(['nieuw record', 15]);
+    if (record && !prev) parts.push(['eerste keer', 10]);
+    if (firstToday) parts.push(['eerste keer vandaag', 10]);
+    const total = parts.reduce((a, [, v]) => a + v, 0);
+    p.xp += total;
+    p.notesPlayed = (p.notesPlayed || 0) + (r.good || 0);
+    bumpStreak(p);
+    const fresh = checkAchievements(p, { game: r.game, score: r.score, diff: r.diff });
+    save();
+    if (record && prev) html += `<div class="rec">🏆 Nieuw record! (was ${prev})</div>`;
+    else if (prev) html += `<div class="muted">Je record is ${prev}.</div>`;
+    html += `<div class="reward"><div class="reward-pts">+<b data-count="${total}">0</b> punten</div>` +
+      `<div class="reward-parts">${parts.map(([l, v]) => `${esc(l)} +${v}`).join(' · ')}</div>` +
+      levelBar(p, fromXp) +
+      (fresh.length ? `<div class="reward-ach"><b>Nieuwe prestatie!</b>${fresh.map(a => `<span class="ach-new">${a.icon} <b>${esc(a.name)}</b></span>`).join('')}</div>` : '') +
+      '</div></div>';
+    setTimeout(() => {
+      const box = $('#game-end-body');
+      box.querySelectorAll('.lvl-bar i[data-to]').forEach(i => { i.style.width = i.dataset.to + '%'; });
+      box.querySelectorAll('[data-count]').forEach(el => { el.textContent = el.dataset.count; });
+    }, 400);
+    return html;
+  }
+  Games.init({
+    init: () => Snd.init(),
+    play: n => { Snd.init(); return Snd.accNote(n, 0.8); },
+    press: n => noteOn(n, 100, 'mouse'),
+    release: n => noteOff(n),
+    best: key => { const p = profile(); return (p && p.games && p.games[key]) || 0; },
+    lastOpts: id => (store.settings.games || {})[id],
+    saveOpts: (id, o) => { store.settings.games = store.settings.games || {}; store.settings.games[id] = Object.assign({}, o); save(); },
+    finish: finishGame,
+    leave: () => openHome('games')
+  });
   document.querySelectorAll('.home-tabs button').forEach(b => { b.onclick = () => openHome(b.dataset.tab); });
   $('#home-prec').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -912,10 +981,15 @@
    * links (C2–G3) = Liedjes, midden (G♯3–E5) = Opnieuw, rechts (F5–C7) = Volgende. */
   const KEY_MID = 56, KEY_RIGHT = 77;
   let resultAt = 0;
+  // Waar gaat "terug" naartoe: na een les naar het leerpad, na vrij spelen naar de liedjes.
+  const backTab = () => (game && game.ctx && game.ctx.type === 'lesson' ? 'path' : game && game.ctx && game.ctx.type === 'free' ? 'free' : null);
   function showResult() {
     resultAt = performance.now();
+    const bt = backTab();
+    const backLabel = bt === 'path' ? 'Leerpad' : bt === 'free' ? 'Liedjes' : 'Terug';
+    $('#res-songs').textContent = '← ' + backLabel;
     const hasNext = $('#res-next').style.display !== 'none';
-    $('#res-keys').innerHTML = '🎹 Kies met je keyboard: <b>links</b> = Liedjes · <b>midden</b> = ' + esc($('#res-again').textContent) +
+    $('#res-keys').innerHTML = '🎹 Kies met je keyboard: <b>links</b> = ' + backLabel + ' · <b>midden</b> = ' + esc($('#res-again').textContent) +
       ' · <b>rechts</b> = ' + esc(hasNext ? $('#res-next').textContent.replace(/\s*[→▶]\s*$/, '') : $('#res-again').textContent);
     $('#result-overlay').classList.remove('hidden');
   }
@@ -937,6 +1011,7 @@
       if (old) old.stop();
       heldVoices.set(note, Snd.userNote(note, vel / 127));
     }
+    if (Games.active()) { Games.noteOn(note); return; }
     if (game && game.ready && !game.paused && $('#screen-play').classList.contains('active')) { startCountdown(); flash(note, 'neutral'); return; }
     // na de pauze (bijv. omdat je even weg was) gaat een toets op je keyboard gewoon verder
     if (game && game.paused && !game.finished && src === 'midi' && $('#screen-play').classList.contains('active')) { togglePause(false); flash(note, 'neutral'); return; }
@@ -1511,11 +1586,12 @@
   /* ---------------- Bediening ---------------- */
   function leavePlay() {
     bankPractice();
+    const tab = backTab();
     if (game) { game.running = false; stopAccompaniment(); }
     game = null;
     $('#tempo').disabled = false;
     $('#tempo-val').textContent = store.settings.tempo + '%';
-    openSongs();
+    openHome(tab || undefined);
   }
   $('#btn-back').onclick = leavePlay;
   $('#btn-pause').onclick = () => togglePause();

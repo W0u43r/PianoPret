@@ -74,8 +74,8 @@
       }, 2000);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=12">
-  <link rel="stylesheet" href="css/themes.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/themes.css?v=13">
   <script>
     /* Ontwerp (thema). ?theme=… in de adresbalk wint (voor ontwerpen.html), anders de bewaarde keuze, anders de standaard.
        Dit staat in de <head> zodat de pagina meteen in de goede kleuren verschijnt. */
@@ -176,6 +176,7 @@
           <div class="home-tabs">
             <button data-tab="path"><span class="tab-ico">🗺️ </span>Leerpad</button>
             <button data-tab="free"><span class="tab-ico">🎹 </span>Vrij spelen</button>
+            <button data-tab="games"><span class="tab-ico">🎮 </span>Spelletjes</button>
           </div>
           <div class="view-pick" id="view-pick">
             <span class="pick">Lessen spelen met
@@ -191,6 +192,9 @@
         </div>
         <div id="tab-path">
           <div id="path" class="path"></div>
+        </div>
+        <div id="tab-games" class="hidden">
+          <div id="games-list" class="song-grid"></div>
         </div>
         <div id="tab-free" class="hidden">
           <div id="song-list" class="song-grid"></div>
@@ -352,6 +356,38 @@
         </div>
       </div>
     </section>
+    <!-- Spelletjes -->
+    <section id="screen-game" class="screen">
+      <div class="game-top">
+        <button class="icon-btn" id="game-back" title="Terug" aria-label="Terug">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="game-title"><b id="game-name"></b><small id="game-sub"></small></div>
+        <div class="game-stats"><span id="game-score" class="gpill"></span><span id="game-extra" class="gpill"></span></div>
+      </div>
+      <div class="game-stage">
+        <div id="game-prompt" class="game-prompt"></div>
+        <div id="game-msg" class="game-msg"></div>
+      </div>
+      <div id="game-kb" class="game-kb"></div>
+      <div id="game-start" class="overlay fixed hidden">
+        <div class="card setup">
+          <div id="game-start-body"></div>
+          <div class="row"><button class="btn primary" id="game-go">Start ▶</button></div>
+          <p class="muted small center">Of druk op een toets van je keyboard.</p>
+        </div>
+      </div>
+      <div id="game-end" class="overlay fixed hidden">
+        <div class="card setup">
+          <div id="game-end-body"></div>
+          <div class="row">
+            <button class="btn ghost" id="game-menu">← Spelletjes</button>
+            <button class="btn primary" id="game-again">Nog een keer</button>
+          </div>
+          <p class="muted small center">🎹 Kies met je keyboard: <b>links</b> = Spelletjes · <b>rechts</b> = Nog een keer</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="sync" class="overlay fixed hidden">
@@ -382,15 +418,16 @@
   </div>
   <!-- bladmuziek laadt op de achtergrond: de app start meteen (scheelt veel op een iPad) -->
   <script async src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" onload="document.dispatchEvent(new Event('pianopret:vex'))"></script>
-  <script src="js/songs.js?v=12"></script>
-  <script src="js/instruments.js?v=12"></script>
-  <script src="js/audio.js?v=12"></script>
-  <script src="js/midi.js?v=12"></script>
-  <script src="js/sheet.js?v=12"></script>
-  <script src="js/lessons.js?v=12"></script>
-  <script src="js/rewards.js?v=12"></script>
-  <script src="js/importer.js?v=12"></script>
-  <script src="js/sync.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/songs.js?v=13"></script>
+  <script src="js/instruments.js?v=13"></script>
+  <script src="js/audio.js?v=13"></script>
+  <script src="js/midi.js?v=13"></script>
+  <script src="js/sheet.js?v=13"></script>
+  <script src="js/lessons.js?v=13"></script>
+  <script src="js/rewards.js?v=13"></script>
+  <script src="js/importer.js?v=13"></script>
+  <script src="js/sync.js?v=13"></script>
+  <script src="js/games.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>

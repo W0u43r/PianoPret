@@ -32,6 +32,19 @@ Safari en Chrome op de iPad kunnen geen MIDI lezen. Gebruik daarom de app **MIDI
 
 Werkt iets niet, open dan `w0u43r.github.io/PianoPret/diag.html`. Die pagina test het apparaat (JavaScript, opslag, MIDI, toetsen) en toont het logboek van de laatste keer dat Pianopret opstartte. Met `?debug` achter het adres staat dat logboek ook live in beeld.
 
+## Spelletjes
+
+Onder het tabblad **Spelletjes**:
+
+- **Noten raden**: je ziet een noot op de notenbalk (of een letter) en speelt die toets. Je hebt één minuut om er zoveel mogelijk te raden.
+  - Makkelijk: C–G met namen op de toetsen.
+  - Normaal: vioolsleutel C4–A5.
+  - Moeilijk: vioolsleutel én bassleutel.
+  - Bij Letters is elke octaaf goed; op Moeilijk zitten ook de zwarte toetsen erbij.
+- **Simon zegt**: de app speelt een reeks toetsen voor en jij speelt ze na. Elke ronde komt er één bij.
+
+Elke goede noot levert punten op (Normaal ×1,5, Moeilijk ×2), met een record per moeilijkheid en prestaties. Je kiest en start met de pianotoetsen. Records worden ook gesynchroniseerd.
+
 ## Voortgang synchroniseren (iPad ↔ computer)
 
 Met de wolk-knop rechtsboven koppel je een apparaat aan je GitHub-account. De voortgang (spelers, sterren, punten, prestaties, eigen liedjes) staat dan in een geheime gist `pianopret.json`. De app synchroniseert vanzelf bij het opstarten, na het spelen en als je terugkomt in de app. Het bolletje bij de wolk is groen als het gelukt is, oranje als het bezig is en rood bij een fout.

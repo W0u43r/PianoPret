@@ -69,6 +69,7 @@
     new Set(Object.keys(l).concat(Object.keys(r))).forEach(k => {
       if (COUNTERS.includes(k)) out[k] = counter(b[k], l[k], r[k]);
       else if (k === 'best') out[k] = merge3(b[k], l[k], r[k], betterBest);
+      else if (k === 'games') out[k] = merge3(b[k], l[k], r[k], (_, x, y) => Math.max(num(x), num(y)));
       else if (k === 'tempoBuild') out[k] = merge3(b[k], l[k], r[k], (_, x, y) => Math.max(num(x), num(y)));
       else if (k === 'ach') out[k] = merge3(b[k], l[k], r[k], (_, x, y) => (x && y ? (x < y ? x : y) : x || y));
       else if (k === 'stats') out[k] = merge3(b[k], l[k], r[k], mergeStats);

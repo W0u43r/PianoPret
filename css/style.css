@@ -647,3 +647,45 @@ kbd {
 .lvl-badge.tier3, .pc-badge.tier3 { background: linear-gradient(135deg, #2bb3a8, #9ff0e6 55%, #168a80); color: #053b36; }
 .lvl-badge.tier4, .pc-badge.tier4 { background: linear-gradient(135deg, #7b3fe4, #d4b5ff 55%, #5b21b6); color: #fff; }
 .lvl-badge.tier5, .pc-badge.tier5 { background: conic-gradient(#ff6b6b, #ffd43b, #51cf66, #339af0, #cc5de8, #ff6b6b); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* ---------------- Spelletjes ---------------- */
+#screen-game.active { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.game-top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.game-title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.game-title b { font-family: var(--font-display); font-weight: var(--w-display); font-size: 20px; }
+.game-title small { color: var(--muted); }
+.game-stats { display: flex; gap: 8px; }
+.gpill { padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: var(--w-strong); font-size: 16px; white-space: nowrap; }
+.gpill:empty { display: none; }
+.game-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; }
+.game-prompt { display: flex; flex-direction: column; align-items: center; }
+.game-prompt.pop { animation: gpop .25s ease-out; }
+@keyframes gpop { from { transform: scale(.85); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+.game-prompt .staff { width: min(360px, 80vw); height: auto; }
+.staff line { stroke: var(--ink); stroke-width: 1.6; }
+.staff .stem { stroke-width: 2.2; }
+.staff .head, .staff .clef, .staff .acc { fill: var(--ink); }
+.big-letter { font-family: var(--font-display); font-weight: var(--w-display); font-size: clamp(72px, 16vh, 150px); line-height: 1; }
+.clef-name { color: var(--muted); font-weight: var(--w-strong); }
+.game-msg { min-height: 1.6em; font-size: 20px; font-weight: var(--w-strong); color: var(--muted); text-align: center; }
+.game-msg.good { color: #2f9e44; }
+.game-msg.bad { color: #e03131; }
+.game-kb { position: relative; height: clamp(140px, 30vh, 260px); margin: 0 auto 14px; width: min(1100px, calc(100% - 24px)); touch-action: none; user-select: none; -webkit-user-select: none; }
+.gk { position: absolute; top: 0; box-sizing: border-box; cursor: pointer; transition: background .08s; }
+.gk.white { height: 100%; background: #fff; border: 1px solid #c9ced6; border-radius: 0 0 8px 8px; z-index: 1; }
+.gk.black { height: 60%; background: #1f2430; border-radius: 0 0 6px 6px; z-index: 2; }
+.gk span { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-weight: 800; color: #868e96; font-size: 14px; }
+.gk.lit { background: var(--primary) !important; }
+.gk.good { background: var(--good) !important; }
+.gk.bad { background: var(--bad) !important; }
+.gk.target { box-shadow: inset 0 0 0 4px #2f9e44; }
+.gk.white.target { background: #d3f9d8; }
+.gk.black.target { background: #2b8a3e; }
+.pick-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+.pick-row > span:first-child { font-weight: var(--w-strong); }
+.game-help { color: var(--muted); margin: 8px 0 0; }
+.game-best { font-size: 17px; margin: 12px 0 0; }
+.game-card .song-cover { font-size: 34px; }
+.game-result { text-align: center; }
+.game-result .big { font-family: var(--font-display); font-weight: var(--w-display); font-size: 64px; line-height: 1.1; }
+.game-result .rec { color: #e67700; font-weight: var(--w-strong); font-size: 18px; }

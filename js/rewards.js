@@ -56,6 +56,11 @@
     { id: 'lesson1', icon: '🎓', name: 'Eerste les', how: 'Maak een hele les af.', test: s => s.lessons >= 1 },
     { id: 'lesson5', icon: '🗺️', name: 'Op weg', how: 'Maak vijf lessen af.', test: s => s.lessons >= 5 },
     { id: 'lessonAll', icon: '👑', name: 'Alle lessen', how: 'Maak alle lessen van het leerpad af.', test: s => s.lessonsTotal > 0 && s.lessons >= s.lessonsTotal },
+    { id: 'notes15', icon: '🔎', name: 'Notenkenner', how: 'Raad 15 noten goed in één ronde Noten raden.', test: s => s.g && s.g.game === 'notes' && s.g.score >= 15 },
+    { id: 'notes30', icon: '🦉', name: 'Notenmeester', how: 'Raad 30 noten goed in één ronde Noten raden.', test: s => s.g && s.g.game === 'notes' && s.g.score >= 30 },
+    { id: 'staffHard', icon: '🎼', name: 'Twee sleutels', how: 'Raad 15 noten goed op Moeilijk (vioolsleutel én bassleutel).', test: s => s.g && s.g.game === 'notes' && s.g.diff === 'hard' && s.g.score >= 15 },
+    { id: 'simon6', icon: '🧠', name: 'Goed onthouden', how: 'Speel bij Simon zegt 6 noten op een rij na.', test: s => s.g && s.g.game === 'simon' && s.g.score >= 6 },
+    { id: 'simon12', icon: '🐘', name: 'Olifantengeheugen', how: 'Speel bij Simon zegt 12 noten op een rij na.', test: s => s.g && s.g.game === 'simon' && s.g.score >= 12 },
     { id: 'level5', icon: '🥉', name: 'Niveau 5', how: 'Bereik niveau 5.', test: s => s.level >= 5 },
     { id: 'level10', icon: '🥈', name: 'Niveau 10', how: 'Bereik niveau 10.', test: s => s.level >= 10 },
     { id: 'level20', icon: '🥇', name: 'Niveau 20', how: 'Bereik niveau 20.', test: s => s.level >= 20 },
@@ -71,7 +76,7 @@
   const RULES = [
     ['Elke goede noot', '1'], ['Op tempo: perfect op tijd', '2'], ['Elke ster', '10'],
     ['Een stap of liedje voor het eerst gehaald', '25'], ['Nieuw record', '15'], ['Eerste keer spelen vandaag', '10'],
-    ['Gespeeld op Precies', '+50%']
+    ['Gespeeld op Precies', '+50%'], ['Spelletjes: elke goede noot', '1 (Normaal ×1,5, Moeilijk ×2)'], ['Spelletjes: nieuw record', '15']
   ];
 
   /* Punten voor één gespeeld liedje.
