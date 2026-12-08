@@ -472,7 +472,10 @@ kbd {
 }
 .play-btns { display: flex; gap: 8px; }
 .play-bar .hint { display: none; }
-.play-bar .play-title { flex: 1; min-width: 140px; }
+.play-bar .play-title { flex: 1; min-width: 0; }
+/* titel en uitleg altijd op één regel (te lang = puntjes), zodat de balk nooit van hoogte verandert */
+.play-bar #play-title, .play-bar .play-mode { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 761px) { .play-bar { flex-wrap: nowrap; } .play-bar .live-score, .play-bar .controls { flex: none; } }
 .play-bar .play-title .progress { max-width: 260px; }
 .icon-btn {
   width: 42px; height: 42px; display: grid; place-items: center; flex: none;
