@@ -136,6 +136,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 24px; background: var(--topbar-bg); border-bottom: 1px solid var(--topbar-line);
 }
+html.in-midiweb .topbar { padding-left: 140px; }
 .brand {
   display: flex; align-items: center; gap: 10px;
   font-family: var(--font-display); font-weight: var(--w-display); font-style: var(--display-style);
