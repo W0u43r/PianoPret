@@ -470,15 +470,16 @@ kbd {
   display: grid; align-items: center; column-gap: 16px; row-gap: 6px;
   grid-template-columns: auto minmax(140px, auto) 1fr auto;
   grid-template-areas: "btns title hint score" "btns title hint controls";
+  grid-template-rows: 32px 30px;   /* vaste hoogte: anders springt de bladmuziek als de aanwijzing langer wordt */
   padding: 8px 16px; background: var(--playbar-bg); border-bottom: 1px solid var(--line);
 }
 .play-btns { grid-area: btns; display: flex; gap: 8px; }
 .play-bar .play-title { grid-area: title; }
-.play-bar .hint { grid-area: hint; }
+.play-bar .hint { grid-area: hint; line-height: 31px; max-height: 68px; overflow: hidden; }
 .play-bar .live-score { grid-area: score; justify-self: end; }
 .play-bar .controls { grid-area: controls; justify-self: end; }
 @media (max-width: 760px) {
-  .play-bar { grid-template-columns: auto 1fr; grid-template-areas: "btns title" "hint hint" "score score" "controls controls"; }
+  .play-bar { grid-template-columns: auto 1fr; grid-template-rows: auto 64px auto auto; grid-template-areas: "btns title" "hint hint" "score score" "controls controls"; }
   .play-bar .live-score, .play-bar .controls { justify-self: center; }
 }
 .icon-btn {
