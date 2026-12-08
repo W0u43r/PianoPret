@@ -18,6 +18,11 @@
 <p><small>Maak een schermafbeelding van deze pagina en stuur die op. Druk ook een paar toetsen op het keyboard in.</small></p>
 <div id="out"></div>
 <div class="row" id="keys">Toetsen: (nog niets)</div>
+<h2 style="font-size:18px;margin:18px 0 6px">Laatste keer dat Pianopret opstartte</h2>
+<pre id="bootlog" class="row" style="white-space:pre-wrap;font:12px/1.4 Menlo,monospace">(nog niets bewaard)</pre>
+<p><button id="reset" style="font:inherit;padding:8px 14px;border-radius:8px">Bewaarde app-versies wissen</button>
+<small> (je profielen en sterren blijven bewaard)</small></p>
+<p><a href="./?debug">Pianopret openen (met logboek)</a></p>
 <script>
 /* Bewust ouderwets JavaScript, zodat deze test in elke browser werkt. */
 var out = document.getElementById('out');
@@ -100,6 +105,18 @@ function midiTest(tries) {
   });
 }
 midiTest(0);
+
+try { var bl = localStorage.getItem('pp-bootlog'); if (bl) document.getElementById('bootlog').textContent = bl; } catch (e) { /* niets */ }
+row('sw', 'Service worker: ' + (!('serviceWorker' in navigator) ? 'niet ondersteund' : (navigator.serviceWorker.controller ? 'actief' : 'ondersteund, niet actief')));
+document.getElementById('reset').onclick = function () {
+  var jobs = [];
+  if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })).then(function () { return rs.length + ' service worker(s)'; }); }));
+  }
+  if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })).then(function () { return ks.length + ' opslag(en)'; }); }));
+  Promise.all(jobs).then(function (r) { row('reset', 'Gewist: ' + (r.join(', ') || 'niets te wissen') + '. Open nu Pianopret opnieuw.', 'ok'); },
+                         function (e) { row('reset', 'Wissen lukte niet: ' + e, 'bad'); });
+};
 </script>
 </body>
 </html>

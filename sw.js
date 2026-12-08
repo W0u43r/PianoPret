@@ -5,7 +5,7 @@
  *    die worden één keer bewaard en daarna uit de opslag gehaald.
  *    Instrumentklanken (gleitz.github.io) worden bewaard zodra een liedje ze gebruikt.
  */
-const CACHE = 'pianopret-v7';
+const CACHE = 'pianopret-v8';
 const EXTERN = 'pianopret-extern-v1';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'css/themes.css',
@@ -40,12 +40,15 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(e.request, { cache: 'no-cache' })
+      // pagina zelf (navigatie): zonder extra opties ophalen, sommige browsers (Safari/iPad) weigeren die anders
+      (e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request, { cache: 'no-cache' }))
         .then(res => {
           if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
           return res;
         })
-        .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
+        .catch(() => caches.match(e.request, { ignoreSearch: true })
+          .then(r => r || caches.match('index.html'))
+          .then(r => r || fetch(e.request)))
     );
   } else if (EXTERN_HOSTS.includes(url.hostname)) {
     e.respondWith(caches.open(EXTERN).then(c => c.match(e.request.url).then(hit => hit || fetch(e.request).then(res => {

@@ -25,11 +25,15 @@
   <script>
     /* Foutopsporing: open de app met ?debug in het adres. Dan staat er onderin een logboek van het opstarten. */
     (function () {
-      if (!/[?&]debug/.test(location.search)) return;
+      /* Het logboek wordt altijd bewaard (de laatste opstart), zodat diag.html het later kan tonen,
+         ook als deze pagina wit blijft of vastloopt. Alleen met ?debug staat het ook in beeld. */
+      var show = /[?&]debug/.test(location.search);
       var t0 = Date.now(), lines = [], box = null;
       function log(msg) {
         lines.push(((Date.now() - t0) / 1000).toFixed(1) + 's  ' + msg);
-        if (lines.length > 40) lines.shift();
+        if (lines.length > 60) lines.shift();
+        try { localStorage.setItem('pp-bootlog', new Date(t0).toLocaleString() + '\n' + lines.join('\n')); } catch (e) { /* geen opslag */ }
+        if (!show) return;
         if (!box && document.body) {
           box = document.createElement('pre');
           box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45%;overflow:auto;z-index:10000;margin:0;background:rgba(0,0,0,.85);color:#9f9;font:12px/1.35 Menlo,monospace;padding:8px;white-space:pre-wrap;pointer-events:none';
@@ -38,7 +42,7 @@
         if (box) box.textContent = lines.join('\n');
       }
       window.ppLog = log;
-      log('start ' + navigator.userAgent.slice(-40));
+      log('start ' + location.href.split('/').pop() + ' sw=' + ('serviceWorker' in navigator ? (navigator.serviceWorker.controller ? 'actief' : 'ja') : 'nee'));
       window.addEventListener('error', function (e) {
         if (e.target && e.target !== window && e.target.src) log('LAADFOUT ' + e.target.src.split('/').pop());
         else log('FOUT ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno);
@@ -58,7 +62,9 @@
       });
       var frames = 0;
       (function tick() { frames++; requestAnimationFrame(tick); })();
-      setInterval(function () {
+      var beats = 0;
+      var hb = setInterval(function () {
+        if (++beats > 15 && !show) { clearInterval(hb); return; }
         var act = document.querySelector('.screen.active');
         var ov = Array.prototype.map.call(document.querySelectorAll('.overlay:not(.hidden), form:not(.hidden).card'), function (o) { return o.id; }).join(',');
         if (ov) log('open vensters: ' + ov);
