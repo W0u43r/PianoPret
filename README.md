@@ -21,6 +21,17 @@ Pianopret krijgt dan een eigen venster en een icoon in het Dock/Launchpad, en we
 
 Geen keyboard bij de hand? Speel met het computertoetsenbord (A = C, S = D, D = E …, Z/X = octaaf lager/hoger) of klik op de toetsen in beeld.
 
+## Op de iPad
+
+Safari en Chrome op de iPad kunnen geen MIDI lezen. Gebruik daarom de app **MIDIWeb** (App Store).
+
+1. Sluit het keyboard aan met een kabel van USB-C naar USB-B, of met een adapter van USB-C naar USB-A en de gewone kabel. Die moet goed recht en vast zitten: een losse of scheve adapter geeft een wisselende verbinding.
+2. Zet het keyboard aan op zijn eigen stroomadapter.
+3. Controle: werkt het keyboard in GarageBand? Dan ziet de iPad het.
+4. Open in MIDIWeb `w0u43r.github.io/PianoPret/`. Rechtsboven staat dan "MIDIWeb Out, MIDIWeb In verbonden".
+
+Werkt iets niet, open dan `w0u43r.github.io/PianoPret/diag.html`. Die pagina test het apparaat (JavaScript, opslag, MIDI, toetsen) en toont het logboek van de laatste keer dat Pianopret opstartte. Met `?debug` achter het adres staat dat logboek ook live in beeld.
+
 ## Eigen liedjes (MIDI en MusicXML)
 Bij **Vrij spelen** → *Liedje toevoegen* kies je een bestand of sleep je het in het venster: `.mid`, `.midi`, `.mxl` of `.musicxml`.
 Per partij kies je rechterhand, linkerhand, splitsen bij C4, begeleiding (speelt de app) of niet gebruiken.
