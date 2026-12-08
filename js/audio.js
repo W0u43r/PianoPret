@@ -40,23 +40,62 @@
     return loading;
   }
 
-  function init() {
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -18;
-      comp.ratio.value = 3;
-      comp.connect(ctx.destination);
-      out = ctx.createGain();
-      out.gain.value = 0.9;
-      out.connect(comp);
-      accBus = ctx.createGain(); accBus.gain.value = vol.acc; accBus.connect(out);
-      userBus = ctx.createGain(); userBus.gain.value = vol.user; userBus.connect(out);
-      clickBus = ctx.createGain(); clickBus.gain.value = vol.click; clickBus.connect(out);
-      loadPiano();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
+  function build() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 3;
+    comp.connect(ctx.destination);
+    out = ctx.createGain();
+    out.gain.value = 0.9;
+    out.connect(comp);
+    accBus = ctx.createGain(); accBus.gain.value = vol.acc; accBus.connect(out);
+    userBus = ctx.createGain(); userBus.gain.value = vol.user; userBus.connect(out);
+    clickBus = ctx.createGain(); clickBus.gain.value = vol.click; clickBus.connect(out);
+    try { ctx.onstatechange = () => log('geluid: ' + ctx.state); } catch (e) { /* niet overal */ }
   }
+
+  function init() {
+    if (!ctx) { build(); loadPiano(); }
+    if (ctx.state !== 'running') wake(true);
+  }
+
+  /* Na het vergrendelen van de iPad (of een telefoontje, of even een andere app) zet iOS het geluid
+   * op "onderbroken" en zet het niet vanzelf weer aan. Dan blijft alles stil (begeleiding, metronoom).
+   * Daarom: bij terugkomen en bij elke tik/toets het geluid weer aanzetten. Lukt dat niet, dan bij de
+   * volgende tik een nieuw geluidskanaal maken. De geladen pianoklanken kunnen gewoon mee. */
+  let stale = false, checkTimer = null;
+  const log = m => { if (window.ppLog) window.ppLog(m); };
+  function wake(gesture) {
+    if (!ctx) return;
+    if (ctx.state === 'running') { stale = false; return; }
+    if (gesture && (stale || ctx.state === 'closed')) {
+      log('geluid opnieuw opgestart (was ' + ctx.state + ')');
+      const old = ctx;
+      build();
+      noise = null;
+      if (old.state !== 'closed') old.close().catch(() => {});
+      stale = false;
+    }
+    try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* toch proberen we het straks opnieuw */ }
+    if (gesture) unlock();
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => { if (ctx.state !== 'running') stale = true; }, 500);
+  }
+  // iOS zet het geluid pas echt aan als er tijdens een tik iets klinkt: een heel kort stil geluidje.
+  function unlock() {
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (e) { /* niet erg */ }
+  }
+  ['pointerdown', 'touchend', 'keydown', 'mousedown'].forEach(k =>
+    document.addEventListener(k, () => wake(true), { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(false); });
+  window.addEventListener('pageshow', () => wake(false));
+  window.addEventListener('focus', () => wake(false));
 
   const freq = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -270,6 +309,8 @@
     accNote: (midi, v, program) => program === 'drums' ? drum(midi, v, accBus)
       : program ? instVoice(program, midi, v, accBus) : voice(midi, v, accBus),
     loadInstrument,
+    wake: () => wake(false),
+    state: () => (ctx ? ctx.state : 'nog niet gestart'),
     userNote: (midi, v) => voice(midi, v, userBus)
   };
 })();
