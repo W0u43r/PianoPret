@@ -464,24 +464,16 @@ kbd {
 .error { color: var(--bad); font-weight: var(--w-strong); min-height: 1em; margin: 8px 0 0; }
 
 /* ---------- Spelen ---------- */
-/* Spelbalk: links de knoppen en de titel, in het midden welke toets je speelt (groot),
-   rechts de score met daaronder tempo en begeleiding. */
+/* Spelbalk: één rij. Links de knoppen en de titel, rechts de score, tempo en begeleiding.
+   Welke toets je speelt staat al in de bladmuziek en de vallende noten, dus daar is geen tekst voor. */
 .play-bar {
-  display: grid; align-items: center; column-gap: 16px; row-gap: 6px;
-  grid-template-columns: auto minmax(140px, auto) 1fr auto;
-  grid-template-areas: "btns title hint score" "btns title hint controls";
-  grid-template-rows: 32px 30px;   /* vaste hoogte: anders springt de bladmuziek als de aanwijzing langer wordt */
-  padding: 8px 16px; background: var(--playbar-bg); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+  padding: 6px 16px; background: var(--playbar-bg); border-bottom: 1px solid var(--line);
 }
-.play-btns { grid-area: btns; display: flex; gap: 8px; }
-.play-bar .play-title { grid-area: title; }
-.play-bar .hint { grid-area: hint; line-height: 31px; max-height: 68px; overflow: hidden; }
-.play-bar .live-score { grid-area: score; justify-self: end; }
-.play-bar .controls { grid-area: controls; justify-self: end; }
-@media (max-width: 760px) {
-  .play-bar { grid-template-columns: auto 1fr; grid-template-rows: auto 64px auto auto; grid-template-areas: "btns title" "hint hint" "score score" "controls controls"; }
-  .play-bar .live-score, .play-bar .controls { justify-self: center; }
-}
+.play-btns { display: flex; gap: 8px; }
+.play-bar .hint { display: none; }
+.play-bar .play-title { flex: 1; min-width: 140px; }
+.play-bar .play-title .progress { max-width: 260px; }
 .icon-btn {
   width: 42px; height: 42px; display: grid; place-items: center; flex: none;
   border-radius: max(4px, min(var(--btn-radius), 21px)); border: 1px solid var(--line); background: var(--card); color: var(--ink);
