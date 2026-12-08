@@ -22,6 +22,52 @@
       } catch (x) { /* niets */ }
     });
   </script>
+  <script>
+    /* Foutopsporing: open de app met ?debug in het adres. Dan staat er onderin een logboek van het opstarten. */
+    (function () {
+      if (!/[?&]debug/.test(location.search)) return;
+      var t0 = Date.now(), lines = [], box = null;
+      function log(msg) {
+        lines.push(((Date.now() - t0) / 1000).toFixed(1) + 's  ' + msg);
+        if (lines.length > 40) lines.shift();
+        if (!box && document.body) {
+          box = document.createElement('pre');
+          box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45%;overflow:auto;z-index:10000;margin:0;background:rgba(0,0,0,.85);color:#9f9;font:12px/1.35 Menlo,monospace;padding:8px;white-space:pre-wrap;pointer-events:none';
+          document.body.appendChild(box);
+        }
+        if (box) box.textContent = lines.join('\n');
+      }
+      window.ppLog = log;
+      log('start ' + navigator.userAgent.slice(-40));
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target !== window && e.target.src) log('LAADFOUT ' + e.target.src.split('/').pop());
+        else log('FOUT ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { log('PROMISE-FOUT ' + (e.reason && (e.reason.message || e.reason))); });
+      document.addEventListener('load', function (e) { if (e.target.tagName === 'SCRIPT') log('geladen ' + e.target.src.split('/').pop()); }, true);
+      document.addEventListener('DOMContentLoaded', function () { log('pagina opgebouwd'); });
+      window.addEventListener('load', function () { log('alles geladen'); });
+      ['error', 'warn'].forEach(function (k) {
+        var o = console[k];
+        console[k] = function () { log(k.toUpperCase() + ' ' + Array.prototype.join.call(arguments, ' ')); o.apply(console, arguments); };
+      });
+      ['touchstart', 'pointerdown', 'click'].forEach(function (k) {
+        document.addEventListener(k, function (e) {
+          var el = e.target; log(k + ' op ' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''));
+        }, true);
+      });
+      var frames = 0;
+      (function tick() { frames++; requestAnimationFrame(tick); })();
+      setInterval(function () {
+        var act = document.querySelector('.screen.active');
+        var ov = Array.prototype.map.call(document.querySelectorAll('.overlay:not(.hidden), form:not(.hidden).card'), function (o) { return o.id; }).join(',');
+        if (ov) log('open vensters: ' + ov);
+        log('leeft: ' + frames + ' beeldjes, scherm=' + (act ? act.id : 'GEEN') + ', app=' + (window.__pianopret ? 'klaar' : 'nog niet') +
+            ', midi=' + (document.querySelector('#midi-status .label') || {}).textContent);
+        frames = 0;
+      }, 2000);
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/themes.css">
   <script>
