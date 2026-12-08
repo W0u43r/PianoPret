@@ -27,16 +27,15 @@
     },
     hl: {
       id: 'hl', icon: '↕️', name: 'Hoger of lager',
-      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag – en hoe ver? Je hebt drie levens.',
-      options: [['ask', 'Wat raad je', [['dir', 'Hoger of lager'], ['dist', '+ Afstand']]]],
-      key: o => 'hl|' + o.diff + (o.ask === 'dist' ? '|afstand' : ''),
+      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag, en hoe ver? Je hebt drie hartjes.',
+      options: [],
+      key: o => 'hl|' + o.diff + '|afstand',
       unit: 'goed',
       range: () => [48, 84],
       labels: () => false,
       help(o) {
-        if (o.ask === 'dist') return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel stapjes (1 t/m 7).') +
-          ' Je telt alleen witte toetsen: C → D is 1 stapje, C → E 2, C → hoge C 7. Een punt voor de richting en een punt voor de afstand.';
-        return o.diff === 'easy' ? 'De noten liggen ver uit elkaar.' : o.diff === 'normal' ? 'De noten liggen dichter bij elkaar.' : 'Soms maar één toets verschil!';
+        return (o.diff === 'easy' ? 'Afstand: dichtbij of ver.' : o.diff === 'normal' ? 'Afstand: dichtbij, middel of ver.' : 'Afstand: precies hoeveel stapjes (1 t/m 7).') +
+          ' Je telt alleen witte toetsen: C → D is 1 stapje, C → E 2, C → hoge C 7. Een punt voor de richting en een punt voor de afstand; fout kost een hartje.';
       }
     },
     simon: {
@@ -258,7 +257,7 @@
   }
   const WHITE = whites(48, 84);
   function startHL() {
-    const withDist = opts.ask === 'dist';
+    const withDist = true;   // altijd: eerst hoger of lager, dan hoe ver
     const [lo, hi] = opts.diff === 'easy' ? [5, 12] : opts.diff === 'normal' ? [2, 7] : [1, 4];
     const dists = withDist ? distChoices() : null;
     const st = { timers: [], voices: [], score: 0, lives: 3, a: null, b: null, phase: 'listen', up: null };
@@ -349,7 +348,7 @@
       const right = n >= d[3] && n <= d[4];
       document.querySelector(`#game-prompt .dist-btn[data-d="${id}"]`).classList.add(right ? 'right' : 'wrong');
       if (!right) { const ok = dists.find(x => n >= x[3] && n <= x[4]); const el = ok && document.querySelector(`#game-prompt .dist-btn[data-d="${ok[0]}"]`); if (el) el.classList.add('right'); }
-      if (right) st.score++;
+      if (right) st.score++; else st.lives--;
       reveal(right && st.dirRight);
       setMsg(`${right ? 'Goed! ' : ''}${n} ${n === 1 ? 'stapje' : 'stapjes'} ${dirText()} (witte toetsen)`, right ? 'good' : 'bad');
       next();
