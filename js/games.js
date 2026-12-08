@@ -185,7 +185,12 @@
     const v = deps.play(n);
     if (v) { st.voices.push(v); later(() => v.stop(), ms || 800); }
   }
-  function replayBtn(label) { return `<button class="btn ghost replay" id="game-replay">🔊 ${label || 'Nog eens horen'}</button>`; }
+  // De laagste toetsen van het keyboard (C2–B2, helemaal links) of de spatiebalk = nog eens horen.
+  const REPLAY_BELOW = 48;
+  function replayBtn(label) {
+    return `<button class="btn ghost replay" id="game-replay">🔊 ${label || 'Nog eens horen'}</button>` +
+      `<div class="replay-hint">of druk op een van de laagste toetsen (helemaal links) of op de spatiebalk</div>`;
+  }
 
   /* ---------------- Op het gehoor ---------------- */
   function startEar() {
@@ -203,6 +208,7 @@
       upd();
       $('#game-prompt').innerHTML = `<div class="big-letter">🎧</div><div class="clef-name">Welke toets hoor je?</div>` + replayBtn();
       $('#game-replay').onclick = hear;
+      st.replay = hear;
       setMsg('Luister goed…');
       st.busy = false;
       later(hear, 300);
@@ -264,6 +270,7 @@
         `<button class="hl-btn" data-a="up">⬆️<span>Hoger</span></button></div>` + replayBtn('Nog eens horen');
       document.querySelectorAll('#game-prompt .hl-btn').forEach(b => { b.onclick = () => answer(b.dataset.a === 'up'); });
       $('#game-replay').onclick = () => { if (st.phase === 'answer') playPair(); };
+      st.replay = () => { if (st.phase === 'answer') playPair(); };
       setMsg('Luister…');
       upd();
       later(playPair, 400);
@@ -281,7 +288,7 @@
       if (st.lives <= 0) later(() => end(st.score, { good: st.score }), 1500);
       else later(ask, 1500);
     };
-    // pianotoets: linkerhelft = lager, rechterhelft = hoger
+    // pianotoets: linkerhelft = lager, rechterhelft = hoger (de laagste toetsen zijn voor nog eens horen)
     st.note = n => answer(n >= 66);
     $('#game-prompt').innerHTML = '<div class="big-letter">Klaar?</div>';
     setMsg('Antwoord met de knoppen, of met je keyboard: links = lager, rechts = hoger.');
@@ -354,8 +361,16 @@
     }
     // startscherm: een toets op het keyboard start het spel
     if (!$('#game-start').classList.contains('hidden')) { start(); return; }
+    if (cur && cur.replay && n < REPLAY_BELOW && !cur.over) { cur.replay(); return; }
     if (cur && cur.note) cur.note(n);
   }
+  // spatiebalk = nog eens horen
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || !$('#screen-game').classList.contains('active') || !cur || !cur.replay || cur.over) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    e.preventDefault();
+    if (!e.repeat) cur.replay();
+  });
 
   function init(d) {
     deps = d;

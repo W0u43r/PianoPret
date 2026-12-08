@@ -698,3 +698,4 @@ kbd {
 .hl-btn:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-2px); }
 .hl-btn:disabled { opacity: .45; cursor: default; }
 .replay { margin-top: 12px; }
+.replay-hint { color: var(--muted); font-size: 13px; margin-top: 4px; text-align: center; }
