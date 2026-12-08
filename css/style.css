@@ -113,6 +113,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* tikken direct laten reageren (geen wachttijd voor dubbeltik-zoom op iPad) */
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body {
   font-family: var(--font);
   font-weight: var(--w-text);

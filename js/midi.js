@@ -1,4 +1,4 @@
-/* Pianopret – MIDI-invoer via de Web MIDI API (Chrome en Edge).
+/* Pianopret – MIDI-invoer via de Web MIDI API (Chrome en Edge; op de iPad via de app Web MIDI Browser).
  * Na slaapstand of als je even weg bent geweest, kan Chrome de verbinding kwijtraken zonder
  * dat te melden. Daarom vraagt de app bij terugkomen een nieuwe verbinding aan (reconnect).
  */
@@ -10,13 +10,33 @@
   const noteCbs = [];
   const bound = new Set();   // invoer waar onze luisteraar op zit
   let busy = null;
+  let poll = null;           // blijft zoeken zolang er geen keyboard is (niet elke browser meldt het insteken)
+
+  // Lijst met invoer. Oudere MIDI-versies (o.a. in iPad-apps) geven inputs als functie of als lijst i.p.v. Map.
+  function listInputs(a) {
+    let ins = a.inputs;
+    if (typeof ins === 'function') { try { ins = ins.call(a); } catch (e) { ins = []; } }
+    if (!ins) return [];
+    if (Array.isArray(ins)) return ins;
+    if (typeof ins.values === 'function') return Array.from(ins.values());
+    const out = [];
+    if (typeof ins.forEach === 'function') ins.forEach(v => out.push(v));
+    else Object.keys(ins).forEach(k => out.push(ins[k]));
+    return out;
+  }
+  // De iPad-app zet de MIDI-functie soms pas iets later klaar: even wachten.
+  async function waitForApi() {
+    for (let i = 0; i < 20 && !navigator.requestMIDIAccess; i++) await new Promise(r => setTimeout(r, 150));
+    return !!navigator.requestMIDIAccess;
+  }
 
   function emit(type, note, vel) {
     noteCbs.forEach(cb => cb(type, note, vel));
   }
 
   function handle(e) {
-    const [st, d1, d2] = e.data;
+    const d = e.data || [];
+    const st = d[0], d1 = d[1], d2 = d[2];
     const cmd = st & 0xf0;
     if (cmd === 0x90 && d2 > 0) emit('on', d1, d2);
     else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) emit('off', d1, 0);
@@ -30,29 +50,38 @@
   function refresh() {
     if (!access) return;
     unbindAll();
-    const inputs = Array.from(access.inputs.values()).filter(i => i.state !== 'disconnected');
+    const inputs = listInputs(access).filter(i => i && i.state !== 'disconnected');
     inputs.forEach(i => {
       i.onmidimessage = handle;
       bound.add(i);
-      if (i.open) i.open().catch(() => {});
+      if (typeof i.open === 'function') { try { const r = i.open(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* oud */ } }
     });
     if (inputs.length) {
-      statusCb({ ok: true, msg: inputs.map(i => i.name).join(', ') + ' verbonden' });
+      stopPoll();
+      statusCb({ ok: true, msg: inputs.map(i => i.name || 'Keyboard').join(', ') + ' verbonden' });
     } else {
       statusCb({ ok: false, msg: 'Geen keyboard gevonden' });
+      startPoll();
     }
   }
 
+  function stopPoll() { if (poll) { clearInterval(poll); poll = null; } }
+  function startPoll() {
+    if (poll) return;
+    let n = 0;
+    poll = setInterval(() => { n++; if (n % 3 === 0) reconnect(); else refresh(); }, 2000);
+  }
+
   async function connect() {
-    if (!navigator.requestMIDIAccess) {
-      statusCb({ ok: false, msg: 'Deze browser kan geen MIDI – gebruik Chrome of Edge' });
+    if (!(await waitForApi())) {
+      statusCb({ ok: false, msg: 'Deze browser kan geen MIDI – gebruik Chrome of Edge (iPad: Web MIDI Browser)' });
       return;
     }
     try {
       const fresh = await navigator.requestMIDIAccess();
       if (access && access !== fresh) access.onstatechange = null;
       access = fresh;
-      access.onstatechange = refresh;
+      try { access.onstatechange = refresh; } catch (e) { /* niet overal */ }
       refresh();
     } catch (err) {
       statusCb({ ok: false, msg: 'Geen toegang tot MIDI (toestemming geweigerd?)' });

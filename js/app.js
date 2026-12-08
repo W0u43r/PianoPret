@@ -1572,10 +1572,12 @@
 
   Sheet.attach($('#sheet'));
 
+  let lite = false;   // eenvoudiger tekenen op een trager apparaat
   function layout() {
     const r = cv.parentElement.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const dpr = window.devicePixelRatio || 1;
+    // Scherpte: hooguit 2× (iPad/retina); loopt het beeld traag, dan 1× zodat het soepel blijft.
+    const dpr = lite ? 1 : Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.height;
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
@@ -1829,9 +1831,17 @@
       else if (isTarget) fill = c.target;
       cx.save();
       if (isTarget) {
+        // gloed als een paar doorschijnende randen (shadowBlur is op de iPad veel te zwaar)
         const pulse = game.waiting ? 0.5 + 0.5 * Math.sin(now / 180) : 1;
-        cx.shadowColor = c.glow;
-        cx.shadowBlur = 14 + 12 * pulse;
+        const g = 4 + 6 * pulse;
+        cx.fillStyle = c.glow;
+        for (let i = 3; i >= 1; i--) {
+          const e = g * i / 3;
+          cx.globalAlpha = 0.22;
+          roundRect(x - e, y - e, w + e * 2, h + e * 2, 8 + e);
+          cx.fill();
+        }
+        cx.globalAlpha = 1;
       }
       roundRect(x, y, w, h, 8);
       cx.fillStyle = fill;
@@ -1951,11 +1961,18 @@
   let last = performance.now();
   // Een fout in één beeldje mag de app nooit laten vastlopen: de lus gaat altijd door.
   let loopErrors = 0;
+  let slow = 0, last0 = performance.now();
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (!$('#screen-play').classList.contains('active')) return;
+    if (!$('#screen-play').classList.contains('active')) { slow = 0; return; }
+    // Haalt het apparaat structureel minder dan ~35 beeldjes per seconde, teken dan minder scherp.
+    if (!lite && dt > 0) {
+      slow = (now - last0 > 28) ? slow + 1 : Math.max(0, slow - 2);
+      if (slow > 90) { lite = true; layout(); }
+    }
+    last0 = now;
     try { update(dt); } catch (err) { reportLoopError(err); }
     try { draw(now, dt); } catch (err) { reportLoopError(err); }
   }
