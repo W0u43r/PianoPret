@@ -532,9 +532,14 @@ kbd {
   display: inline-block; margin-top: 16px; font-weight: var(--w-strong); font-size: 18px; color: var(--ink);
   background: var(--card); border: 1px solid var(--line); padding: 6px 16px; border-radius: 999px; box-shadow: var(--shadow-pop);
 }
-.countin.clock > div {
+/* De cijfers staan altijd op een eigen rondje: los van de achtergrond (bladmuziek blijft wit, ook in donkere modus). */
+.countin > div {
   width: 140px; height: 140px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
-  background: var(--accent-soft); border: 6px solid var(--accent); font-size: 80px; text-shadow: none;
+  background: var(--card); border: 6px solid var(--line-strong); box-shadow: var(--shadow-pop);
+  font-size: 84px; text-shadow: none;
+}
+.countin.clock > div {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); border-color: var(--accent); font-size: 80px;
   animation: tick 1s ease-in-out infinite;
 }
 @keyframes tick { 0% { transform: scale(1.08); } 30% { transform: scale(1); } }
