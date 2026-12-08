@@ -1,4 +1,4 @@
-/* Pianopret – spelletjes: Noten raden en Simon zegt.
+/* Pianopret – spelletjes: Op het gehoor, Hoger of lager en Simon zegt.
  * Werkt met het keyboard (MIDI), de muis/vinger op het schermtoetsenbord en het computertoetsenbord.
  * app.js geeft de hulpfuncties mee (geluid, punten verwerken, terug naar het menu).
  */
@@ -8,8 +8,6 @@
   const $ = s => document.querySelector(s);
   const isBlack = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
   const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-  const LETTER_IDX = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];   // C=0 … B=6 (♯ hoort bij de letter eronder)
-  const dia = m => Math.floor(m / 12) * 7 + LETTER_IDX[m % 12];
   const whites = (lo, hi) => { const a = []; for (let m = lo; m <= hi; m++) if (!isBlack(m)) a.push(m); return a; };
   const pickFrom = (list, not) => { let x; do { x = list[Math.floor(Math.random() * list.length)]; } while (list.length > 1 && x === not); return x; };
 
@@ -17,20 +15,25 @@
 
   /* ---------------- De spelletjes ---------------- */
   const GAMES = {
-    notes: {
-      id: 'notes', icon: '🔎', name: 'Noten raden',
-      blurb: 'Je ziet een noot. Welke toets is het? Raad er zoveel mogelijk in één minuut.',
-      options: [['view', 'Wat zie je', [['staff', 'Notenbalk'], ['letter', 'Letters']]]],
-      key: o => 'notes|' + o.view + '|' + o.diff,
+    ear: {
+      id: 'ear', icon: '👂', name: 'Op het gehoor',
+      blurb: 'Je hoort een noot. Zoek hem op het keyboard! Na een foute toets hoor je of hij hoger of lager is.',
+      options: [],
+      key: o => 'ear|' + o.diff,
+      unit: 'van 10 in één keer',
+      range: o => (o.diff === 'hard' ? [48, 72] : [60, 72]),
+      labels: o => o.diff === 'easy',
+      help(o) { return o.diff === 'easy' ? 'Vijf toetsen: C D E F G, met namen erop.' : o.diff === 'normal' ? 'Alle witte toetsen van C tot C.' : 'Twee octaven, ook de zwarte toetsen.'; }
+    },
+    hl: {
+      id: 'hl', icon: '↕️', name: 'Hoger of lager',
+      blurb: 'Je hoort twee noten. Ging de tweede omhoog of omlaag? Je hebt drie levens.',
+      options: [],
+      key: o => 'hl|' + o.diff,
       unit: 'goed',
-      range(o) {
-        if (o.view === 'letter') return [48, 83];
-        return o.diff === 'easy' ? [60, 72] : o.diff === 'normal' ? [60, 84] : [41, 84];
-      },
-      help(o) {
-        if (o.view === 'letter') return o.diff === 'hard' ? 'Alle toetsen, ook de zwarte (♯). Elke octaaf is goed.' : o.diff === 'easy' ? 'De letters C, D, E, F en G. Elke octaaf is goed.' : 'Alle witte toetsen: C D E F G A B. Elke octaaf is goed.';
-        return o.diff === 'easy' ? 'Vijf noten vanaf de middelste C (C t/m G), met namen op de toetsen.' : o.diff === 'normal' ? 'Vioolsleutel, van de middelste C tot de hoge A.' : 'Vioolsleutel én bassleutel, ook met hulplijntjes.';
-      }
+      range: () => [48, 84],
+      labels: () => false,
+      help(o) { return o.diff === 'easy' ? 'De noten liggen ver uit elkaar.' : o.diff === 'normal' ? 'De noten liggen dichter bij elkaar.' : 'Soms maar één toets verschil!'; }
     },
     simon: {
       id: 'simon', icon: '🧠', name: 'Simon zegt',
@@ -39,6 +42,7 @@
       key: o => 'simon|' + o.diff,
       unit: 'lang',
       range: () => [60, 72],
+      labels: () => false,
       help(o) { return o.diff === 'easy' ? 'Vijf toetsen: C D E F G.' : o.diff === 'normal' ? 'Alle witte toetsen van C tot C.' : 'Ook de zwarte toetsen, en het gaat sneller.'; }
     }
   };
@@ -101,33 +105,6 @@
     box.addEventListener('pointercancel', up);
   }
 
-  /* ---------------- Notenbalk tekenen (SVG) ---------------- */
-  function staffSvg(m, clef) {
-    const gap = 16, top = 60, W = 260, H = 210;
-    const bottomY = top + 4 * gap;
-    const ref = clef === 'bass' ? dia(43) : dia(64);    // onderste lijn: G2 (bas) of E4 (viool)
-    const d = dia(m);
-    const y = bottomY - (d - ref) * gap / 2;
-    const x = 160;
-    let s = `<svg class="staff" viewBox="0 0 ${W} ${H}" role="img" aria-label="noot op de notenbalk">`;
-    for (let i = 0; i < 5; i++) s += `<line x1="10" x2="${W - 10}" y1="${top + i * gap}" y2="${top + i * gap}" />`;
-    // sleutel
-    s += clef === 'bass'
-      ? `<text class="clef" x="16" y="${top + gap * 2.15}" font-size="${gap * 3.9}">𝄢</text>`
-      : `<text class="clef" x="12" y="${top + gap * 3.35}" font-size="${gap * 5.4}">𝄞</text>`;
-    // hulplijntjes
-    for (let k = ref - 2; k >= d; k -= 2) { const ly = bottomY - (k - ref) * gap / 2; s += `<line class="ledger" x1="${x - 17}" x2="${x + 17}" y1="${ly}" y2="${ly}" />`; }
-    for (let k = ref + 10; k <= d; k += 2) { const ly = bottomY - (k - ref) * gap / 2; s += `<line class="ledger" x1="${x - 17}" x2="${x + 17}" y1="${ly}" y2="${ly}" />`; }
-    // kruis
-    if (isBlack(m)) s += `<text class="acc" x="${x - 30}" y="${y + 7}" font-size="26">♯</text>`;
-    // noot met steel
-    const up = d < ref + 4;
-    s += `<ellipse class="head" cx="${x}" cy="${y}" rx="9.5" ry="7" transform="rotate(-20 ${x} ${y})" />`;
-    s += up ? `<line class="stem" x1="${x + 8.6}" x2="${x + 8.6}" y1="${y - 2}" y2="${y - 50}" />`
-      : `<line class="stem" x1="${x - 8.6}" x2="${x - 8.6}" y1="${y + 2}" y2="${y + 50}" />`;
-    return s + '</svg>';
-  }
-
   /* ---------------- Algemeen ---------------- */
   function setMsg(text, cls) { const el = $('#game-msg'); el.textContent = text || ''; el.className = 'game-msg' + (cls ? ' ' + cls : ''); }
   function setStats(a, b) { $('#game-score').textContent = a; $('#game-extra').textContent = b || ''; $('#game-extra').classList.toggle('hidden', !b); }
@@ -147,7 +124,7 @@
     $('#game-end').classList.add('hidden');
     $('#game-start').classList.remove('hidden');
     const [lo, hi] = g.range(opts);
-    buildKeyboard(lo, hi, gameId === 'notes' && opts.diff === 'easy' && opts.view === 'staff');
+    buildKeyboard(lo, hi, g.labels(opts));
   }
   function renderStart(g) {
     const seg = (key, label, vals) => `<div class="pick-row"><span>${label}</span><span class="seg" data-key="${key}">` +
@@ -168,7 +145,7 @@
   function openMenuKeep(g) {
     renderStart(g);
     const [lo, hi] = g.range(opts);
-    buildKeyboard(lo, hi, g.id === 'notes' && opts.diff === 'easy' && opts.view === 'staff');
+    buildKeyboard(lo, hi, g.labels(opts));
   }
 
   function start() {
@@ -178,8 +155,8 @@
     if (deps.saveOpts) deps.saveOpts(id, opts);
     $('#game-start').classList.add('hidden');
     $('#game-end').classList.add('hidden');
-    $('#game-sub').textContent = DIFFS.find(d => d[0] === opts.diff)[1] + (id === 'notes' ? ' · ' + (opts.view === 'staff' ? 'Notenbalk' : 'Letters') : '');
-    cur = id === 'notes' ? startNotes() : startSimon();
+    $('#game-sub').textContent = DIFFS.find(d => d[0] === opts.diff)[1];
+    cur = id === 'ear' ? startEar() : id === 'hl' ? startHL() : startSimon();
     cur.g = g;
   }
   function stop() {
@@ -203,65 +180,113 @@
   }
   const later = (fn, ms) => { const t = setTimeout(() => { if (cur && !cur.stopped) fn(); }, ms); cur.timers.push(t); return t; };
 
-  /* ---------------- Noten raden ---------------- */
-  function notesPool() {
-    if (opts.view === 'letter') {
-      const pcs = opts.diff === 'easy' ? [0, 2, 4, 5, 7] : opts.diff === 'normal' ? [0, 2, 4, 5, 7, 9, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-      return pcs.map(pc => ({ pc, m: 60 + pc }));
-    }
-    if (opts.diff === 'easy') return [60, 62, 64, 65, 67].map(m => ({ m, clef: 'treble' }));
-    if (opts.diff === 'normal') return whites(60, 81).map(m => ({ m, clef: 'treble' }));
-    return whites(57, 84).map(m => ({ m, clef: 'treble' })).concat(whites(41, 60).map(m => ({ m, clef: 'bass' })));
+  // een noot laten horen
+  function playNote(st, n, ms) {
+    const v = deps.play(n);
+    if (v) { st.voices.push(v); later(() => v.stop(), ms || 800); }
   }
-  function startNotes() {
-    const st = { timers: [], score: 0, wrong: 0, streak: 0, bestStreak: 0, left: 60, pool: notesPool(), target: null, firstTry: true };
-    const show = () => {
-      const prev = st.last || null;
-      st.target = pickFrom(st.pool, prev);
-      if (prev && st.pool.length > 1) while (st.target.m === prev.m) st.target = pickFrom(st.pool, prev);
-      st.firstTry = true;
+  function replayBtn(label) { return `<button class="btn ghost replay" id="game-replay">🔊 ${label || 'Nog eens horen'}</button>`; }
+
+  /* ---------------- Op het gehoor ---------------- */
+  function startEar() {
+    const pool = opts.diff === 'easy' ? [60, 62, 64, 65, 67] : opts.diff === 'normal' ? whites(60, 72) : (() => { const a = []; for (let m = 48; m <= 72; m++) a.push(m); return a; })();
+    const ROUNDS = 10;
+    const st = { timers: [], voices: [], round: 0, score: 0, found: 0, tries: 0, target: null, busy: true };
+    const upd = () => setStats(`✔ ${st.score}`, `${Math.min(st.round, ROUNDS)}/${ROUNDS}`);
+    const hear = () => { if (st.target != null) playNote(st, st.target, 900); };
+    const ask = () => {
+      if (st.round >= ROUNDS) { end(st.score, { good: st.found }); return; }
+      st.round++;
+      st.tries = 0;
+      st.target = pickFrom(pool, st.target);
       unmarkAll('target');
-      const t = st.target;
-      $('#game-prompt').innerHTML = opts.view === 'letter'
-        ? `<div class="big-letter">${NAMES[t.pc]}</div>`
-        : staffSvg(t.m, t.clef) + (t.clef === 'bass' ? '<div class="clef-name">bassleutel</div>' : '');
-      $('#game-prompt').classList.remove('pop'); void $('#game-prompt').offsetWidth; $('#game-prompt').classList.add('pop');
+      upd();
+      $('#game-prompt').innerHTML = `<div class="big-letter">🎧</div><div class="clef-name">Welke toets hoor je?</div>` + replayBtn();
+      $('#game-replay').onclick = hear;
+      setMsg('Luister goed…');
+      st.busy = false;
+      later(hear, 300);
     };
-    const upd = () => setStats(`✔ ${st.score}`, `⏱ ${st.left}s`);
     st.note = n => {
-      if (st.over || !st.target) return;
-      const t = st.target;
-      const ok = opts.view === 'letter' ? ((n % 12) + 12) % 12 === t.pc : n === t.m;
-      if (ok) {
-        mark(n, 'good', 300);
-        unmarkAll('target');
-        if (st.firstTry) { st.score++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); setMsg(st.streak >= 5 ? `🔥 ${st.streak} op rij!` : 'Goed!', 'good'); }
-        else setMsg('Ja, die is het.', '');
+      if (st.over || st.busy) return;
+      if (n === st.target) {
+        mark(n, 'good', 500);
+        if (st.tries === 0) { st.score++; setMsg('Goed! In één keer! 🎉', 'good'); }
+        else setMsg('Gevonden!', 'good');
+        st.found++;
+        st.busy = true;
         upd();
-        st.last = t;
-        st.target = null;          // tot de volgende noot verschijnt telt een toets niet
-        later(show, 220);
+        later(ask, 1100);
       } else {
         mark(n, 'bad', 400);
-        st.wrong++;
-        st.streak = 0;
-        st.firstTry = false;
-        // laat zien welke toets het wel is
-        const hintN = opts.view === 'letter' ? 60 + t.pc : t.m;
-        mark(hintN, 'target');
-        setMsg('Niet goed – de juiste toets licht op.', 'bad');
+        st.tries++;
+        if (st.tries >= 3) {
+          st.busy = true;
+          mark(st.target, 'target');
+          setMsg('Deze was het – luister nog eens.', 'bad');
+          later(hear, 500);
+          later(ask, 2200);
+        } else {
+          setMsg(n < st.target ? 'Hoger ⬆️' : 'Lager ⬇️', 'bad');
+          later(hear, 650);
+        }
       }
     };
-    st.tick = setInterval(() => {
-      st.left--;
-      upd();
-      if (st.left <= 0) end(st.score, { wrong: st.wrong, bestStreak: st.bestStreak, good: st.score });
-    }, 1000);
-    // even aftellen
     $('#game-prompt').innerHTML = '<div class="big-letter">Klaar?</div>';
-    setMsg('Speel de noot die je ziet.');
     upd();
-    st.timers.push(setTimeout(show, 900));
+    st.timers.push(setTimeout(ask, 700));
+    return st;
+  }
+
+  /* ---------------- Hoger of lager ---------------- */
+  function startHL() {
+    const [lo, hi] = opts.diff === 'easy' ? [5, 12] : opts.diff === 'normal' ? [2, 7] : [1, 4];
+    const st = { timers: [], voices: [], score: 0, lives: 3, a: null, b: null, phase: 'listen' };
+    const hearts = () => '❤️'.repeat(st.lives) + '🤍'.repeat(3 - st.lives);
+    const upd = () => setStats(`✔ ${st.score}`, hearts());
+    const playPair = () => {
+      st.phase = 'listen';
+      setButtons(false);
+      playNote(st, st.a, 650);
+      later(() => playNote(st, st.b, 650), 850);
+      later(() => { st.phase = 'answer'; setButtons(true); setMsg('Ging hij omhoog of omlaag?'); }, 1550);
+    };
+    const setButtons = on => document.querySelectorAll('#game-prompt .hl-btn').forEach(b => { b.disabled = !on; });
+    const ask = () => {
+      unmarkAll('lit'); unmarkAll('good'); unmarkAll('bad');
+      const step = lo + Math.floor(Math.random() * (hi - lo + 1));
+      const up = Math.random() < 0.5;
+      const a = 55 + Math.floor(Math.random() * 18);   // G3 … C5
+      st.a = a;
+      st.b = up ? a + step : a - step;
+      $('#game-prompt').innerHTML =
+        `<div class="hl-row"><button class="hl-btn" data-a="down">⬇️<span>Lager</span></button>` +
+        `<button class="hl-btn" data-a="up">⬆️<span>Hoger</span></button></div>` + replayBtn('Nog eens horen');
+      document.querySelectorAll('#game-prompt .hl-btn').forEach(b => { b.onclick = () => answer(b.dataset.a === 'up'); });
+      $('#game-replay').onclick = () => { if (st.phase === 'answer') playPair(); };
+      setMsg('Luister…');
+      upd();
+      later(playPair, 400);
+    };
+    const answer = up => {
+      if (st.over || st.phase !== 'answer') return;
+      st.phase = 'wait';
+      setButtons(false);
+      const right = (st.b > st.a) === up;
+      mark(st.a, 'lit');
+      mark(st.b, right ? 'good' : 'bad');
+      if (right) { st.score++; setMsg(`Goed! Hij ging ${st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️'}`, 'good'); }
+      else { st.lives--; setMsg(`Nee, hij ging ${st.b > st.a ? 'omhoog ⬆️' : 'omlaag ⬇️'}`, 'bad'); }
+      upd();
+      if (st.lives <= 0) later(() => end(st.score, { good: st.score }), 1500);
+      else later(ask, 1500);
+    };
+    // pianotoets: linkerhelft = lager, rechterhelft = hoger
+    st.note = n => answer(n >= 66);
+    $('#game-prompt').innerHTML = '<div class="big-letter">Klaar?</div>';
+    setMsg('Antwoord met de knoppen, of met je keyboard: links = lager, rechts = hoger.');
+    upd();
+    st.timers.push(setTimeout(ask, 1200));
     return st;
   }
 

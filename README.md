@@ -36,14 +36,11 @@ Werkt iets niet, open dan `w0u43r.github.io/PianoPret/diag.html`. Die pagina tes
 
 Onder het tabblad **Spelletjes**:
 
-- **Noten raden**: je ziet een noot op de notenbalk (of een letter) en speelt die toets. Je hebt één minuut om er zoveel mogelijk te raden.
-  - Makkelijk: C–G met namen op de toetsen.
-  - Normaal: vioolsleutel C4–A5.
-  - Moeilijk: vioolsleutel én bassleutel.
-  - Bij Letters is elke octaaf goed; op Moeilijk zitten ook de zwarte toetsen erbij.
+- **Op het gehoor**: je hoort een noot en zoekt hem op het keyboard. Na een foute toets hoor je of hij hoger of lager is. Er zijn 10 noten per ronde, en je punten komen van de noten die je in één keer vindt.
+- **Hoger of lager**: je hoort twee noten en kiest of de tweede omhoog of omlaag ging. Dat kan met de knoppen of met je keyboard (links = lager, rechts = hoger). Je hebt drie levens.
 - **Simon zegt**: de app speelt een reeks toetsen voor en jij speelt ze na. Elke ronde komt er één bij.
 
-Elke goede noot levert punten op (Normaal ×1,5, Moeilijk ×2), met een record per moeilijkheid en prestaties. Je kiest en start met de pianotoetsen. Records worden ook gesynchroniseerd.
+Elk spelletje heeft drie moeilijkheden (Makkelijk, Normaal, Moeilijk), een record per moeilijkheid en prestaties. Punten: Normaal ×1,5, Moeilijk ×2. Je kiest en start met de pianotoetsen.
 
 ## Voortgang synchroniseren (iPad ↔ computer)
 

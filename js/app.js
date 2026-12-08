@@ -258,7 +258,7 @@
         `<button class="profile-open"><span class="avatar">${p.emoji}</span>` +
         `<span class="pname">${esc(p.name)}</span><span class="pstars">⭐ ${totalStars(p)} · niveau ${p.xp != null ? Rewards.levelOf(p.xp).level : 1}</span></button>` +
         `<button class="profile-del" title="Profiel verwijderen">×</button>`;
-      card.querySelector('.profile-open').onclick = () => { Snd.init(); store.current = p.id; save(); openSongs(); };
+      card.querySelector('.profile-open').onclick = () => { Snd.init(); scrollPathOnce = true; store.current = p.id; save(); openSongs(); };
       card.querySelector('.profile-del').onclick = () => {
         if (confirm(`Profiel "${p.name}" en alle sterren verwijderen?`)) {
           store.profiles = store.profiles.filter(x => x.id !== p.id);
@@ -438,8 +438,12 @@
   // Punten en record voor een gespeeld spelletje; geeft de tekst voor het eindscherm terug.
   function finishGame(r) {
     const p = profile();
-    let html = `<div class="game-result"><h2>${r.game === 'simon' ? (r.score ? 'Je onthield er' : 'Volgende keer beter!') : 'Tijd is om!'}</h2>` +
-      `<div class="big">${r.score}</div><div class="muted">${r.game === 'simon' ? (r.score === 1 ? 'noot' : 'noten') + ' op een rij' : 'noten goed geraden' + (r.wrong ? ` · ${r.wrong} fout` : '')}</div>`;
+    const T = {
+      simon: [r.score ? 'Je onthield er' : 'Volgende keer beter!', (r.score === 1 ? 'noot' : 'noten') + ' op een rij'],
+      ear: [r.score >= 8 ? 'Wat een goede oren!' : 'Klaar!', 'van de 10 in één keer gevonden' + (r.good > r.score ? ` · ${r.good} gevonden in totaal` : '')],
+      hl: [r.score >= 10 ? 'Super gehoord!' : 'Je levens zijn op', r.score === 1 ? 'keer goed' : 'keer goed']
+    }[r.game] || ['Klaar!', ''];
+    let html = `<div class="game-result"><h2>${T[0]}</h2><div class="big">${r.score}</div><div class="muted">${T[1]}</div>`;
     if (!p) return html + '</div>';
     ensureRewards(p);
     p.games = p.games || {};
@@ -560,12 +564,17 @@
     }
     // naar de huidige stap scrollen (alleen dit scherm, niet de pagina eromheen)
     const cur = box.querySelector('.step.current');
-    if (cur && !DEMO) {
+    if (cur && !DEMO && scrollPathOnce) {
+      scrollPathOnce = false;
       const sc = $('#screen-songs');
       const y = cur.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
       sc.scrollTop = Math.max(0, y - sc.clientHeight / 2);
     }
   }
+
+  // Alleen naar de huidige stap springen als je een speler kiest of terugkomt uit een les,
+  // niet bij elk bijwerken van het scherm (zoals na synchroniseren).
+  let scrollPathOnce = true;
 
   function renderFree(p) {
     const list = $('#song-list');
@@ -1587,6 +1596,7 @@
   function leavePlay() {
     bankPractice();
     const tab = backTab();
+    if (tab === 'path') scrollPathOnce = true;
     if (game) { game.running = false; stopAccompaniment(); }
     game = null;
     $('#tempo').disabled = false;
@@ -2147,7 +2157,10 @@
     localStorage.setItem(STORE_KEY, JSON.stringify(store));   // zonder opnieuw te synchroniseren
     const active = document.querySelector('.screen.active');
     if (active && active.id === 'screen-profiles') renderProfiles();
-    else if (active && active.id === 'screen-songs') { if (profile()) openHome(); else { renderProfiles(); show('screen-profiles'); } }
+    else if (active && active.id === 'screen-songs') {
+      const sc = $('#screen-songs'), top = sc.scrollTop;
+      if (profile()) { openHome(); sc.scrollTop = top; } else { renderProfiles(); show('screen-profiles'); }
+    }
   }
   function runSync(manual) {
     if (DEMO || !Sync.linked()) { syncUi(''); return Promise.resolve(); }
