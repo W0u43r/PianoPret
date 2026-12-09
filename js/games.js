@@ -1,4 +1,4 @@
-/* Pianopret – spelletjes: Op het gehoor, Hoger of lager en Simon zegt.
+/* Pianopret – spelletjes: Noten lezen, Op het gehoor, Hoger of lager en Simon zegt.
  * Werkt met het keyboard (MIDI), de muis/vinger op het schermtoetsenbord en het computertoetsenbord.
  * app.js geeft de hulpfuncties mee (geluid, punten verwerken, terug naar het menu).
  */
@@ -8,6 +8,8 @@
   const $ = s => document.querySelector(s);
   const isBlack = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
   const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const LETTER_IDX = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];   // C=0 … B=6
+  const dia = m => Math.floor(m / 12) * 7 + LETTER_IDX[((m % 12) + 12) % 12];
   const whites = (lo, hi) => { const a = []; for (let m = lo; m <= hi; m++) if (!isBlack(m)) a.push(m); return a; };
   const pickFrom = (list, not) => { let x; do { x = list[Math.floor(Math.random() * list.length)]; } while (list.length > 1 && x === not); return x; };
 
@@ -15,6 +17,27 @@
 
   /* ---------------- De spelletjes ---------------- */
   const GAMES = {
+    read: {
+      id: 'read', icon: '📖', name: 'Noten lezen',
+      blurb: 'Je ziet noten op de notenbalk. Speel ze! Geen klok: neem rustig de tijd.',
+      options: [
+        ['clef', 'Sleutel', [['g', 'Vioolsleutel'], ['f', 'Bassleutel'], ['gf', 'Allebei']]],
+        ['count', 'Hoeveel', [['1', 'Eén noot'], ['4', 'Rijtje van 4']]]
+      ],
+      key: o => 'read|' + o.clef + '|' + o.count + '|' + o.diff,
+      unit: 'van 20 in één keer',
+      range(o) {
+        const ps = readPool(o).map(t => t.m);
+        return [Math.floor(Math.min(...ps) / 12) * 12, Math.ceil((Math.max(...ps) + 1) / 12) * 12];
+      },
+      labels: o => o.diff === 'easy',
+      help(o) {
+        const r = o.diff === 'easy' ? 'Vijf noten rond je duim, met namen op de schermtoetsen.'
+          : o.diff === 'normal' ? 'Alle noten op de vijf lijnen.' : 'Ook noten met hulplijntjes boven en onder de balk.';
+        return r + (o.count === '4' ? ' Lees het rijtje van links naar rechts, net als in een liedje.' : '') +
+          ' Fout? Dan zie je de naam van de noot; na nog een fout licht de toets op.';
+      }
+    },
     ear: {
       id: 'ear', icon: '👂', name: 'Op het gehoor',
       blurb: 'Je hoort een noot. Zoek hem op het keyboard! Na een foute toets hoor je of hij hoger of lager is.',
@@ -108,6 +131,33 @@
     box.addEventListener('pointercancel', up);
   }
 
+  /* ---------------- Notenbalk tekenen ---------------- */
+  // notes: [{ m, cls, name }] van links naar rechts
+  function staffSvg(notes, clef) {
+    const gap = 16, top = 60, H = 210, step = 70, x0 = 130;
+    const W = x0 + notes.length * step + 10;
+    const bottomY = top + 4 * gap;
+    const ref = clef === 'f' ? dia(43) : dia(64);    // onderste lijn: G2 (bas) of E4 (viool)
+    let s = `<svg class="staff${notes.length > 1 ? ' row' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="noten op de notenbalk">`;
+    for (let i = 0; i < 5; i++) s += `<line x1="10" x2="${W - 10}" y1="${top + i * gap}" y2="${top + i * gap}" />`;
+    s += clef === 'f'
+      ? `<text class="clef" x="16" y="${top + gap * 2.15}" font-size="${gap * 3.9}">𝄢</text>`
+      : `<text class="clef" x="12" y="${top + gap * 3.35}" font-size="${gap * 5.4}">𝄞</text>`;
+    notes.forEach((n, i) => {
+      const d = dia(n.m), y = bottomY - (d - ref) * gap / 2, x = x0 + i * step + step / 2;
+      s += `<g class="${n.cls || ''}">`;
+      for (let k = ref - 2; k >= d; k -= 2) { const ly = bottomY - (k - ref) * gap / 2; s += `<line x1="${x - 17}" x2="${x + 17}" y1="${ly}" y2="${ly}" />`; }
+      for (let k = ref + 10; k <= d; k += 2) { const ly = bottomY - (k - ref) * gap / 2; s += `<line x1="${x - 17}" x2="${x + 17}" y1="${ly}" y2="${ly}" />`; }
+      const up = d < ref + 4;
+      s += `<ellipse class="head" cx="${x}" cy="${y}" rx="9.5" ry="7" transform="rotate(-20 ${x} ${y})" />`;
+      s += up ? `<line class="stem" x1="${x + 8.6}" x2="${x + 8.6}" y1="${y - 2}" y2="${y - 50}" />`
+        : `<line class="stem" x1="${x - 8.6}" x2="${x - 8.6}" y1="${y + 2}" y2="${y + 50}" />`;
+      if (n.name) s += `<text class="name" x="${x}" y="${up ? Math.max(y + 34, bottomY + 30) : Math.min(y - 22, top - 14)}" text-anchor="middle" font-size="22">${NAMES[n.m % 12]}</text>`;
+      s += '</g>';
+    });
+    return s + '</svg>';
+  }
+
   /* ---------------- Algemeen ---------------- */
   function setMsg(text, cls) { const el = $('#game-msg'); el.textContent = text || ''; el.className = 'game-msg' + (cls ? ' ' + cls : ''); }
   function setStats(a, b) { $('#game-score').textContent = a; $('#game-extra').textContent = b || ''; $('#game-extra').classList.toggle('hidden', !b); }
@@ -159,7 +209,7 @@
     $('#game-start').classList.add('hidden');
     $('#game-end').classList.add('hidden');
     $('#game-sub').textContent = DIFFS.find(d => d[0] === opts.diff)[1];
-    cur = id === 'ear' ? startEar() : id === 'hl' ? startHL() : startSimon();
+    cur = id === 'read' ? startRead() : id === 'ear' ? startEar() : id === 'hl' ? startHL() : startSimon();
     cur.g = g;
   }
   function stop() {
@@ -193,6 +243,88 @@
   function replayBtn(label) {
     return `<button class="btn ghost replay" id="game-replay">🔊 ${label || 'Nog eens horen'}</button>` +
       `<div class="replay-hint">of druk op een van de laagste toetsen (helemaal links) of op de spatiebalk</div>`;
+  }
+
+  /* ---------------- Noten lezen ---------------- */
+  function readPool(o) {
+    const R = {
+      g: { easy: [60, 67], normal: [62, 79], hard: [55, 84] },   // normaal: de balk plus net eronder/erboven
+      f: { easy: [48, 55], normal: [41, 59], hard: [36, 64] }
+    };
+    const out = [];
+    (o.clef === 'gf' ? ['g', 'f'] : [o.clef || 'g']).forEach(c => {
+      const [lo, hi] = R[c][o.diff] || R[c].easy;
+      whites(lo, hi).forEach(m => out.push({ m, clef: c }));
+    });
+    return out;
+  }
+  function startRead() {
+    const TOTAL = 20, per = +opts.count || 1;
+    const pool = readPool(opts);
+    const st = { timers: [], voices: [], done: 0, score: 0, row: [], idx: 0, wrong: 0, busy: true };
+    const upd = () => setStats(`✔ ${st.score}`, `${Math.min(st.done + (st.busy ? 0 : 1), TOTAL)}/${TOTAL}`);
+    const draw = () => {
+      const t = st.row[st.idx];
+      $('#game-prompt').innerHTML = staffSvg(st.row.map((n, i) => ({
+        m: n.m, cls: i < st.idx ? 'ok' : i === st.idx && per > 1 ? 'now' : '', name: i === st.idx && st.wrong >= 1
+      })), st.row[0].clef) + `<div class="clef-name">${t && t.clef === 'f' ? 'bassleutel' : 'vioolsleutel'}</div>`;
+    };
+    const newRow = () => {
+      if (st.done >= TOTAL) { end(st.score, { good: st.score, clef: opts.clef, count: opts.count }); return; }
+      const n = Math.min(per, TOTAL - st.done);
+      const clef = pickFrom(pool).clef;
+      const own = pool.filter(t => t.clef === clef);
+      st.row = [];
+      for (let i = 0; i < n; i++) st.row.push(pickFrom(own, st.row.length ? st.row[st.row.length - 1] : st.last));
+      st.idx = 0; st.wrong = 0;
+      unmarkAll('target');
+      draw();
+      $('#game-prompt').classList.remove('pop'); void $('#game-prompt').offsetWidth; $('#game-prompt').classList.add('pop');
+      setMsg(per > 1 ? 'Speel de noten van links naar rechts.' : 'Welke toets is dit?');
+      st.busy = false;
+      upd();
+    };
+    st.note = n => {
+      if (st.over || st.busy) return;
+      const t = st.row[st.idx];
+      if (n === t.m) {
+        mark(n, 'good', 300);
+        unmarkAll('target');
+        playNote(st, n, 500);
+        if (st.wrong === 0) st.score++;
+        st.done++;
+        st.last = t;
+        st.idx++;
+        st.wrong = 0;
+        if (st.idx >= st.row.length) {
+          st.busy = true;
+          draw();
+          setMsg(per > 1 ? 'Rijtje klaar! 🎉' : 'Goed! 🎉', 'good');
+          upd();
+          later(newRow, per > 1 ? 900 : 650);
+        } else {
+          draw();
+          setMsg('Goed! En de volgende…', 'good');
+          upd();
+        }
+        return;
+      }
+      mark(n, 'bad', 400);
+      if (((n - t.m) % 12 + 12) % 12 === 0) {
+        // goede letter, verkeerde plek: geen fout, wel een tip
+        setMsg(`Goede letter! Maar deze ${NAMES[t.m % 12]} zit ${n > t.m ? 'lager' : 'hoger'} ${n > t.m ? '⬇️' : '⬆️'}`, 'bad');
+        return;
+      }
+      st.wrong++;
+      if (st.wrong >= 2) { mark(t.m, 'target'); setMsg(`Het is een ${NAMES[t.m % 12]} – de toets licht op.`, 'bad'); }
+      else setMsg(`Bijna! Dit is een ${NAMES[t.m % 12]}. Zoek de ${NAMES[t.m % 12]}.`, 'bad');
+      draw();
+    };
+    $('#game-prompt').innerHTML = '<div class="big-letter">Klaar?</div>';
+    setMsg('');
+    upd();
+    st.timers.push(setTimeout(newRow, 700));
+    return st;
   }
 
   /* ---------------- Op het gehoor ---------------- */

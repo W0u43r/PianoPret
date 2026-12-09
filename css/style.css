@@ -437,6 +437,8 @@ kbd {
 .tempo-line .link { white-space: nowrap; }
 .parts { margin: -2px 0 10px; }
 .parts-size { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: var(--w-strong); color: var(--muted); }
+.parts-size input[type=range] { width: 200px; accent-color: var(--accent); }
+.parts-size b { min-width: 62px; color: var(--ink); }
 .part-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 10px; max-height: 190px; overflow: auto; }
 .part {
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px;
@@ -717,6 +719,12 @@ kbd {
 .staff line { stroke: var(--ink); stroke-width: 1.6; }
 .staff .stem { stroke-width: 2.2; }
 .staff .head, .staff .clef, .staff .acc { fill: var(--ink); }
+.staff .now .head { fill: var(--accent); }
+.staff .now .stem { stroke: var(--accent); }
+.staff .ok .head { fill: var(--done); }
+.staff .ok .stem { stroke: var(--done); }
+.staff .name { fill: var(--accent); font-weight: 700; font-family: var(--font-display, inherit); }
+.staff.row { width: min(620px, 92vw); }
 .big-letter { font-family: var(--font-display); font-weight: var(--w-display); font-size: clamp(72px, 16vh, 150px); line-height: 1; }
 .clef-name { color: var(--muted); font-weight: var(--w-strong); }
 .game-msg { min-height: 1.6em; font-size: 20px; font-weight: var(--w-strong); color: var(--muted); text-align: center; }

@@ -74,8 +74,8 @@
       }, 2000);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=42">
-  <link rel="stylesheet" href="css/themes.css?v=42">
+  <link rel="stylesheet" href="css/style.css?v=43">
+  <link rel="stylesheet" href="css/themes.css?v=43">
   <script>
     /* Ontwerp (thema). ?theme=… in de adresbalk wint (voor ontwerpen.html), anders de bewaarde keuze, anders de standaard.
        Dit staat in de <head> zodat de pagina meteen in de goede kleuren verschijnt. */
@@ -251,7 +251,7 @@
           </div>
           <div id="setup-parts" class="parts hidden">
             <div class="parts-size">Stukjes van
-              <div class="seg" data-key="partSize"><button data-v="4">4 maten</button><button data-v="8">8 maten</button></div>
+              <input id="setup-partsize" type="range" min="1" max="16" step="1"> <b id="setup-partsize-val"></b>
             </div>
             <div id="setup-part-list" class="part-list"></div>
             <div id="setup-plan" class="plan hidden">
@@ -420,17 +420,17 @@
   </div>
   <!-- bladmuziek laadt op de achtergrond: de app start meteen (scheelt veel op een iPad) -->
   <script async src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" onload="document.dispatchEvent(new Event('pianopret:vex'))"></script>
-  <script src="js/awake.js?v=42"></script>
-  <script src="js/songs.js?v=42"></script>
-  <script src="js/instruments.js?v=42"></script>
-  <script src="js/audio.js?v=42"></script>
-  <script src="js/midi.js?v=42"></script>
-  <script src="js/sheet.js?v=42"></script>
-  <script src="js/lessons.js?v=42"></script>
-  <script src="js/rewards.js?v=42"></script>
-  <script src="js/importer.js?v=42"></script>
-  <script src="js/sync.js?v=42"></script>
-  <script src="js/games.js?v=42"></script>
-  <script src="js/app.js?v=42"></script>
+  <script src="js/awake.js?v=43"></script>
+  <script src="js/songs.js?v=43"></script>
+  <script src="js/instruments.js?v=43"></script>
+  <script src="js/audio.js?v=43"></script>
+  <script src="js/midi.js?v=43"></script>
+  <script src="js/sheet.js?v=43"></script>
+  <script src="js/lessons.js?v=43"></script>
+  <script src="js/rewards.js?v=43"></script>
+  <script src="js/importer.js?v=43"></script>
+  <script src="js/sync.js?v=43"></script>
+  <script src="js/games.js?v=43"></script>
+  <script src="js/app.js?v=43"></script>
 </body>
 </html>

@@ -440,7 +440,8 @@
     const T = {
       simon: [r.score ? 'Je onthield er' : 'Volgende keer beter!', (r.score === 1 ? 'noot' : 'noten') + ' op een rij'],
       ear: [r.score >= 8 ? 'Wat een goede oren!' : 'Klaar!', 'van de 10 in één keer gevonden' + (r.good > r.score ? ` · ${r.good} gevonden in totaal` : '')],
-      hl: [r.score >= 10 ? 'Super gehoord!' : 'Je levens zijn op', r.score === 1 ? 'keer goed' : 'keer goed']
+      hl: [r.score >= 10 ? 'Super gehoord!' : 'Je levens zijn op', r.score === 1 ? 'keer goed' : 'keer goed'],
+      read: [r.score >= 18 ? 'Wat lees jij goed!' : r.score >= 12 ? 'Goed gelezen!' : 'Klaar – blijf oefenen!', 'van de 20 noten in één keer goed']
     }[r.game] || ['Klaar!', ''];
     let html = `<div class="game-result"><h2>${T[0]}</h2><div class="big">${r.score}</div><div class="muted">${T[1]}</div>`;
     if (!p) return html + '</div>';
@@ -460,7 +461,7 @@
     p.xp += total;
     p.notesPlayed = (p.notesPlayed || 0) + (r.good || 0);
     bumpStreak(p);
-    const fresh = checkAchievements(p, { game: r.game, score: r.score, diff: r.diff });
+    const fresh = checkAchievements(p, { game: r.game, score: r.score, diff: r.diff, clef: r.clef, count: r.count });
     save();
     if (record && prev) html += `<div class="rec">🏆 Nieuw record! (was ${prev})</div>`;
     else if (prev) html += `<div class="muted">Je record is ${prev}.</div>`;
@@ -829,6 +830,8 @@
     $('#setup-part-list').classList.toggle('hidden', s.split !== 'parts');
     $('#setup-plan').classList.toggle('hidden', s.split !== 'plan');
     document.querySelectorAll('#setup .plan-hide').forEach(el => el.classList.toggle('hidden', s.split === 'plan'));
+    $('#setup-partsize').value = +s.partSize || 4;
+    $('#setup-partsize-val').textContent = (+s.partSize || 4) + ((+s.partSize || 4) === 1 ? ' maat' : ' maten');
     if (s.split === 'parts') renderParts();
     if (s.split === 'plan') renderPlan();
     // tempo: vast of opbouwen
@@ -1040,6 +1043,13 @@
     startSong(song, Object.assign(freeOpts(), { hands: st.hands, mode: st.mode, part: st.part, ctx: { type: 'plan', idx } }));
   }
 
+  $('#setup-partsize').oninput = () => {
+    store.settings.partSize = String($('#setup-partsize').value);
+    save();
+    pickFirstPart(setupSong);
+    planPick = -1;
+    renderSetup();
+  };
   $('#setup-tempo').oninput = () => {
     store.settings.tempo = +$('#setup-tempo').value;
     $('#setup-tempo-val').textContent = store.settings.tempo + '%';
