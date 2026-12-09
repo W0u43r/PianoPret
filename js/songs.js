@@ -3,6 +3,7 @@
  * Liedjesformaat (tijd in tellen):
  *   melody: "NOOT/DUUR/VINGER ..."  bv. "E4/1/3" = E4, 1 tel, vinger 3 (1 = duim, 5 = pink)
  *           "R/1" = rust van 1 tel. Een "|" (maatstreep) mag, wordt genegeerd.
+ *           Zacht of hard: een vierde deel "p" of "f", bv. "C4/1/1/p" (zacht) of "G4/1/5/f" (hard).
  *           Akkoord in één hand: "C3+E3+G3/4/5+3+1" (noten en vingers met een +).
  *   flats:  true = zwarte toetsen als mol schrijven (B♭ in plaats van A♯).
  *   chords: mag null zijn (dan geen extra begeleiding, bv. bij klassieke stukken met een eigen linkerhand).
@@ -35,11 +36,11 @@
     let b = 0;
     str.split(/[\s|]+/).forEach(tok => {
       if (!tok) return;
-      const [p, d, f] = tok.split('/');
+      const [p, d, f, dyn] = tok.split('/');
       const dur = parseFloat(d);
       if (p !== 'R') {
         const fs = (f || '').split('+');
-        p.split('+').forEach((q, i) => out.push({ p: noteToMidi(q), b, d: dur, f: fs[i] ? parseInt(fs[i], 10) : null, hand: hand || 'R' }));
+        p.split('+').forEach((q, i) => out.push({ p: noteToMidi(q), b, d: dur, f: fs[i] ? parseInt(fs[i], 10) : null, hand: hand || 'R', dyn: dyn || null }));
       }
       b += dur;
     });
@@ -570,6 +571,37 @@
         'C5/1/5 Bb4/1/4 A4/1/3 G4/1/2 | F4/2/1 A4/2/3 | G4/1/2 A4/1/3 Bb4/1/4 G4/1/2 | F4/4/1',
       left: 'F3/4/2 | F3/4/2 | C3/4/5 | F3/4/2 | F3/4/2 | F3/4/2 | C3/4/5 | F3/4/2',
       chords: ['F', 'F', 'C7', 'F', 'F', 'F', 'C7', 'F']
+    },
+    {
+      id: 'ex-dyn-echo', exercise: true,
+      title: 'Oefening: hard en zacht (echo)',
+      subtitle: 'Eerst hard roepen, dan zacht terug als een echo',
+      level: 1, bpm: 84, meter: 4,
+      melody: 'C4/1/1/f E4/1/3/f G4/2/5/f | G4/1/5/f E4/1/3/f C4/2/1/f | C4/1/1/p E4/1/3/p G4/2/5/p | G4/1/5/p E4/1/3/p C4/2/1/p |' +
+        'D4/1/2/f F4/1/4/f E4/1/3/f D4/1/2/f | C4/4/1/f | D4/1/2/p F4/1/4/p E4/1/3/p D4/1/2/p | C4/4/1/p',
+      chords: ['C', 'C', 'C', 'C', 'G7', 'C', 'G7', 'C'],
+      left: 'whole'
+    },
+    {
+      id: 'ex-dyn-wissel', exercise: true,
+      title: 'Oefening: hard, zacht, hard',
+      subtitle: 'Om de maat wisselen: hard en dan zacht',
+      level: 1, bpm: 80, meter: 4,
+      melody: 'C4/1/1/f D4/1/2/f E4/2/3/f | E4/1/3/p D4/1/2/p C4/2/1/p | E4/1/3/f F4/1/4/f G4/2/5/f | G4/1/5/p F4/1/4/p E4/2/3/p |' +
+        'G4/2/5/f E4/2/3/f | F4/2/4/p D4/2/2/p | E4/1/3/f D4/1/2/f C4/2/1/f | C4/4/1/p',
+      chords: ['C', 'C', 'C', 'C', 'C', 'G7', ['C', 'G7'], 'C'],
+      left: 'whole'
+    },
+    {
+      id: 'ex-dyn-ode', exercise: true,
+      title: 'Ode an die Freude – hard en zacht',
+      subtitle: 'Beethoven: de eerste regel hard, de tweede zacht',
+      level: 1, bpm: 92, meter: 4,
+      melody:
+        'E4/1/3/f E4/1/3/f F4/1/4/f G4/1/5/f | G4/1/5/f F4/1/4/f E4/1/3/f D4/1/2/f | C4/1/1/f C4/1/1/f D4/1/2/f E4/1/3/f | E4/1.5/3/f D4/0.5/2/f D4/2/2/f |' +
+        'E4/1/3/p E4/1/3/p F4/1/4/p G4/1/5/p | G4/1/5/p F4/1/4/p E4/1/3/p D4/1/2/p | C4/1/1/p C4/1/1/p D4/1/2/p E4/1/3/p | D4/1.5/2/p C4/0.5/1/p C4/2/1/p',
+      chords: ['C', 'G', 'C', 'G', 'C', 'G', 'C', ['G', 'C']],
+      left: 'whole'
     }
   ];
 

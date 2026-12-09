@@ -365,6 +365,12 @@ h2 {
 
 /* ---------- Vrij spelen ---------- */
 .song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.song-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.cat-chip { border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: var(--w-strong); cursor: pointer; }
+.cat-chip small { color: var(--muted); font-weight: 600; margin-left: 2px; }
+.cat-chip.on { border-color: var(--accent); background: var(--accent-soft); }
+.cat-head { grid-column: 1 / -1; margin: 14px 0 -4px; font-family: var(--font-display); font-weight: var(--w-display); font-size: 20px; }
+.cat-head:first-child { margin-top: 0; }
 .song-card {
   position: relative; text-align: left; display: flex; align-items: center; gap: 16px; padding: 14px 16px;
   background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--ink);

@@ -194,6 +194,16 @@
       ]
     },
     {
+      id: 'u12b', title: 'Zacht en hard', desc: 'Je keyboard hoort hoe hard je een toets aanslaat. f = hard (forte), p = zacht (piano).',
+      steps: [
+        { type: 'song', song: 'ex-dyn-echo', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-dyn-echo', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-dyn-wissel', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-dyn-ode', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-dyn-ode', hands: 'R', mode: 'tempo' }
+      ]
+    },
+    {
       id: 'u13', title: 'Akkoorden met links', desc: 'Links speelt drie toetsen tegelijk: het C-, F- en G-akkoord. Daarna Stille Nacht.',
       steps: [
         { type: 'song', song: 'ex-akkoord', hands: 'L', mode: 'wait' },

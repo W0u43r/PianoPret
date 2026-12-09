@@ -94,6 +94,7 @@
     return n.hand === 'L' ? ink.left : ink.right;
   }
 
+  let lastDyn = {};
   function buildTickables(VF, list, mStart, clef) {
     const out = [];   // { note, b }
     const add = (n, b) => out.push({ note: n, b });
@@ -132,6 +133,15 @@
       if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
       const color = styleFor(sorted[0]);
       sn.setStyle({ fillStyle: color, strokeStyle: color });
+      // dynamiek (p / f) onder de noot, alleen als hij verandert
+      const dn = sorted[0].dyn;
+      if (dn && dn !== lastDyn[clef]) {
+        const da = new VF.Annotation(dn);
+        da.setFont('Times New Roman, serif', 16, 'bold italic');
+        da.setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM);
+        sn.addModifier(da, 0);
+      }
+      if (dn) lastDyn[clef] = dn;
       const fingers = sorted.filter(n => n.practice && n.f).map(n => n.f);
       if (fingers.length) {
         const a = new VF.Annotation(fingers.join(' '));
@@ -148,6 +158,7 @@
 
   function renderSystem(VF, ctx, line, y) {
     const m0 = line * perLine;
+    lastDyn = {};
     const count = Math.min(perLine, measures - m0);
     if (count <= 0) return [];
     const left = 18;

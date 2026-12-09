@@ -576,16 +576,56 @@
   // niet bij elk bijwerken van het scherm (zoals na synchroniseren).
   let scrollPathOnce = true;
 
+  // Indeling van de liedjes bij Vrij spelen
+  const SONG_CATS = [
+    ['begin', '🌱 Eerste liedjes'], ['kids', '🧸 Kinderliedjes'], ['kerst', '🎄 Kerst'], ['klassiek', '🎻 Klassiek'], ['eigen', '⭐ Eigen liedjes']
+  ];
+  const CAT_OF = {
+    opwarmer: 'begin', mary: 'begin', 'buns-echo': 'begin', buns: 'begin', 'mary-licht': 'begin', 'ode-licht': 'begin', walsje: 'begin', 'mary-d': 'begin',
+    jingle: 'kerst', stillenacht: 'kerst',
+    ode: 'klassiek', wiegenlied: 'klassiek', menuet: 'klassiek', furelise: 'klassiek', bergkoning: 'klassiek'
+  };
+  const catOf = song => song.imported ? 'eigen' : CAT_OF[song.id] || 'kids';
   function renderFree(p) {
     const list = $('#song-list');
     list.innerHTML = '';
+    const songs = allSongs().filter(song => !song.exercise);
+    let cur = store.settings.songCat || 'all';
+    if (cur !== 'all' && !SONG_CATS.some(c => c[0] === cur)) cur = 'all';
+    const counts = {};
+    songs.forEach(sg => { counts[catOf(sg)] = (counts[catOf(sg)] || 0) + 1; });
+    $('#song-cats').innerHTML = [['all', 'Alles']].concat(SONG_CATS).map(([k, l]) =>
+      `<button class="cat-chip${k === cur ? ' on' : ''}" data-c="${k}">${l}${k !== 'all' ? ` <small>${counts[k] || 0}</small>` : ''}</button>`).join('');
+    $('#song-cats').onclick = e => {
+      const b = e.target.closest('.cat-chip');
+      if (!b) return;
+      store.settings.songCat = b.dataset.c;
+      save();
+      renderFree(p);
+    };
+    SONG_CATS.forEach(([k, label]) => {
+      if (cur !== 'all' && cur !== k) return;
+      const inCat = songs.filter(sg => catOf(sg) === k);
+      if (cur === 'all') {
+        const h = document.createElement('h3');
+        h.className = 'cat-head';
+        h.textContent = label;
+        list.appendChild(h);
+      }
+      if (k === 'eigen') list.appendChild(addCard());
+      inCat.forEach(song => list.appendChild(songCard(p, song)));
+    });
+  }
+  function addCard() {
     const add = document.createElement('button');
     add.className = 'song-card add-song';
     add.innerHTML = '<span class="song-cover">+</span><span class="song-info"><span class="song-title">Liedje toevoegen</span>' +
       '<span class="song-sub">Kies of sleep een MIDI- of MusicXML-bestand (.mid, .mxl, .musicxml) hierheen.</span></span>';
     add.onclick = () => $('#imp-file').click();
-    list.appendChild(add);
-    allSongs().filter(song => !song.exercise).forEach(song => {
+    return add;
+  }
+  function songCard(p, song) {
+    {
       const stars = bestFor(p, song.id);
       const card = document.createElement('button');
       card.className = 'song-card ' + (song.imported ? 'own' : 'lvl' + song.level);
@@ -600,8 +640,8 @@
         if (e.target.classList.contains('del-song')) { deleteImported(song); return; }
         openSetup(song);
       };
-      list.appendChild(card);
-    });
+      return card;
+    }
   }
 
   function deleteImported(song) {
@@ -1180,7 +1220,7 @@
     if (game && game.ready && !game.paused && $('#screen-play').classList.contains('active')) { startCountdown(); flash(note, 'neutral'); return; }
     // na de pauze (bijv. omdat je even weg was) gaat een toets op je keyboard gewoon verder
     if (game && game.paused && !game.finished && src === 'midi' && $('#screen-play').classList.contains('active')) { togglePause(false); flash(note, 'neutral'); return; }
-    if (game && game.running && !game.paused && !game.finished && game.countdown <= 0) judge(note);
+    if (game && game.running && !game.paused && !game.finished && game.countdown <= 0) judge(note, vel);
     else flash(note, 'neutral');
   }
   function noteOff(note) {
@@ -1290,7 +1330,7 @@
       ai: 0, active: [],
       beat: -song.meter - 0.25,      // één maat aftellen
       gi: 0, hits: 0, mistakes: 0, errByMeasure: {},
-      perfect: 0, good: 0, missed: 0, offsets: [], short: 0, held: new Map(),
+      perfect: 0, good: 0, missed: 0, offsets: [], short: 0, dynOk: 0, dynMiss: 0, held: new Map(),
       banked: false, shownPts: 0,
       running: true, paused: false, finished: false,
       waiting: false, waitTime: 0,
@@ -1336,8 +1376,18 @@
     game.errByMeasure[m] = (game.errByMeasure[m] || 0) + 1;
   }
 
-  function judge(note) {
-    if (game.mode === 'tempo') return judgeTempo(note);
+  /* Zacht en hard: noten met n.dyn ('p' of 'f') controleren we op de aanslag (MIDI-snelheid 1–127). */
+  const DYN_SPLIT = 70;
+  function judgeDyn(n, note, vel) {
+    if (!n.dyn || vel == null) return true;
+    const soft = vel < DYN_SPLIT;
+    const ok = n.dyn === 'p' ? soft : !soft;
+    if (ok) { game.dynOk++; popup(note, n.dyn === 'p' ? 'Zacht ✓' : 'Hard ✓', PAL.perfect); }
+    else { game.dynMiss++; popup(note, n.dyn === 'p' ? 'Zachter! 🤫' : 'Harder! 💪', PAL.ok); }
+    return ok;
+  }
+  function judge(note, vel) {
+    if (game.mode === 'tempo') return judgeTempo(note, vel);
     const g = game.groups[game.gi];
     if (g && game.beat >= g.b - prec().early) {
       const n = g.notes.find(x => x.p === note && !x.hit);
@@ -1347,7 +1397,7 @@
         game.held.set(note, n);
         game.hits++;
         flash(note, 'good');
-        burst(note);
+        if (judgeDyn(n, note, vel)) burst(note);
         Sheet.markDirty();
         if (g.notes.every(x => x.hit)) { game.gi++; game.waitTime = 0; updateHint(); }
         updateScore();
@@ -1374,7 +1424,7 @@
     updateScore();
   }
 
-  function judgeTempo(note) {
+  function judgeTempo(note, vel) {
     const win = prec().good * bps();
     let best = null;
     game.play.forEach(n => {
@@ -1392,7 +1442,8 @@
       game.hits++;
       const perfect = Math.abs(ms) <= prec().perfect * 1000;
       if (perfect) game.perfect++; else game.good++;
-      popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? PAL.perfect : PAL.ok);
+      if (!best.n.dyn) popup(note, perfect ? 'Perfect!' : ms < 0 ? 'Goed · vroeg' : 'Goed · laat', perfect ? PAL.perfect : PAL.ok);
+      else judgeDyn(best.n, note, vel);
       flash(note, 'good');
       if (perfect) burst(note);
       Sheet.markDirty();
@@ -1638,18 +1689,20 @@
     let stars, score, stats, note;
     if (game.mode === 'wait') {
       const total = game.hits + game.mistakes;
-      score = total ? Math.max(0, game.hits - 0.5 * game.short) / total : 1;
+      score = total ? Math.max(0, game.hits - 0.5 * game.short - 0.5 * game.dynMiss) / total : 1;
       const [s3, s2] = prec().stars;
       stars = score >= s3 ? 3 : score >= s2 ? 2 : 1;
       stats = [[game.hits, 'goede noten'], [game.mistakes, 'foutjes']];
       if (game.short) stats.push([game.short, 'te kort']);
+      if (game.dynOk + game.dynMiss) stats.push([game.dynOk + '/' + (game.dynOk + game.dynMiss), 'zacht/hard goed']);
       stats.push([Math.round(score * 100) + '%', 'nauwkeurig']);
     } else {
       const n = game.play.length || 1;
-      score = Math.max(0, Math.min(1, (game.perfect + 0.7 * game.good - 0.5 * game.short) / n - 0.02 * game.mistakes));
+      score = Math.max(0, Math.min(1, (game.perfect + 0.7 * game.good - 0.5 * game.short - 0.5 * game.dynMiss) / n - 0.02 * game.mistakes));
       stars = score >= 0.9 ? 3 : score >= 0.7 ? 2 : score >= 0.4 ? 1 : 0;
       stats = [[game.perfect, 'perfect'], [game.good, 'goed'], [game.missed, 'gemist'], [game.mistakes, 'foute toetsen']];
       if (game.short) stats.splice(3, 0, [game.short, 'te kort']);
+      if (game.dynOk + game.dynMiss) stats.push([game.dynOk + '/' + (game.dynOk + game.dynMiss), 'zacht/hard goed']);
       if (game.offsets.length) {
         const avg = game.offsets.reduce((a, b) => a + b, 0) / game.offsets.length;
         note = Math.abs(avg) < 30 ? 'Je timing is precies goed!'
@@ -2120,6 +2173,14 @@
         cx.stroke();
       }
       // vinger en nootnaam
+      // zacht of hard: bovenaan in de noot
+      if (n.practice && n.dyn && h > 30) {
+        cx.fillStyle = PAL.noteText;
+        cx.font = font(900, w >= 40 ? 13 : 12);
+        cx.textAlign = 'center';
+        cx.textBaseline = 'top';
+        cx.fillText(w >= 40 ? (n.dyn === 'p' ? 'zacht' : 'hard') : n.dyn, x + w / 2, y + 5);
+      }
       if (n.practice && h > 24 && w > 16) {
         const r = Math.min(11, w / 2 - 2);
         const cyy = y + h - r - 5;
