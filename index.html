@@ -74,8 +74,8 @@
       }, 2000);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=41">
-  <link rel="stylesheet" href="css/themes.css?v=41">
+  <link rel="stylesheet" href="css/style.css?v=42">
+  <link rel="stylesheet" href="css/themes.css?v=42">
   <script>
     /* Ontwerp (thema). ?theme=… in de adresbalk wint (voor ontwerpen.html), anders de bewaarde keuze, anders de standaard.
        Dit staat in de <head> zodat de pagina meteen in de goede kleuren verschijnt. */
@@ -237,23 +237,27 @@
         <div class="card setup">
           <h2 id="setup-title"></h2>
           <p id="setup-sub" class="muted"></p>
-          <div class="opt"><span>Handen</span>
+          <div class="opt plan-hide"><span>Handen</span>
             <div class="seg" data-key="hands"><button data-v="R">Rechts</button><button data-v="L">Links</button><button data-v="B">Beide</button></div>
           </div>
-          <div class="opt"><span>Modus</span>
+          <div class="opt plan-hide"><span>Modus</span>
             <div class="seg" data-key="mode"><button data-v="wait">Wachten</button><button data-v="tempo">Op tempo</button></div>
           </div>
           <div class="opt"><span>Weergave</span>
             <div class="seg" data-key="view"><button data-v="notes">Vallende noten</button><button data-v="sheet">Bladmuziek</button></div>
           </div>
           <div class="opt"><span>Oefenen</span>
-            <div class="seg" data-key="split"><button data-v="whole">Hele liedje</button><button data-v="parts">In stukjes</button></div>
+            <div class="seg" data-key="split"><button data-v="whole">Hele liedje</button><button data-v="parts">In stukjes</button><button data-v="plan">Stap voor stap</button></div>
           </div>
           <div id="setup-parts" class="parts hidden">
             <div class="parts-size">Stukjes van
               <div class="seg" data-key="partSize"><button data-v="4">4 maten</button><button data-v="8">8 maten</button></div>
             </div>
             <div id="setup-part-list" class="part-list"></div>
+            <div id="setup-plan" class="plan hidden">
+              <p class="muted plan-intro">Per stukje: eerst elke hand apart, dan samen, dan op tempo. Daarna stukjes aan elkaar en tot slot het hele liedje. Met 2 sterren gaat de volgende stap open.</p>
+              <div id="setup-plan-list" class="plan-list"></div>
+            </div>
           </div>
           <div class="opt"><span>Aftellen</span>
             <div class="seg" data-key="countdown"><button data-v="3">3 sec</button><button data-v="5">5 sec</button><button data-v="10">10 sec</button></div>
@@ -416,17 +420,17 @@
   </div>
   <!-- bladmuziek laadt op de achtergrond: de app start meteen (scheelt veel op een iPad) -->
   <script async src="https://cdn.jsdelivr.net/npm/vexflow@4.2.5/build/cjs/vexflow.js" onload="document.dispatchEvent(new Event('pianopret:vex'))"></script>
-  <script src="js/awake.js?v=41"></script>
-  <script src="js/songs.js?v=41"></script>
-  <script src="js/instruments.js?v=41"></script>
-  <script src="js/audio.js?v=41"></script>
-  <script src="js/midi.js?v=41"></script>
-  <script src="js/sheet.js?v=41"></script>
-  <script src="js/lessons.js?v=41"></script>
-  <script src="js/rewards.js?v=41"></script>
-  <script src="js/importer.js?v=41"></script>
-  <script src="js/sync.js?v=41"></script>
-  <script src="js/games.js?v=41"></script>
-  <script src="js/app.js?v=41"></script>
+  <script src="js/awake.js?v=42"></script>
+  <script src="js/songs.js?v=42"></script>
+  <script src="js/instruments.js?v=42"></script>
+  <script src="js/audio.js?v=42"></script>
+  <script src="js/midi.js?v=42"></script>
+  <script src="js/sheet.js?v=42"></script>
+  <script src="js/lessons.js?v=42"></script>
+  <script src="js/rewards.js?v=42"></script>
+  <script src="js/importer.js?v=42"></script>
+  <script src="js/sync.js?v=42"></script>
+  <script src="js/games.js?v=42"></script>
+  <script src="js/app.js?v=42"></script>
 </body>
 </html>

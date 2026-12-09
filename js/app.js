@@ -807,6 +807,7 @@
   function openSetup(song) {
     setupSong = song;
     pickFirstPart(song);
+    planPick = -1;
     $('#setup-title').textContent = song.title;
     $('#setup-sub').textContent = song.subtitle;
     renderSetup();
@@ -824,8 +825,12 @@
       });
     });
     // stukjes
-    $('#setup-parts').classList.toggle('hidden', s.split !== 'parts');
+    $('#setup-parts').classList.toggle('hidden', s.split === 'whole');
+    $('#setup-part-list').classList.toggle('hidden', s.split !== 'parts');
+    $('#setup-plan').classList.toggle('hidden', s.split !== 'plan');
+    document.querySelectorAll('#setup .plan-hide').forEach(el => el.classList.toggle('hidden', s.split === 'plan'));
     if (s.split === 'parts') renderParts();
+    if (s.split === 'plan') renderPlan();
     // tempo: vast of opbouwen
     $('#setup-tempo-fixed').classList.toggle('hidden', s.tempoMode !== 'fixed');
     $('#setup-tempo-build').classList.toggle('hidden', s.tempoMode !== 'build');
@@ -880,8 +885,18 @@
   });
   $('#setup-cancel').onclick = () => $('#setup').classList.add('hidden');
   const setupOpts = extra => Object.assign(freeOpts(), store.settings.split === 'parts' ? { part: partsOf(setupSong)[setupPart] } : {}, extra);
-  $('#setup-start').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, setupOpts()); };
-  $('#setup-listen').onclick = () => { $('#setup').classList.add('hidden'); startSong(setupSong, setupOpts({ listen: true })); };
+  $('#setup-start').onclick = () => {
+    $('#setup').classList.add('hidden');
+    if (store.settings.split === 'plan') startPlanStep(setupSong, planPick);
+    else startSong(setupSong, setupOpts());
+  };
+  $('#setup-listen').onclick = () => {
+    $('#setup').classList.add('hidden');
+    if (store.settings.split === 'plan') {
+      const st = planOf(setupSong)[planPick];
+      startSong(setupSong, Object.assign(freeOpts(), { part: st.part, listen: true }));
+    } else startSong(setupSong, setupOpts({ listen: true }));
+  };
 
   /* ---------------- Stukjes ---------------- */
   let setupPart = 0;
@@ -927,6 +942,104 @@
     const i = partsOf(song).findIndex(pt => partStars(p, song, pt, s.hands, s.mode) < 2);
     setupPart = i < 0 ? 0 : i;
   }
+  /* ---------------- Stap voor stap (oefenplan) ----------------
+   * Per stukje: eerst elke hand apart en wachtend, dan samen, dan op tempo.
+   * Daarna twee stukjes aan elkaar, en tot slot het hele liedje.
+   * Stukjes die precies hetzelfde zijn als een eerder stukje worden overgeslagen. */
+  const PLAN_PASS = 2;
+  let planPick = 0;
+  function partSig(song, pt) {
+    const b0 = pt.m0 * song.meter, b1 = (pt.m0 + pt.len) * song.meter;
+    return pt.len + ':' + song.notes.filter(n => n.hand !== 'A' && n.b >= b0 - 1e-6 && n.b < b1 - 1e-6)
+      .map(n => n.hand + n.p + '@' + Math.round((n.b - b0) * 96) + '/' + Math.round(Math.min(n.d, b1 - n.b) * 24))
+      .sort().join(',');
+  }
+  function planOf(song) {
+    const parts = partsOf(song), steps = [], seen = {};
+    const order = song.hasLeft ? [['R', 'wait'], ['L', 'wait'], ['B', 'wait'], ['B', 'tempo']] : [['R', 'wait'], ['R', 'tempo']];
+    const both = song.hasLeft ? 'B' : 'R';
+    let prevNew = null;
+    parts.forEach((pt, i) => {
+      const sig = partSig(song, pt);
+      if (seen[sig] != null) {
+        steps.push({ same: true, i, of: seen[sig], part: pt });
+        return;
+      }
+      seen[sig] = i;
+      order.forEach(([h, m]) => steps.push({ i, part: pt, hands: h, mode: m }));
+      // aan elkaar plakken met het stukje ervoor (als dat ervoor nieuw was)
+      if (prevNew === i - 1) {
+        const prev = parts[i - 1];
+        steps.push({ join: true, i, part: { m0: prev.m0, len: prev.len + pt.len }, hands: both, mode: 'tempo' });
+      }
+      prevNew = i;
+    });
+    if (parts.length > 1) {
+      steps.push({ whole: true, part: null, hands: both, mode: 'wait' });
+      steps.push({ whole: true, part: null, hands: both, mode: 'tempo' });
+    }
+    return steps;
+  }
+  function planStars(p, song, st) {
+    if (st.same) return 0;
+    if (st.whole) { const b = p && p.best && p.best[song.id + '|' + st.hands + '|' + st.mode]; return b ? b.stars : 0; }
+    return partStars(p, song, st.part, st.hands, st.mode);
+  }
+  // open: de eerste stap, alles wat je al gespeeld hebt, en de stap na een geslaagde stap
+  function planState(p, song) {
+    const steps = planOf(song);
+    let prevOk = true, current = -1;
+    const out = steps.map((st, idx) => {
+      if (st.same) return { st, idx, open: false, stars: 0 };
+      const stars = planStars(p, song, st);
+      const open = prevOk || stars >= 1;
+      if (open && stars < PLAN_PASS && current < 0) current = idx;
+      prevOk = stars >= PLAN_PASS;
+      return { st, idx, open, stars };
+    });
+    return { rows: out, current };
+  }
+  const HAND_TXT = { R: 'Rechterhand', L: 'Linkerhand', B: 'Beide handen' };
+  function renderPlan() {
+    const p = profile(), song = setupSong;
+    const { rows, current } = planState(p, song);
+    if (planPick < 0 || planPick >= rows.length || !rows[planPick].open) planPick = current >= 0 ? current : rows.findIndex(r => r.open);
+    const done = rows.filter(r => !r.st.same && r.stars >= PLAN_PASS).length, total = rows.filter(r => !r.st.same).length;
+    let html = `<div class="plan-prog"><b>${done}/${total}</b> stappen klaar <div class="unit-bar"><i style="width:${Math.round(done / Math.max(1, total) * 100)}%"></i></div></div>`;
+    let lastHead = '';
+    rows.forEach(r => {
+      const st = r.st;
+      const head = st.whole ? 'Hele liedje' : st.join ? '' : `Stukje ${st.i + 1} · maat ${st.part.m0 + 1}–${st.part.m0 + st.part.len}`;
+      if (st.same) {
+        html += `<div class="plan-same">Stukje ${st.i + 1} (maat ${st.part.m0 + 1}–${st.part.m0 + st.part.len}) is hetzelfde als stukje ${st.of + 1} ✓</div>`;
+        lastHead = '';
+        return;
+      }
+      if (head && head !== lastHead) { html += `<div class="plan-head">${esc(head)}</div>`; lastHead = head; }
+      const name = st.join ? `Stukje ${st.i} + ${st.i + 1} aan elkaar` : HAND_TXT[st.hands];
+      const sub = st.join ? `${MODES[st.mode]} · maat ${st.part.m0 + 1}–${st.part.m0 + st.part.len}` : MODES[st.mode];
+      html += `<button class="plan-step${r.idx === planPick ? ' on' : ''}${r.stars >= PLAN_PASS ? ' done' : ''}${r.open ? '' : ' locked'}" data-i="${r.idx}"${r.open ? '' : ' disabled'}>` +
+        `<span class="plan-ic">${r.open ? (r.stars >= PLAN_PASS ? '✓' : st.mode === 'tempo' ? '⏱' : '♪') : '🔒'}</span>` +
+        `<span class="plan-name">${esc(name)}<small>${esc(sub)}</small></span>` +
+        `<span class="song-stars">${starHtml(r.stars)}</span></button>`;
+    });
+    const box = $('#setup-plan-list');
+    box.innerHTML = html;
+    const on = box.querySelector('.plan-step.on');
+    if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2);
+  }
+  $('#setup-plan-list').addEventListener('click', e => {
+    const b = e.target.closest('.plan-step');
+    if (!b || b.disabled) return;
+    planPick = +b.dataset.i;
+    renderPlan();
+  });
+  function startPlanStep(song, idx) {
+    const st = planOf(song)[idx];
+    if (!st || st.same) return;
+    startSong(song, Object.assign(freeOpts(), { hands: st.hands, mode: st.mode, part: st.part, ctx: { type: 'plan', idx } }));
+  }
+
   $('#setup-tempo').oninput = () => {
     store.settings.tempo = +$('#setup-tempo').value;
     $('#setup-tempo-val').textContent = store.settings.tempo + '%';
@@ -989,7 +1102,7 @@
   const KEY_MID = 56, KEY_RIGHT = 77;
   let resultAt = 0;
   // Waar gaat "terug" naartoe: na een les naar het leerpad, na vrij spelen naar de liedjes.
-  const backTab = () => (game && game.ctx && game.ctx.type === 'lesson' ? 'path' : game && game.ctx && game.ctx.type === 'free' ? 'free' : null);
+  const backTab = () => (game && game.ctx && game.ctx.type === 'lesson' ? 'path' : game && game.ctx && (game.ctx.type === 'free' || game.ctx.type === 'plan') ? 'free' : null);
   function showResult() {
     resultAt = performance.now();
     const bt = backTab();
@@ -1583,6 +1696,7 @@
       const st = Lessons.units[game.ctx.ui].steps[game.ctx.si];
       if (stepStars(p, st) < STARS_TO_PASS && !nextAction()) lockText = 'Haal 3 sterren om de volgende stap te openen – probeer het nog een keer!';
     }
+    if (game.ctx.type === 'plan' && p && stars < PLAN_PASS) lockText = 'Haal 2 sterren om de volgende stap te openen – probeer het nog een keer!';
     $('#res-note').textContent = (note ? note + ' ' : '') + (showWorst && game.ctx.type !== 'review' ? worstText + ' ' : '') + reviewText;
     $('#res-lock').textContent = lockText;
     const nx = nextAction();
@@ -1615,6 +1729,14 @@
     if (!game) return null;
     const c = game.ctx;
     if (game.listen) return { label: 'Zelf spelen ▶', go: () => startSong(game.baseSong, Object.assign({}, game.opts, { listen: false })) };
+    if (c.type === 'plan') {
+      const { rows } = planState(profile(), game.baseSong);
+      const cur = rows[c.idx];
+      if (cur && cur.stars < PLAN_PASS) return null;
+      const nx = rows.find(r => r.idx > c.idx && r.open && !r.st.same);
+      if (!nx) return null;
+      return { label: 'Volgende stap →', go: () => startPlanStep(game.baseSong, nx.idx) };
+    }
     if (game.opts.part) {
       const parts = partsOf(game.baseSong);
       const i = parts.findIndex(pt => pt.m0 === game.opts.part.m0);
