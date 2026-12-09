@@ -374,6 +374,8 @@ h2 {
 .song-card.lvl1 { --lc: var(--lvl1); }
 .song-card.lvl2 { --lc: var(--lvl2); }
 .song-card.lvl3 { --lc: var(--lvl3); }
+.song-card.lvl4 { --lc: #ffa94d; }
+.song-card.lvl5 { --lc: #9775fa; }
 .song-card.own { --lc: var(--own); }
 .song-card.add-song { --lc: var(--accent2); border-style: dashed; background: transparent; box-shadow: none; }
 .song-cover {

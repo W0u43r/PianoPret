@@ -192,6 +192,67 @@
         { type: 'song', song: 'clairdelune', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'clairdelune', hands: 'R', mode: 'tempo' }
       ]
+    },
+    {
+      id: 'u13', title: 'Akkoorden met links', desc: 'Links speelt drie toetsen tegelijk: het C-, F- en G-akkoord. Daarna Stille Nacht.',
+      steps: [
+        { type: 'song', song: 'ex-akkoord', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-akkoord', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-akkoord', hands: 'B', mode: 'tempo' },
+        { type: 'song', song: 'stillenacht', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'stillenacht', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'stillenacht', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u14', title: 'Duim onderdoor', desc: 'De toonladder van C: na de E kruipt je duim onder je hand door naar de F.',
+      steps: [
+        { type: 'song', song: 'ex-toonladder', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-toonladder', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-toonladder', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-toonladder', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u15', title: 'De opmaat', desc: 'Sommige liedjes beginnen vóór tel 1. Daarna het slaapliedje van Brahms.',
+      steps: [
+        { type: 'song', song: 'ex-opmaat', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-opmaat', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'wiegenlied', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'wiegenlied', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'wiegenlied', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u16', title: 'Je eerste mol: B♭', desc: 'Duim op de F. Je ringvinger speelt de zwarte B♭ (bes).',
+      steps: [
+        { type: 'drill', id: 'd-f-pos', title: 'F, G, A, B♭, C', notes: ['F4', 'G4', 'A4', 'Bb4', 'C5'], hand: 'R', flats: true,
+          fingers: { F4: 1, G4: 2, A4: 3, Bb4: 4, C5: 5 }, chordFor: { 5: 'F', 7: 'C7', 9: 'F', 10: 'Bb', 0: 'F' } },
+        { type: 'song', song: 'ex-bes', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-bes', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-bes', hands: 'B', mode: 'wait' }
+      ]
+    },
+    {
+      id: 'u17', title: 'Een echt pianostuk', desc: 'Het Menuet in G uit het muziekboekje van Anna Magdalena Bach. Eerst elke hand apart.',
+      steps: [
+        { type: 'song', song: 'menuet', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'menuet', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'menuet', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'menuet', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'menuet', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u18', title: 'Beroemde stukken', desc: 'De Bergkoning van Grieg en het begin van Für Elise van Beethoven.',
+      steps: [
+        { type: 'song', song: 'bergkoning', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'bergkoning', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'bergkoning', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'furelise', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'furelise', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'furelise', hands: 'B', mode: 'wait' }
+      ]
     }
   ];
 
@@ -216,7 +277,7 @@
       const options = pool.filter(x => x !== prev);
       const p = i < pool.length ? pool[i] : options[Math.floor(Math.random() * options.length)];
       prev = p;
-      notes.push({ p, b: i * 2, d: 2, f: (step.fingers || FINGER[step.hand])[Songs.midiName(p, true)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
+      notes.push({ p, b: i * 2, d: 2, f: (step.fingers || FINGER[step.hand])[Songs.midiName(p, true, step.flats)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
     }
     const chords = [];
     const chordFor = step.chordFor || CHORD_FOR;
@@ -231,7 +292,8 @@
       melody: notes.filter(n => n.hand === 'R'),
       hasLeft: step.hand === 'L',
       endBeat: DRILL_LEN * 2,
-      isDrill: true
+      isDrill: true,
+      flats: !!step.flats
     };
   }
 

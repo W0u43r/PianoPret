@@ -3,6 +3,9 @@
  * Liedjesformaat (tijd in tellen):
  *   melody: "NOOT/DUUR/VINGER ..."  bv. "E4/1/3" = E4, 1 tel, vinger 3 (1 = duim, 5 = pink)
  *           "R/1" = rust van 1 tel. Een "|" (maatstreep) mag, wordt genegeerd.
+ *           Akkoord in één hand: "C3+E3+G3/4/5+3+1" (noten en vingers met een +).
+ *   flats:  true = zwarte toetsen als mol schrijven (B♭ in plaats van A♯).
+ *   chords: mag null zijn (dan geen extra begeleiding, bv. bij klassieke stukken met een eigen linkerhand).
  *   chords: één akkoord per maat, of ["G","C"] voor twee akkoorden in één maat.
  *   left:   linkerhand, gemaakt uit de akkoorden: 'whole' (grondtoon per maat/akkoord)
  *           of 'half' (grondtoon op elke halve noot). Of een eigen string zoals melody.
@@ -13,6 +16,7 @@
 
   const NOTE_INDEX = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
   function noteToMidi(name) {
     const m = /^([A-G])([#b]?)(-?\d)$/.exec(name);
@@ -21,8 +25,8 @@
     return (parseInt(m[3], 10) + 1) * 12 + NOTE_INDEX[m[1]] + acc;
   }
 
-  function midiName(midi, withOctave) {
-    const n = NAMES[midi % 12];
+  function midiName(midi, withOctave, flats) {
+    const n = (flats ? FLAT_NAMES : NAMES)[midi % 12];
     return withOctave ? n + (Math.floor(midi / 12) - 1) : n;
   }
 
@@ -33,7 +37,10 @@
       if (!tok) return;
       const [p, d, f] = tok.split('/');
       const dur = parseFloat(d);
-      if (p !== 'R') out.push({ p: noteToMidi(p), b, d: dur, f: f ? parseInt(f, 10) : null, hand: hand || 'R' });
+      if (p !== 'R') {
+        const fs = (f || '').split('+');
+        p.split('+').forEach((q, i) => out.push({ p: noteToMidi(q), b, d: dur, f: fs[i] ? parseInt(fs[i], 10) : null, hand: hand || 'R' }));
+      }
       b += dur;
     });
     return out;
@@ -49,7 +56,10 @@
     Dm: { bass: 'D2', fifth: 'A2', notes: ['D3', 'F3', 'A3'], lh: 'D3', lf: 4 },
     Em: { bass: 'E2', fifth: 'B2', notes: ['B2', 'E3', 'G3'], lh: 'E3', lf: 3 },
     D:  { bass: 'D2', fifth: 'A2', notes: ['D3', 'F#3', 'A3'], lh: 'D3', lf: 5 },
-    A:  { bass: 'A2', fifth: 'E2', notes: ['C#3', 'E3', 'A3'], lh: 'A3', lf: 1 }
+    A:  { bass: 'A2', fifth: 'E2', notes: ['C#3', 'E3', 'A3'], lh: 'A3', lf: 1 },
+    C7: { bass: 'C2', fifth: 'G2', notes: ['C3', 'E3', 'Bb3'], lh: 'C3', lf: 5 },
+    Bb: { bass: 'Bb1', fifth: 'F2', notes: ['D3', 'F3', 'Bb3'], lh: 'Bb2', lf: 1 },
+    D7: { bass: 'D2', fifth: 'A2', notes: ['C3', 'D3', 'F#3'], lh: 'D3', lf: 5 }
   };
 
   // Maakt een eenvoudige "bas – akkoord – bas – akkoord" begeleiding.
@@ -327,6 +337,73 @@
       chords: ['C', ['C', 'G'], ['C', 'G'], 'C', 'C', ['C', 'G'], ['C', 'G'], 'C',
                'G', 'D', 'G', 'G', 'C', ['C', 'G'], ['C', 'G'], 'C']
     },
+    // ---- Klassiek en kerst. Noten nagekeken met de rechtenvrije partituren van het Mutopia Project. ----
+    {
+      // Franz Xaver Gruber (1818). Hier in C, in drie tellen.
+      id: 'stillenacht',
+      title: 'Stille Nacht',
+      subtitle: 'Gruber – kerstlied in drie tellen',
+      level: 4, bpm: 80, meter: 3,
+      melody:
+        'G4/1.5/3 A4/0.5/4 G4/1/3 | E4/3/1 | G4/1.5/3 A4/0.5/4 G4/1/3 | E4/3/1 |' +
+        'D5/2/5 D5/1/5 | B4/3/3 | C5/2/4 C5/1/4 | G4/3/1 |' +
+        'A4/2/2 A4/1/2 | C5/1.5/4 B4/0.5/3 A4/1/2 | G4/1.5/3 A4/0.5/4 G4/1/3 | E4/3/1 |' +
+        'A4/2/2 A4/1/2 | C5/1.5/4 B4/0.5/3 A4/1/2 | G4/1.5/3 A4/0.5/4 G4/1/3 | E4/3/1 |' +
+        'D5/2/3 D5/1/3 | F5/1.5/5 D5/0.5/3 B4/1/1 | C5/3/2 | E5/3/4 |' +
+        'C5/1.5/5 G4/0.5/3 E4/1/1 | G4/1.5/4 F4/0.5/3 D4/1/1 | C4/3/1',
+      chords: ['C', 'C', 'C', 'C', 'G', 'G', 'C', 'C', 'F', 'F', 'C', 'C', 'F', 'F', 'C', 'C', 'G', 'G7', 'C', 'C', 'C', 'G7', 'C'],
+      left: 'whole'
+    },
+    {
+      // Johannes Brahms, Wiegenlied op. 49 nr. 4 (1868). Hier in C. Begint met een opmaat.
+      id: 'wiegenlied',
+      title: 'Wiegenlied (slaapliedje)',
+      subtitle: 'Brahms – begint met een opmaat',
+      level: 4, bpm: 84, meter: 3,
+      melody:
+        'R/2 E4/0.5/1 E4/0.5/1 | G4/1.5/3 E4/0.5/1 E4/1/1 | G4/1/3 R/1 E4/0.5/1 G4/0.5/3 | C5/1/5 B4/1.5/4 A4/0.5/3 |' +
+        'A4/1/3 G4/1/2 D4/0.5/1 E4/0.5/2 | F4/1/3 D4/1/1 D4/0.5/1 E4/0.5/2 | F4/1/3 R/1 D4/0.5/1 F4/0.5/3 | B4/0.5/4 A4/0.5/3 G4/1/2 B4/1/4 |' +
+        'C5/1/5 R/1 C4/0.5/1 C4/0.5/1 | C5/2/5 A4/0.5/4 F4/0.5/2 | G4/2/3 E4/0.5/2 C4/0.5/1 | F4/1/3 G4/1/4 A4/1/5 |' +
+        'G4/2/4 C4/0.5/1 C4/0.5/1 | C5/2/5 A4/0.5/4 F4/0.5/2 | G4/2/3 E4/0.5/2 C4/0.5/1 | F4/1/4 E4/1/3 D4/1/2 | C4/3/1',
+      chords: ['C', 'C', 'C', 'G7', 'G7', 'G7', 'G7', 'G7', 'C', 'F', 'C', 'G7', 'C', 'F', 'C', 'G7', 'C'],
+      left: 'whole'
+    },
+    {
+      // Christian Petzold, Menuet in G (BWV Anh. 114), uit het muziekboekje van Anna Magdalena Bach (1725).
+      id: 'menuet',
+      title: 'Menuet in G',
+      subtitle: 'Petzold – uit het muziekboekje van Anna Magdalena Bach',
+      level: 4, bpm: 96, meter: 3,
+      melody:
+        'D5/1/5 G4/0.5/1 A4/0.5/2 B4/0.5/3 C5/0.5/4 | D5/1/5 G4/1/1 G4/1/1 | E5/1/5 C5/0.5/1 D5/0.5/2 E5/0.5/3 F#5/0.5/4 | G5/1/5 G4/1/1 G4/1/1 |' +
+        'C5/1/4 D5/0.5/5 C5/0.5/4 B4/0.5/3 A4/0.5/2 | B4/1/3 C5/0.5/4 B4/0.5/3 A4/0.5/2 G4/0.5/1 | F#4/1/2 G4/0.5/1 A4/0.5/2 B4/0.5/3 G4/0.5/1 | A4/3/2 |' +
+        'D5/1/5 G4/0.5/1 A4/0.5/2 B4/0.5/3 C5/0.5/4 | D5/1/5 G4/1/1 G4/1/1 | E5/1/5 C5/0.5/1 D5/0.5/2 E5/0.5/3 F#5/0.5/4 | G5/1/5 G4/1/1 G4/1/1 |' +
+        'C5/1/4 D5/0.5/5 C5/0.5/4 B4/0.5/3 A4/0.5/2 | B4/1/3 C5/0.5/4 B4/0.5/3 A4/0.5/2 G4/0.5/1 | A4/1/3 B4/0.5/4 A4/0.5/3 G4/0.5/2 F#4/0.5/1 | G4/3/2',
+      left:
+        'G3+B3+D4/2/5+3+1 A3/1/4 | B3/3/3 | C4/3/2 | B3/3/3 | A3/3/4 | G3/3/5 | D4/1/1 B3/1/3 G3/1/5 | D4/1/1 D3/0.5/5 C4/0.5/1 B3/0.5/2 A3/0.5/3 |' +
+        'B3/2/2 A3/1/3 | G3/1/5 B3/1/3 G3/1/5 | C4/3/1 | B3/1/2 C4/0.5/1 B3/0.5/2 A3/0.5/3 G3/0.5/4 | A3/2/3 F#3/1/5 | G3/2/4 B3/1/2 | C4/1/2 D4/1/1 D3/1/5 | G3/2/1 G2/1/5',
+      chords: null
+    },
+    {
+      // Ludwig van Beethoven, Für Elise (WoO 59, 1810): het bekende begin, twee keer. Maat van 3/8.
+      id: 'furelise',
+      title: 'Für Elise',
+      subtitle: 'Beethoven – het bekende begin, met snelle zestienden',
+      level: 5, bpm: 56, meter: 1.5,
+      melody: 'R/1 E5/0.25/5 D#5/0.25/4 | E5/0.25/5 D#5/0.25/4 E5/0.25/5 B4/0.25/2 D5/0.25/4 C5/0.25/3 | A4/0.5/1 R/0.25 C4/0.25/1 E4/0.25/2 A4/0.25/3 | B4/0.5/4 R/0.25 E4/0.25/1 G#4/0.25/3 B4/0.25/4 | C5/0.5/5 R/0.25 E4/0.25/1 E5/0.25/5 D#5/0.25/4 | E5/0.25/5 D#5/0.25/4 E5/0.25/5 B4/0.25/2 D5/0.25/4 C5/0.25/3 | A4/0.5/1 R/0.25 C4/0.25/1 E4/0.25/2 A4/0.25/3 | B4/0.5/4 R/0.25 E4/0.25/1 C5/0.25/5 B4/0.25/4 | A4/0.5/3 R/0.5 E5/0.25/5 D#5/0.25/4 | E5/0.25/5 D#5/0.25/4 E5/0.25/5 B4/0.25/2 D5/0.25/4 C5/0.25/3 | A4/0.5/1 R/0.25 C4/0.25/1 E4/0.25/2 A4/0.25/3 | B4/0.5/4 R/0.25 E4/0.25/1 G#4/0.25/3 B4/0.25/4 | C5/0.5/5 R/0.25 E4/0.25/1 E5/0.25/5 D#5/0.25/4 | E5/0.25/5 D#5/0.25/4 E5/0.25/5 B4/0.25/2 D5/0.25/4 C5/0.25/3 | A4/0.5/1 R/0.25 C4/0.25/1 E4/0.25/2 A4/0.25/3 | B4/0.5/4 R/0.25 E4/0.25/1 C5/0.25/5 B4/0.25/4 | A4/1.5/3',
+      left: 'R/1.5 | R/1.5 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | E2/0.25/5 E3/0.25/2 G#3/0.25/1 R/0.75 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | R/1.5 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | E2/0.25/5 E3/0.25/2 G#3/0.25/1 R/0.75 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | R/1.5 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | E2/0.25/5 E3/0.25/2 G#3/0.25/1 R/0.75 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | R/1.5 | A2/0.25/5 E3/0.25/2 A3/0.25/1 R/0.75 | E2/0.25/5 E3/0.25/2 G#3/0.25/1 R/0.75 | A2/0.25/5 E3/0.25/2 A3/1/1',
+      chords: null
+    },
+    {
+      // Edvard Grieg, In de hal van de Bergkoning (Peer Gynt, 1875). Het thema, hier in a-klein.
+      id: 'bergkoning',
+      title: 'In de hal van de Bergkoning',
+      subtitle: 'Grieg – sluipend thema met zwarte toetsen',
+      level: 4, bpm: 100, meter: 4,
+      melody: 'A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/1/5 | D#4/0.5/4 B3/0.5/2 D#4/1/4 D4/0.5/4 A#3/0.5/2 D4/1/4 | A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/0.5/5 A4/0.5/5 | G4/0.5/5 E4/0.5/3 C4/0.5/1 E4/0.5/3 G4/2/5 | A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/1/5 | D#4/0.5/4 B3/0.5/2 D#4/1/4 D4/0.5/4 A#3/0.5/2 D4/1/4 | A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/0.5/5 A4/0.5/5 | G4/0.5/5 E4/0.5/3 C4/0.5/1 E4/0.5/3 G4/2/5 | E4/0.5/1 F#4/0.5/2 G#4/0.5/3 A4/0.5/4 B4/0.5/5 G#4/0.5/3 B4/1/5 | C5/0.5/5 G#4/0.5/2 C5/1/5 B4/0.5/4 G#4/0.5/2 B4/1/4 | E4/0.5/1 F#4/0.5/2 G#4/0.5/3 A4/0.5/4 B4/0.5/5 G#4/0.5/3 B4/1/5 | C5/0.5/5 G#4/0.5/2 C5/1/5 B4/2/4 | A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/1/5 | D#4/0.5/4 B3/0.5/2 D#4/1/4 D4/0.5/4 A#3/0.5/2 D4/1/4 | A3/0.5/1 B3/0.5/2 C4/0.5/3 D4/0.5/4 E4/0.5/5 C4/0.5/3 E4/0.5/5 A4/0.5/5 | G4/0.5/5 E4/0.5/3 C4/0.5/1 E4/0.5/3 G4/2/5 | A3/4/1',
+      left: 'A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | C3/2/5 G3/2/1 | A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | C3/2/5 G3/2/1 | E3/2/5 B3/2/1 | C3/1/5 G#3/1/1 E3/1/3 B3/1/1 | E3/2/5 B3/2/1 | C3/1/5 G#3/1/1 E3/2/5 | A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | A2/2/5 E3/2/1 | C3/2/5 G3/2/1 | A2/4/5',
+      chords: null
+    },
     // ---- Korte oefeningen voor het leerpad (zelf gemaakt). Staan niet bij Vrij spelen. ----
     {
       id: 'ex-trapje', exercise: true,
@@ -453,6 +530,46 @@
       melody: 'G3/1/1 A3/1/2 B3/1/3 C4/1/4 | D4/1/5 C4/1/4 B3/1/3 A3/1/2 | G3/1/1 B3/1/3 D4/1/5 B3/1/3 | G3/4/1 |C4/1/1 D4/1/2 E4/1/3 D4/1/2 | C4/2/1 E4/2/3 | D4/1/2 C4/1/1 D4/1/2 E4/1/3 | C4/4/1',
       left: 'whole',
       chords: ['G', 'D', 'G', 'G', 'C', 'C', 'G', 'C']
+    },
+    {
+      id: 'ex-akkoord', exercise: true,
+      title: 'Oefening: akkoorden met links',
+      subtitle: 'Links drie toetsen tegelijk: C, F en G',
+      level: 1, bpm: 76, meter: 4,
+      melody: 'E4/2/3 G4/2/5 | F4/2/4 A4/2/5 | D4/2/2 G4/2/5 | E4/4/3 | C4/2/1 E4/2/3 | F4/2/4 C4/2/1 | D4/2/2 F4/2/4 | E4/4/3',
+      left: 'C3+E3+G3/4/5+3+1 | C3+F3+A3/4/5+2+1 | B2+D3+G3/4/5+3+1 | C3+E3+G3/4/5+3+1 | C3+E3+G3/4/5+3+1 | C3+F3+A3/4/5+2+1 | B2+D3+G3/4/5+3+1 | C3+E3+G3/4/5+3+1',
+      chords: ['C', 'F', 'G', 'C', 'C', 'F', 'G7', 'C']
+    },
+    {
+      id: 'ex-toonladder', exercise: true,
+      title: 'Oefening: toonladder van C',
+      subtitle: 'Je duim kruipt onder je hand door',
+      level: 1, bpm: 80, meter: 4,
+      melody: 'C4/1/1 D4/1/2 E4/1/3 F4/1/1 | G4/1/2 A4/1/3 B4/1/4 C5/1/5 | C5/1/5 B4/1/4 A4/1/3 G4/1/2 | F4/1/1 E4/1/3 D4/1/2 C4/1/1 |' +
+        'E4/1/3 F4/1/1 G4/1/2 A4/1/3 | B4/1/4 C5/1/5 B4/1/4 A4/1/3 | G4/1/2 F4/1/1 E4/1/3 D4/1/2 | C4/4/1',
+      left: 'C3/1/5 D3/1/4 E3/1/3 F3/1/2 | G3/1/1 A3/1/3 B3/1/2 C4/1/1 | C4/1/1 B3/1/2 A3/1/3 G3/1/1 | F3/1/2 E3/1/3 D3/1/4 C3/1/5 |' +
+        'E3/1/3 F3/1/2 G3/1/1 A3/1/3 | B3/1/2 C4/1/1 B3/1/2 A3/1/3 | G3/1/1 F3/1/2 E3/1/3 D3/1/4 | C3/4/5',
+      chords: ['C', ['C', 'G'], ['C', 'G'], ['F', 'C'], 'C', ['G', 'C'], ['C', 'G'], 'C']
+    },
+    {
+      id: 'ex-opmaat', exercise: true,
+      title: 'Oefening: de opmaat',
+      subtitle: 'Tel 1-2-3 en speel op 4: het liedje begint vóór de maatstreep',
+      level: 1, bpm: 88, meter: 4,
+      melody: 'R/3 G4/1/5 | E4/2/3 E4/1/3 F4/1/4 | G4/3/5 G4/1/5 | F4/1/4 E4/1/3 D4/1/2 C4/1/1 | D4/3/2 G4/1/5 |' +
+        'E4/2/3 E4/1/3 F4/1/4 | G4/2/5 E4/1/3 C4/1/1 | D4/2/2 E4/1/3 D4/1/2 | C4/4/1',
+      chords: ['C', 'C', 'C', ['F', 'C'], 'G', 'C', 'C', 'G', 'C'],
+      left: 'whole'
+    },
+    {
+      id: 'ex-bes', exercise: true, flats: true,
+      title: 'Oefening: de zwarte B♭',
+      subtitle: 'F-positie: je ringvinger speelt de B♭',
+      level: 1, bpm: 84, meter: 4,
+      melody: 'F4/1/1 G4/1/2 A4/1/3 Bb4/1/4 | C5/2/5 A4/2/3 | Bb4/1/4 A4/1/3 G4/1/2 Bb4/1/4 | A4/4/3 |' +
+        'C5/1/5 Bb4/1/4 A4/1/3 G4/1/2 | F4/2/1 A4/2/3 | G4/1/2 A4/1/3 Bb4/1/4 G4/1/2 | F4/4/1',
+      left: 'F3/4/2 | F3/4/2 | C3/4/5 | F3/4/2 | F3/4/2 | F3/4/2 | C3/4/5 | F3/4/2',
+      chords: ['F', 'F', 'C7', 'F', 'F', 'F', 'C7', 'F']
     }
   ];
 
@@ -463,6 +580,12 @@
     const left = buildLeft(song);
     song.hasLeft = left.length > 0;
     song.notes = melody.concat(left).sort((a, b) => a.b - b.b || a.p - b.p);
+    const leftEnd = left.reduce((m, n) => Math.max(m, n.b + n.d), 0);
+    if (!s.chords) {
+      song.endBeat = Math.max(melodyEnd, leftEnd);
+      if (left.length && Math.abs(melodyEnd - leftEnd) > 1e-6) console.warn('Links en rechts zijn niet even lang in', s.id, melodyEnd, leftEnd);
+      return song;
+    }
     song.endBeat = Math.max(melodyEnd, s.chords.length * s.meter);
     if (Math.abs(melodyEnd - s.chords.length * s.meter) > 1e-6) {
       console.warn('Melodie en akkoorden zijn niet even lang in', s.id, melodyEnd, s.chords.length * s.meter);

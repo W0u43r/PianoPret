@@ -5,7 +5,9 @@
 (function () {
   'use strict';
 
-  const KEYS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+  const SHARP_KEYS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+  const FLAT_KEYS = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
+  let KEYS = SHARP_KEYS;
   const DURS = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, '8', 1], [0.5, '8', 0], [0.25, '16', 0]];
   const SYSTEM_H = 210;          // hoogte van één regel (twee notenbalken)
   const BASS_OFFSET = 100;       // afstand tussen viool- en bassleutel
@@ -52,6 +54,7 @@
 
   function load(song, gameNotes) {
     notes = gameNotes;
+    KEYS = song.flats ? FLAT_KEYS : SHARP_KEYS;
     meter = song.meter;
     measures = Math.ceil(song.endBeat / meter);
     mOffset = song.isSnippet ? song.snippetStart || 0 : 0;   // echte maatnummers bij een stukje
@@ -124,7 +127,7 @@
         auto_stem: true
       });
       sorted.forEach((n, i) => {
-        if (KEYS[n.p % 12].length > 1) sn.addModifier(new VF.Accidental('#'), i);
+        if (KEYS[n.p % 12].length > 1) sn.addModifier(new VF.Accidental(KEYS[n.p % 12][1]), i);
       });
       if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
       const color = styleFor(sorted[0]);
@@ -257,9 +260,10 @@
    * Gebruikt dezelfde tekencode; de instellingen van het spelscherm worden daarna teruggezet. */
   function renderAll(container, song, width, z) {
     const VF = window.Vex.Flow;
-    const keep = { notes, meter, measures, mOffset, W, perLine, zoom };
+    const keep = { notes, meter, measures, mOffset, W, perLine, zoom, KEYS };
     try {
       readColors();
+      KEYS = song.flats ? FLAT_KEYS : SHARP_KEYS;
       notes = song.notes.filter(n => n.hand !== 'A').map(n => Object.assign({}, n, { practice: true }));
       meter = song.meter;
       measures = Math.ceil(song.endBeat / meter - 1e-9);
@@ -287,7 +291,7 @@
       console.error('Bladmuziek kon niet getekend worden:', err);
       return false;
     } finally {
-      ({ notes, meter, measures, mOffset, W, perLine, zoom } = keep);
+      ({ notes, meter, measures, mOffset, W, perLine, zoom, KEYS } = keep);
       dirty = true;
     }
   }

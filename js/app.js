@@ -1510,7 +1510,7 @@
     const first = game.play[0];
     const hand = game.hands === 'L' ? 'Linkerhand' : game.hands === 'B' ? 'Beide handen' : 'Rechterhand';
     if (!first) return hand + ' klaar';
-    return hand + ' klaar · eerste noot ' + Songs.midiName(first.p) + (first.f ? ' (vinger ' + first.f + ')' : '');
+    return hand + ' klaar · eerste noot ' + Songs.midiName(first.p, false, game.song.flats) + (first.f ? ' (vinger ' + first.f + ')' : '');
   }
   // Eerst de aftelklok (seconden), dan één maat voortellen op tempo (grote cijfers).
   function updateCountIn() {
@@ -1587,7 +1587,7 @@
     const list = game ? nextNotes() : [];
     if (!list.length) { $('#hint').innerHTML = 'Bijna klaar…'; return; }
     $('#hint').innerHTML = 'Speel ' + list.map(n =>
-      `<b class="h${n.hand}">${Songs.midiName(n.p)}</b>` +
+      `<b class="h${n.hand}">${Songs.midiName(n.p, false, game.song.flats)}</b>` +
       (n.f ? ` <span class="finger">${game.hands === 'B' ? handWord(n.hand) + ' ' : ''}vinger ${n.f}</span>` : '')
     ).join(' + ');
   }
@@ -2139,7 +2139,7 @@
           cx.font = font(800, 13);
           cx.textAlign = 'center';
           cx.textBaseline = 'alphabetic';
-          cx.fillText(Songs.midiName(n.p), x + w / 2, cyy - r - 6);
+          cx.fillText(Songs.midiName(n.p, false, game.song.flats), x + w / 2, cyy - r - 6);
         }
       }
     });
