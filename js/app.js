@@ -1798,7 +1798,41 @@
     const nx = nextAction();
     $('#res-next').style.display = nx ? '' : 'none';
     if (nx) $('#res-next').textContent = nx.label;
+    if (store.settings.loop) { loopAgain(thisGame, stars); return; }
     setTimeout(() => { if (game === thisGame) showResult(); }, 600);
+  }
+
+  /* ---------------- Herhalen (loop) ----------------
+   * Staat herhalen aan, dan begint het liedje (of stukje) na het einde meteen opnieuw, zonder eindscherm.
+   * Sterren en punten tellen wel gewoon mee. */
+  function syncLoopBtn() {
+    const on = !!store.settings.loop;
+    $('#btn-loop').classList.toggle('on', on);
+    $('#btn-loop').setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  $('#btn-loop').onclick = () => {
+    store.settings.loop = !store.settings.loop;
+    save();
+    syncLoopBtn();
+    toast(store.settings.loop ? '🔁 Herhalen staat aan: na het einde begin je meteen opnieuw' : 'Herhalen staat uit');
+    // stond het eindscherm al open, dan meteen weer beginnen
+    if (store.settings.loop && game && game.finished && !$('#result-overlay').classList.contains('hidden')) {
+      $('#result-overlay').classList.add('hidden');
+      loopAgain(game, null);
+    }
+  };
+  syncLoopBtn();
+  function loopAgain(prev, stars) {
+    const round = (prev.loopRound || 1) + 1;
+    if (stars != null) toast(`${'★'.repeat(stars) || 'Nog even oefenen'} · ronde ${round} komt eraan 🔁`);
+    setTimeout(() => {
+      if (game !== prev) return;
+      if (!store.settings.loop) { showResult(); return; }
+      startSong(prev.baseSong, prev.opts);
+      game.loopRound = round;
+      $('#play-mode').textContent += ' · 🔁 ronde ' + round;
+      startCountdown(0);
+    }, 1400);
   }
 
   /* ---------------- Bediening ---------------- */
