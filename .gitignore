@@ -1,1 +1,4 @@
 .DS_Store
+# eigen bladmuziek: alleen lokaal, nooit online
+eigen/
+*.pdf
