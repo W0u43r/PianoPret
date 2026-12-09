@@ -253,5 +253,44 @@
     }
   }
 
-  window.PianoSheet = { available, attach, load, resize, markDirty, update, failed: () => failed };
+  /* Het hele liedje in één keer, regel onder regel (om alleen te lezen, zonder spel).
+   * Gebruikt dezelfde tekencode; de instellingen van het spelscherm worden daarna teruggezet. */
+  function renderAll(container, song, width, z) {
+    const VF = window.Vex.Flow;
+    const keep = { notes, meter, measures, mOffset, W, perLine, zoom };
+    try {
+      readColors();
+      notes = song.notes.filter(n => n.hand !== 'A').map(n => Object.assign({}, n, { practice: true }));
+      meter = song.meter;
+      measures = Math.ceil(song.endBeat / meter - 1e-9);
+      mOffset = 0;
+      W = width / z;
+      perLine = W > 1000 ? 4 : W > 720 ? 3 : W > 480 ? 2 : 1;
+      const nLines = Math.ceil(measures / perLine);
+      const LINE_H = SYSTEM_H + 30;
+      const h = nLines * LINE_H + 40;
+      container.innerHTML = '';
+      const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+      renderer.resize(W, h);
+      const ctx = renderer.getContext();
+      for (let l = 0; l < nLines; l++) renderSystem(VF, ctx, l, 30 + l * LINE_H);
+      const svg = container.querySelector('svg');
+      if (svg) {
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + h);
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', h * z);
+        svg.style.width = width + 'px';
+        svg.style.height = (h * z) + 'px';
+      }
+      return true;
+    } catch (err) {
+      console.error('Bladmuziek kon niet getekend worden:', err);
+      return false;
+    } finally {
+      ({ notes, meter, measures, mOffset, W, perLine, zoom } = keep);
+      dirty = true;
+    }
+  }
+
+  window.PianoSheet = { available, attach, load, resize, markDirty, update, renderAll, failed: () => failed };
 })();

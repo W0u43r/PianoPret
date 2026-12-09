@@ -240,7 +240,7 @@
   function show(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     // Tijdens het oefenen geen bovenbalk (meer ruimte voor de bladmuziek), behalve als het keyboard weg is.
-    document.documentElement.classList.toggle('focus-play', id === 'screen-play');
+    document.documentElement.classList.toggle('focus-play', id === 'screen-play' || id === 'screen-view');
     if (id === 'screen-play') requestAnimationFrame(layout);
   }
 
@@ -846,6 +846,7 @@
       ? 'Het liedje wacht tot je de goede toets speelt. Fijn om een nieuw liedje te leren.'
       : 'Het liedje loopt door, net als met een band. Je krijgt punten voor op tijd spelen.';
     if (!Sheet.available()) $('#setup-help').textContent += ' (Bladmuziek kon niet laden – is er internet?)';
+    $('#setup-view').disabled = !Sheet.available();
     const p = profile();
     const rows = [];
     ['R', 'L', 'B'].forEach(h => ['wait', 'tempo'].forEach(m => {
@@ -893,6 +894,38 @@
     if (store.settings.split === 'plan') startPlanStep(setupSong, planPick);
     else startSong(setupSong, setupOpts());
   };
+  /* ---------------- Alleen bladmuziek (vrij oefenen) ---------------- */
+  let viewSong = null;
+  function renderView() {
+    const box = $('#view-sheet');
+    const w = Math.min(box.clientWidth - 16, 1400);
+    if (w <= 0 || !viewSong) return;
+    const z = store.settings.viewZoom || 1;
+    if (!Sheet.renderAll(box, viewSong, w, z)) box.innerHTML = '<p class="muted center" style="padding:40px">De bladmuziek kon niet getekend worden voor dit liedje.</p>';
+  }
+  function openView(song) {
+    viewSong = song;
+    $('#view-title').textContent = song.title;
+    show('screen-view');
+    $('#view-sheet').scrollTop = 0;
+    requestAnimationFrame(renderView);
+  }
+  const zoomView = f => {
+    store.settings.viewZoom = Math.max(0.6, Math.min(1.8, Math.round(((store.settings.viewZoom || 1) * f) * 100) / 100));
+    save();
+    renderView();
+  };
+  $('#view-smaller').onclick = () => zoomView(1 / 1.15);
+  $('#view-bigger').onclick = () => zoomView(1.15);
+  $('#view-back').onclick = () => { viewSong = null; openHome('free'); };
+  let viewW = 0;
+  window.addEventListener('resize', () => {
+    if (!viewSong || !$('#screen-view').classList.contains('active')) return;
+    const w = $('#view-sheet').clientWidth;
+    if (Math.abs(w - viewW) > 20) { viewW = w; renderView(); }
+  });
+  $('#setup-view').onclick = () => { $('#setup').classList.add('hidden'); openView(setupSong); };
+
   $('#setup-listen').onclick = () => {
     $('#setup').classList.add('hidden');
     if (store.settings.split === 'plan') {

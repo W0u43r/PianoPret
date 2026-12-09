@@ -540,6 +540,16 @@ kbd {
   background: var(--sheet-paper); box-shadow: var(--sheet-shadow);
 }
 .sheet-svg svg { display: block; }
+#screen-view { padding: 0; display: none; flex-direction: column; }
+#screen-view.active { display: flex; }
+.view-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--playbar-bg, var(--surface)); }
+.view-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.view-title b { font-family: var(--font-display); font-weight: var(--w-display); font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view-title small { color: var(--muted); }
+.view-bar .icon-btn { font-weight: 800; font-size: 15px; }
+.view-sheet { flex: 1; min-height: 0; overflow: auto; padding: 8px 0 40px; background: var(--sheet-paper, #fff); }
+.view-sheet svg { display: block; margin: 0 auto; }
+html.in-midiweb.focus-play:not(.midi-off) .view-bar { padding-left: 122px; padding-top: max(22px, env(safe-area-inset-top)); }
 .sheet-cursor {
   position: absolute; left: 0; width: 4px; margin-left: -2px; border-radius: 2px;
   background: var(--sheet-cursor); box-shadow: 0 0 12px var(--sheet-cursor); pointer-events: none;
