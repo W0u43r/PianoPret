@@ -1293,6 +1293,16 @@
     const practice = h => !listen && (hands === 'B' || hands === h);
     const notes = song.notes.filter(n => n.hand !== 'A')
       .map(n => Object.assign({}, n, { hit: false, missed: false, practice: practice(n.hand) }));
+    // Twee noten op dezelfde toets tegelijk (bijv. links en rechts allebei de G): één keer drukken is genoeg.
+    const same = {};
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i];
+      if (!n.practice) continue;
+      const k = Math.round(n.b * 1000) + '_' + n.p, o = same[k];
+      if (!o) { same[k] = n; continue; }
+      if (n.d > o.d) Object.assign(o, { d: n.d, f: n.f || o.f, hand: n.hand });
+      notes.splice(i, 1);
+    }
     const extra = song.notes.filter(n => n.hand === 'A');   // begeleidingspartijen uit een eigen bestand
     const play = notes.filter(n => n.practice);
     const groups = [];
