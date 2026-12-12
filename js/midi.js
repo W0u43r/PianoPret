@@ -80,6 +80,14 @@
   // en de interne Mac-bus. Die laten we weg, zodat alleen echte keyboards in de lijst staan.
   const NOT_A_KEYBOARD = /network|netwerk|session|sessie|idam|macbook|imac|mac mini|mac studio|mac pro|\bmac\b|ipad|iphone|ipod|iac|bus \d|driver/i;
   const isKeyboard = i => !NOT_A_KEYBOARD.test(String(i.name || '') + ' ' + String(i.manufacturer || ''));
+  // Op welk apparaat draait de app? (iPadOS doet zich in Safari voor als Mac, maar heeft een touchscherm.)
+  function deviceName() {
+    const ua = navigator.userAgent || '';
+    if (/iPad|MIDIWeb/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/Macintosh|Mac OS X/.test(ua)) return 'MacBook';
+    return 'deze computer';
+  }
   function doRefresh() {
     unbindAll();
     const all = listInputs(access).filter(i => i && i.state !== 'disconnected');
@@ -94,7 +102,7 @@
     log('MIDI-invoer: ' + (inputs.map(i => i.name).join(', ') || 'geen'));
     if (inputs.length) {
       stopPoll();
-      statusCb({ ok: true, msg: inputs.map(i => i.name || 'Keyboard').join(', ') + ' verbonden' });
+      statusCb({ ok: true, msg: 'Verbonden met ' + deviceName(), detail: inputs.map(i => i.name || 'Keyboard').join(', ') });
     } else {
       statusCb({ ok: false, msg: 'Geen keyboard gevonden' });
       startPoll();

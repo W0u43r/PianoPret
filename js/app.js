@@ -1155,6 +1155,7 @@
     document.documentElement.classList.toggle('midi-off', !status.ok);
     if (was !== !status.ok && $('#screen-play').classList.contains('active')) requestAnimationFrame(layout);
     pill.querySelector('.label').textContent = status.msg;
+    pill.title = status.detail ? 'MIDI: ' + status.detail : '';
   }
   if (DEMO) midiStatus({ ok: true, msg: 'Keyboard aangesloten' });
   else Midi.init(midiStatus);
