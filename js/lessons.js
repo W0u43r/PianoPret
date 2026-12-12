@@ -10,7 +10,7 @@
 
   const UNITS = [
     {
-      id: 's1', title: 'Hallo piano!', desc: 'Zoek de C: de witte toets links naast twee zwarte toetsjes. Je duim speelt hem.',
+      id: 's1', optional: true, title: 'Hallo piano!', desc: 'Zoek de C: de witte toets links naast twee zwarte toetsjes. Je duim speelt hem.',
       steps: [
         { type: 'drill', id: 'd-c1', title: 'Alleen de C', notes: ['C4'], hand: 'R', len: 6, hints: 6 },
         { type: 'song', song: 'ex-alleen-c', hands: 'R', mode: 'wait' },
@@ -20,7 +20,7 @@
       ]
     },
     {
-      id: 's2', title: 'Twee buurtjes: C en D', desc: 'Duim op de C, wijsvinger op de D. De D ligt tussen de twee zwarte toetsjes.',
+      id: 's2', optional: true, title: 'Twee buurtjes: C en D', desc: 'Duim op de C, wijsvinger op de D. De D ligt tussen de twee zwarte toetsjes.',
       steps: [
         { type: 'drill', id: 'd-cd', title: 'C en D', notes: ['C4', 'D4'], hand: 'R', len: 8, hints: 6 },
         { type: 'song', song: 'ex-c-d', hands: 'R', mode: 'wait' },
@@ -30,7 +30,7 @@
       ]
     },
     {
-      id: 's3', title: 'Linkerhand zegt hallo', desc: 'Nu je andere hand: pink op de lage C, ringvinger op de D.',
+      id: 's3', optional: true, title: 'Linkerhand zegt hallo', desc: 'Nu je andere hand: pink op de lage C, ringvinger op de D.',
       steps: [
         { type: 'drill', id: 'd-lh-c1', title: 'Links: de C', notes: ['C3'], hand: 'L', len: 6, hints: 6 },
         { type: 'song', song: 'ex-links-c', hands: 'L', mode: 'wait' },

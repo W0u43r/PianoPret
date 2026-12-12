@@ -339,9 +339,12 @@
   // Een stap gaat open als je de stap ervoor met 3 sterren hebt gehaald.
   // Wat je al eens gespeeld hebt (minstens één ster) blijft altijd open.
   const STARS_TO_PASS = 3;
+  // Startlessen (optional) mag je overslaan: de lessen erna wachten daar niet op.
   function stepUnlocked(p, ui, si) {
     const flat = [];
-    Lessons.units.forEach((u, a) => u.steps.forEach((st, b) => flat.push({ st, a, b })));
+    if (Lessons.units[ui].optional && si === 0) return true;   // elke startles kun je los beginnen
+    const skip = !Lessons.units[ui].optional;
+    Lessons.units.forEach((u, a) => { if (!(skip && u.optional)) u.steps.forEach((st, b) => flat.push({ st, a, b })); });
     const idx = flat.findIndex(x => x.a === ui && x.b === si);
     if (idx <= 0) return true;
     if (stepStars(p, flat[idx].st) >= 1) return true;
@@ -525,7 +528,7 @@
       const full = done === u.steps.length;
       el.innerHTML =
         `<div class="unit-head"><div><div class="unit-num">Les ${ui + 1}</div>` +
-        `<div class="unit-title">${esc(u.title)}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
+        `<div class="unit-title">${esc(u.title)}${u.optional ? ' <span class="unit-opt">mag je overslaan</span>' : ''}</div><div class="unit-desc">${esc(u.desc)}</div></div>` +
         `<div class="unit-side"><div class="unit-prog${full ? ' full' : ''}">${full ? '✓ ' : ''}${done}/${u.steps.length}</div>` +
         (played ? `<button class="unit-reset" title="Deze les opnieuw beginnen">↺ Opnieuw</button>` : '') + `</div></div>` +
         `<div class="unit-bar"><i style="width:${Math.round(done / u.steps.length * 100)}%"></i></div><div class="steps"></div>`;

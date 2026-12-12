@@ -804,3 +804,5 @@ html.in-midiweb.focus-play:not(.midi-off) .view-bar { padding-left: 122px; paddi
 .hl-btn.wrong, .dist-btn.wrong { border-color: #e03131; background: #ffe3e3; color: #1b1b1b; opacity: 1; }
 .gk.between { background: #ffe8a3 !important; }
 .gk.black.between { background: #b08900 !important; }
+
+.unit-opt { font-size: 12px; font-weight: 600; color: var(--muted, #868e96); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
