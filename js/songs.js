@@ -407,6 +407,51 @@
     },
     // ---- Korte oefeningen voor het leerpad (zelf gemaakt). Staan niet bij Vrij spelen. ----
     {
+      id: 'ex-alleen-c', exercise: true,
+      title: 'Oefening: alleen de C',
+      subtitle: 'Eén toets, en luister naar de muziek eromheen',
+      level: 1, bpm: 70, meter: 4,
+      melody: 'C4/2/1 C4/2/1 | C4/4/1 | C4/2/1 C4/2/1 | C4/4/1 | C4/1/1 C4/1/1 C4/2/1 | C4/4/1 | C4/2/1 C4/2/1 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'F', 'C', 'G', 'C', 'F', 'G', 'C']
+    },
+    {
+      id: 'ex-c-d', exercise: true,
+      title: 'Oefening: C en D',
+      subtitle: 'Duim en wijsvinger om de beurt',
+      level: 1, bpm: 72, meter: 4,
+      melody: 'C4/2/1 D4/2/2 | C4/4/1 | D4/2/2 C4/2/1 | D4/4/2 | C4/2/1 D4/2/2 | C4/2/1 D4/2/2 | D4/2/2 D4/2/2 | C4/4/1',
+      left: 'whole',
+      chords: ['C', 'C', 'G', 'G', 'C', ['C', 'G'], 'G', 'C']
+    },
+    {
+      id: 'ex-belletje', exercise: true,
+      title: 'Oefening: belletje C – D',
+      subtitle: 'Iets sneller heen en weer, als een belletje',
+      level: 1, bpm: 76, meter: 4,
+      melody: 'C4/1/1 D4/1/2 C4/1/1 D4/1/2 | C4/4/1 | D4/1/2 C4/1/1 D4/1/2 C4/1/1 | D4/4/2 | C4/1/1 C4/1/1 D4/1/2 D4/1/2 | C4/2/1 D4/2/2 | D4/1/2 C4/1/1 D4/1/2 C4/1/1 | C4/4/1',
+      left: 'whole',
+      chords: [['C', 'G'], 'C', ['G', 'C'], 'G', ['C', 'G'], ['C', 'G'], ['G', 'C'], 'C']
+    },
+    {
+      id: 'ex-links-c', exercise: true,
+      title: 'Oefening: links de C',
+      subtitle: 'Je linkerpink speelt de lage C',
+      level: 1, bpm: 70, meter: 4,
+      melody: 'E4/4/3 | G4/4/5 | E4/4/3 | C4/4/1',
+      left: 'C3/4/5 | C3/2/5 C3/2/5 | C3/4/5 | C3/4/5',
+      chords: ['C', 'C', 'C', 'C']
+    },
+    {
+      id: 'ex-links-cd', exercise: true,
+      title: 'Oefening: links C en D',
+      subtitle: 'Pink en ringvinger om de beurt',
+      level: 1, bpm: 72, meter: 4,
+      melody: 'E4/4/3 | F4/4/4 | E4/4/3 | F4/4/4 | E4/4/3 | F4/2/4 E4/2/3 | D4/4/2 | E4/4/3',
+      left: 'C3/4/5 | D3/4/4 | C3/2/5 C3/2/5 | D3/4/4 | C3/2/5 D3/2/4 | D3/2/4 C3/2/5 | D3/4/4 | C3/4/5',
+      chords: ['C', 'Dm', 'C', 'Dm', 'C', ['Dm', 'C'], 'Dm', 'C']
+    },
+    {
       id: 'ex-trapje', exercise: true,
       title: 'Oefening: trapje C – D – E',
       subtitle: 'Stapjes omhoog en omlaag',

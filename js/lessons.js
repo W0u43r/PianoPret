@@ -10,6 +10,36 @@
 
   const UNITS = [
     {
+      id: 's1', title: 'Hallo piano!', desc: 'Zoek de C: de witte toets links naast twee zwarte toetsjes. Je duim speelt hem.',
+      steps: [
+        { type: 'drill', id: 'd-c1', title: 'Alleen de C', notes: ['C4'], hand: 'R', len: 6, hints: 6 },
+        { type: 'song', song: 'ex-alleen-c', hands: 'R', mode: 'wait' },
+        { type: 'drill', id: 'd-c-overal', title: 'Alle C\'s', notes: ['C4', 'C5', 'C3'], hand: 'R', len: 6, hints: 6,
+          fingers: { C3: 1, C4: 1, C5: 1 } },
+        { type: 'song', song: 'ex-alleen-c', hands: 'R', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 's2', title: 'Twee buurtjes: C en D', desc: 'Duim op de C, wijsvinger op de D. De D ligt tussen de twee zwarte toetsjes.',
+      steps: [
+        { type: 'drill', id: 'd-cd', title: 'C en D', notes: ['C4', 'D4'], hand: 'R', len: 8, hints: 6 },
+        { type: 'song', song: 'ex-c-d', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-c-d', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-belletje', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-belletje', hands: 'R', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 's3', title: 'Linkerhand zegt hallo', desc: 'Nu je andere hand: pink op de lage C, ringvinger op de D.',
+      steps: [
+        { type: 'drill', id: 'd-lh-c1', title: 'Links: de C', notes: ['C3'], hand: 'L', len: 6, hints: 6 },
+        { type: 'song', song: 'ex-links-c', hands: 'L', mode: 'wait' },
+        { type: 'drill', id: 'd-lh-cd', title: 'Links: C en D', notes: ['C3', 'D3'], hand: 'L', len: 8, hints: 6 },
+        { type: 'song', song: 'ex-links-cd', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-links-cd', hands: 'L', mode: 'tempo' }
+      ]
+    },
+    {
       id: 'u1', title: 'Je eerste noten', desc: 'Rechterduim op de C: C, D en E.',
       steps: [
         { type: 'drill', id: 'd-cde', title: 'C, D, E', notes: ['C4', 'D4', 'E4'], hand: 'R' },
@@ -282,26 +312,27 @@
     const pool = step.notes.map(Songs.noteToMidi);
     const notes = [];
     let prev = null;
-    for (let i = 0; i < DRILL_LEN; i++) {
-      // eerst elke noot één keer op volgorde, daarna willekeurig
-      const options = pool.filter(x => x !== prev);
+    const len = step.len || DRILL_LEN, hints = step.hints || DRILL_HINTS;
+    for (let i = 0; i < len; i++) {
+      // eerst elke noot één keer op volgorde, daarna willekeurig (bij één noot: steeds dezelfde)
+      const options = pool.length > 1 ? pool.filter(x => x !== prev) : pool;
       const p = i < pool.length ? pool[i] : options[Math.floor(Math.random() * options.length)];
       prev = p;
-      notes.push({ p, b: i * 2, d: 2, f: (step.fingers || FINGER[step.hand])[Songs.midiName(p, true, step.flats)] || null, hand: step.hand, hideHint: i >= DRILL_HINTS });
+      notes.push({ p, b: i * 2, d: 2, f: (step.fingers || FINGER[step.hand])[Songs.midiName(p, true, step.flats)] || null, hand: step.hand, hideHint: i >= hints });
     }
     const chords = [];
     const chordFor = step.chordFor || CHORD_FOR;
-    for (let m = 0; m < DRILL_LEN / 2; m++) chords.push(chordFor[notes[m * 2].p % 12] || (step.chordFor ? 'D' : 'C'));
+    for (let m = 0; m < len / 2; m++) chords.push(chordFor[notes[m * 2].p % 12] || (step.chordFor ? 'D' : 'C'));
     return {
       id: 'drill:' + step.id,
       title: 'Noten leren: ' + step.title,
       subtitle: 'Speel de noot die je ziet',
-      level: 0, bpm: 84, meter: 4,
+      level: 0, bpm: step.len ? 72 : 84, meter: 4,
       chords,
       notes,
       melody: notes.filter(n => n.hand === 'R'),
       hasLeft: step.hand === 'L',
-      endBeat: DRILL_LEN * 2,
+      endBeat: len * 2,
       isDrill: true,
       flats: !!step.flats
     };
