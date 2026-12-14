@@ -250,7 +250,10 @@
         { type: 'song', song: 'ex-toonladder', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'ex-toonladder', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'ex-toonladder', hands: 'L', mode: 'wait' },
-        { type: 'song', song: 'ex-toonladder', hands: 'B', mode: 'wait' }
+        { type: 'song', song: 'ex-toonladder', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-ladder-liedje', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-ladder-liedje', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-ladder-liedje', hands: 'B', mode: 'wait' }
       ]
     },
     {
@@ -270,12 +273,52 @@
           fingers: { F4: 1, G4: 2, A4: 3, Bb4: 4, C5: 5 }, chordFor: { 5: 'F', 7: 'C7', 9: 'F', 10: 'Bb', 0: 'F' } },
         { type: 'song', song: 'ex-bes', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'ex-bes', hands: 'R', mode: 'tempo' },
-        { type: 'song', song: 'ex-bes', hands: 'B', mode: 'wait' }
+        { type: 'song', song: 'ex-bes', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-bes-liedje', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-bes-liedje', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-bes-liedje', hands: 'B', mode: 'wait' }
       ]
     },
     {
-      id: 'u17', title: 'Een echt pianostuk', desc: 'Het Menuet in G uit het muziekboekje van Anna Magdalena Bach. Eerst elke hand apart.',
+      id: 'u16b', title: 'Wals in G', desc: 'Rechts: duim op de G. Links speelt lange noten van drie tellen, net als straks in het Menuet.',
       steps: [
+        { type: 'drill', id: 'd-g4-pos', title: 'G, A, B, C, D', notes: ['G4', 'A4', 'B4', 'C5', 'D5'], hand: 'R',
+          fingers: { G4: 1, A4: 2, B4: 3, C5: 4, D5: 5 } },
+        { type: 'song', song: 'ex-wals-g', hands: 'R', mode: 'wait' },
+        { type: 'drill', id: 'd-lh-g3-pos', title: 'Links: G tot D', notes: ['G3', 'A3', 'B3', 'C4', 'D4'], hand: 'L',
+          fingers: { G3: 5, A3: 4, B3: 3, C4: 2, D4: 1 } },
+        { type: 'song', song: 'ex-wals-g', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-wals-g', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-wals-g', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u16c', title: 'Achtsten in drie tellen', desc: 'Twee snelle noten op één tel. Tel hardop: 1-en 2 3.',
+      steps: [
+        { type: 'song', song: 'ex-wals-g8', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-wals-g8', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'ex-wals-g8', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-wals-g8', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u16d', title: 'Twee stemmen', desc: 'Nu speelt je linkerhand ook een melodie. Vaak gaan de handen elk een andere kant op.',
+      steps: [
+        { type: 'song', song: 'ex-tweestemmig', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'ex-tweestemmig', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-tweestemmig', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-tweestemmig', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u17', title: 'Een echt pianostuk', desc: 'Het Menuet in G uit het muziekboekje van Anna Magdalena Bach. Eerst in twee stukjes, elke hand apart.',
+      steps: [
+        { type: 'song', song: 'menuet-1', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'menuet-1', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'menuet-1', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'menuet-2', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'menuet-2', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'menuet-2', hands: 'B', mode: 'wait' },
         { type: 'song', song: 'menuet', hands: 'R', mode: 'wait' },
         { type: 'song', song: 'menuet', hands: 'R', mode: 'tempo' },
         { type: 'song', song: 'menuet', hands: 'L', mode: 'wait' },

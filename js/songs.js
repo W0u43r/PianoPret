@@ -452,6 +452,57 @@
       chords: ['C', 'Dm', 'C', 'Dm', 'C', ['Dm', 'C'], 'Dm', 'C']
     },
     {
+      id: 'ex-bes-liedje', exercise: true, flats: true,
+      title: 'Oefening: liedje met B♭',
+      subtitle: 'F-positie, de B♭ komt steeds terug',
+      level: 2, bpm: 84, meter: 4,
+      melody: 'A4/1/3 Bb4/1/4 C5/2/5 | Bb4/1/4 A4/1/3 G4/2/2 | F4/1/1 G4/1/2 A4/1/3 Bb4/1/4 | A4/2/3 G4/2/2 |' +
+        'A4/1/3 Bb4/1/4 C5/2/5 | Bb4/1/4 A4/1/3 G4/2/2 | A4/1/3 G4/1/2 Bb4/1/4 G4/1/2 | F4/4/1',
+      left: 'whole',
+      chords: ['F', 'C7', 'F', ['F', 'C7'], 'F', 'Bb', 'C7', 'F']
+    },
+    {
+      id: 'ex-ladder-liedje', exercise: true,
+      title: 'Oefening: toonladder in een liedje',
+      subtitle: 'Duim onderdoor, en vinger 3 eroverheen terug',
+      level: 2, bpm: 84, meter: 4,
+      melody: 'C4/1/1 D4/1/2 E4/1/3 F4/1/1 | G4/1/2 A4/1/3 G4/2/2 | F4/1/1 E4/1/3 D4/1/2 C4/1/1 | E4/2/3 C4/2/1 |' +
+        'E4/1/3 F4/1/1 G4/1/2 A4/1/3 | B4/1/4 C5/1/5 G4/2/2 | A4/1/3 G4/1/2 F4/1/1 E4/1/3 | D4/1/2 E4/1/3 C4/2/1',
+      left: 'whole',
+      chords: ['C', 'C', 'G7', 'C', ['C', 'F'], ['G', 'C'], ['F', 'C'], ['G', 'C']]
+    },
+    {
+      id: 'ex-wals-g', exercise: true,
+      title: 'Oefening: wals in G',
+      subtitle: 'Rechts duim op de G, links lange noten van drie tellen',
+      level: 2, bpm: 92, meter: 3,
+      melody: 'G4/1/1 B4/1/3 D5/1/5 | C5/1/4 B4/1/3 A4/1/2 | B4/1/3 G4/1/1 B4/1/3 | A4/3/2 |' +
+        'G4/1/1 A4/1/2 B4/1/3 | C5/1/4 A4/1/2 C5/1/4 | A4/1/2 B4/1/3 A4/1/2 | G4/3/1',
+      left: 'G3/3/5 | C4/3/2 | B3/3/3 | D4/3/1 | G3/3/5 | A3/3/4 | D4/3/1 | G3/3/5',
+      chords: ['G', 'C', 'G', 'D', 'G', 'Am', 'D', 'G']
+    },
+    {
+      id: 'ex-wals-g8', exercise: true,
+      title: 'Oefening: achtsten in drie tellen',
+      subtitle: 'Twee snelle noten op één tel, zoals straks in het Menuet',
+      level: 3, bpm: 84, meter: 3,
+      melody: 'G4/0.5/1 A4/0.5/2 B4/1/3 G4/1/1 | A4/0.5/2 B4/0.5/3 C5/1/4 A4/1/2 | B4/0.5/3 C5/0.5/4 D5/1/5 B4/1/3 | A4/3/2 |' +
+        'D5/0.5/5 C5/0.5/4 B4/1/3 D5/1/5 | C5/0.5/4 B4/0.5/3 A4/1/2 C5/1/4 | B4/0.5/3 A4/0.5/2 G4/0.5/1 A4/0.5/2 B4/0.5/3 A4/0.5/2 | G4/3/1',
+      left: 'G3/3/5 | C4/3/2 | B3/3/3 | D4/3/1 | G3/3/5 | A3/3/4 | D4/3/1 | G3/3/5',
+      chords: ['G', 'C', 'G', 'D', 'G', 'Am', 'D', 'G']
+    },
+    {
+      id: 'ex-tweestemmig', exercise: true,
+      title: 'Oefening: twee stemmen',
+      subtitle: 'Beide handen spelen een eigen melodietje',
+      level: 3, bpm: 80, meter: 3,
+      melody: 'G4/1/1 A4/1/2 B4/1/3 | C5/2/4 B4/1/3 | A4/1/2 B4/1/3 C5/1/4 | D5/3/5 |' +
+        'B4/1/3 A4/1/2 G4/1/1 | C5/1/4 B4/1/3 A4/1/2 | B4/1/3 A4/2/2 | G4/3/1',
+      left: 'D4/1/1 C4/1/2 B3/1/3 | A3/2/4 G3/1/5 | C4/1/2 B3/1/3 A3/1/4 | G3/1/5 B3/1/3 D4/1/1 |' +
+        'D4/1/1 C4/1/2 B3/1/3 | A3/1/4 B3/1/3 C4/1/2 | G3/1/5 D4/2/1 | G3/3/5',
+      chords: null
+    },
+    {
       id: 'ex-trapje', exercise: true,
       title: 'Oefening: trapje C – D – E',
       subtitle: 'Stapjes omhoog en omlaag',
@@ -649,6 +700,17 @@
       left: 'whole'
     }
   ];
+
+  // Het Menuet in twee stukjes van 8 maten, uit dezelfde noten als het hele stuk.
+  const MENUET = RAW.find(s => s.id === 'menuet');
+  const bars = (str, a, b) => str.split('|').slice(a, b).join('|');
+  [[0, 8, 1], [8, 16, 2]].forEach(([a, b, n]) => RAW.push({
+    id: 'menuet-' + n, exercise: true,
+    title: 'Menuet in G – deel ' + n,
+    subtitle: 'Maat ' + (a + 1) + ' tot ' + b + ', rustig aan',
+    level: 3, bpm: 76, meter: 3,
+    melody: bars(MENUET.melody, a, b), left: bars(MENUET.left, a, b), chords: null
+  }));
 
   const list = RAW.map(s => {
     const melody = parseMelody(s.melody, 'R');
