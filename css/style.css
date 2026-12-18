@@ -806,3 +806,4 @@ html.in-midiweb.focus-play:not(.midi-off) .view-bar { padding-left: 122px; paddi
 .gk.black.between { background: #b08900 !important; }
 
 .unit-opt { font-size: 12px; font-weight: 600; color: var(--muted, #868e96); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+.letters-btn { font-size: 12px; font-weight: 800; letter-spacing: .02em; width: auto; padding: 0 10px; }

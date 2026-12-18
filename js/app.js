@@ -1376,6 +1376,7 @@
     updateCountIn();
     $('#btn-pause').innerHTML = ICON.pause;
     $('#sheet').classList.toggle('hidden', game.view !== 'sheet');
+    $('#btn-letters').classList.toggle('hidden', game.view !== 'sheet');
     if (game.view === 'sheet') Sheet.load(song, notes);
     $('#sc-good-wrap').classList.toggle('hidden', game.mode !== 'tempo');
     updateHint();
@@ -1836,6 +1837,26 @@
     }
   };
   syncLoopBtn();
+  // Letters boven de noten in de bladmuziek (staat standaard aan).
+  function syncLetters() {
+    const on = store.settings.letters !== false;
+    Sheet.setLetters(on);
+    ['#btn-letters', '#view-letters'].forEach(id => {
+      $(id).classList.toggle('on', on);
+      $(id).setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function toggleLetters() {
+    store.settings.letters = store.settings.letters === false;
+    save();
+    syncLetters();
+    toast(store.settings.letters ? 'De letters staan boven de noten' : 'Letters uit: lees de noten zelf');
+    if ($('#screen-view').classList.contains('active')) renderView();
+    if (game && game.view === 'sheet') Sheet.update(game.beat || 0);
+  }
+  $('#btn-letters').onclick = toggleLetters;
+  $('#view-letters').onclick = toggleLetters;
+  syncLetters();
   function loopAgain(prev, stars) {
     const round = (prev.loopRound || 1) + 1;
     if (stars != null) toast(`${'★'.repeat(stars) || 'Nog even oefenen'} · ronde ${round} komt eraan 🔁`);

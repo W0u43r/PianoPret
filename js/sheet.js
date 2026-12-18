@@ -95,6 +95,11 @@
   }
 
   let lastDyn = {};
+  // Letters (C, D, F♯ …) boven de noten, voor wie nog geen noten kan lezen.
+  let letters = true;
+  const LETTER_COLOR = '#3b5bdb';   // blauw: anders dan de vingernummers
+  function setLetters(on) { letters = !!on; dirty = true; }
+  const letterOf = k => k[0].toUpperCase() + (k[1] === '#' ? '♯' : k[1] === 'b' ? '♭' : '');
   function buildTickables(VF, list, mStart, clef) {
     const out = [];   // { note, b }
     const add = (n, b) => out.push({ note: n, b });
@@ -148,6 +153,16 @@
         a.setFont('Nunito, Arial, sans-serif', 12, 'bold');
         a.setVerticalJustification(clef === 'treble' ? VF.Annotation.VerticalJustify.TOP : VF.Annotation.VerticalJustify.BOTTOM);
         sn.addModifier(a, 0);
+      }
+      if (letters) {
+        // laagste noot het dichtst bij de noot, de hoogste bovenaan
+        sorted.forEach(n => {
+          const la = new VF.Annotation(letterOf(KEYS[n.p % 12]));
+          la.setFont('Nunito, Arial, sans-serif', 13, 'bold');
+          la.setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+          la.setStyle && la.setStyle({ fillStyle: LETTER_COLOR, strokeStyle: LETTER_COLOR });
+          sn.addModifier(la, 0);
+        });
       }
       add(sn, g.b);
       t = g.b + d;
@@ -307,5 +322,5 @@
     }
   }
 
-  window.PianoSheet = { available, attach, load, resize, markDirty, update, renderAll, failed: () => failed };
+  window.PianoSheet = { available, attach, load, resize, markDirty, update, renderAll, setLetters, failed: () => failed };
 })();
