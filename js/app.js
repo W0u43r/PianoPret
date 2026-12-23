@@ -585,8 +585,9 @@
   ];
   const CAT_OF = {
     opwarmer: 'begin', mary: 'begin', 'buns-echo': 'begin', buns: 'begin', 'mary-licht': 'begin', 'ode-licht': 'begin', walsje: 'begin', 'mary-d': 'begin',
-    jingle: 'kerst', stillenacht: 'kerst',
-    ode: 'klassiek', wiegenlied: 'klassiek', menuet: 'klassiek', furelise: 'klassiek', bergkoning: 'klassiek'
+    jingle: 'kerst', stillenacht: 'kerst', adeste: 'kerst', nowell: 'kerst', wenceslas: 'kerst',
+    ode: 'klassiek', wiegenlied: 'klassiek', menuet: 'klassiek', furelise: 'klassiek', bergkoning: 'klassiek',
+    greensleeves: 'klassiek', donau: 'klassiek', 'schumann-melodie': 'klassiek', musette: 'klassiek'
   };
   const catOf = song => song.imported ? 'eigen' : CAT_OF[song.id] || 'kids';
   function renderFree(p) {
