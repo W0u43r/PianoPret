@@ -581,10 +581,11 @@
 
   // Indeling van de liedjes bij Vrij spelen
   const SONG_CATS = [
-    ['begin', '🌱 Eerste liedjes'], ['kids', '🧸 Kinderliedjes'], ['kerst', '🎄 Kerst'], ['klassiek', '🎻 Klassiek'], ['eigen', '⭐ Eigen liedjes']
+    ['begin', '🌱 Eerste liedjes'], ['kids', '🧸 Kinderliedjes'], ['kerst', '🎄 Kerst'], ['klassiek', '🎻 Klassiek'], ['pop', '🎤 Popstijl'], ['eigen', '⭐ Eigen liedjes']
   ];
   const CAT_OF = {
     opwarmer: 'begin', mary: 'begin', 'buns-echo': 'begin', buns: 'begin', 'mary-licht': 'begin', 'ode-licht': 'begin', walsje: 'begin', 'mary-d': 'begin',
+    zomerwind: 'pop', sterrenzee: 'pop',
     jingle: 'kerst', stillenacht: 'kerst', adeste: 'kerst', nowell: 'kerst', wenceslas: 'kerst',
     ode: 'klassiek', wiegenlied: 'klassiek', menuet: 'klassiek', furelise: 'klassiek', bergkoning: 'klassiek',
     greensleeves: 'klassiek', donau: 'klassiek', 'schumann-melodie': 'klassiek', musette: 'klassiek'

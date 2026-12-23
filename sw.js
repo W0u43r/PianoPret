@@ -5,7 +5,7 @@
  *    die worden één keer bewaard en daarna uit de opslag gehaald.
  *    Instrumentklanken (gleitz.github.io) worden bewaard zodra een liedje ze gebruikt.
  */
-const CACHE = 'pianopret-v54';
+const CACHE = 'pianopret-v55';
 const EXTERN = 'pianopret-extern-v1';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'css/themes.css',

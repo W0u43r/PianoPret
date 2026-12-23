@@ -245,6 +245,32 @@
       ]
     },
     {
+      id: 'u13b', title: 'Popakkoorden', desc: 'Met C, G, Am en F speel je heel veel popliedjes. Je linkerhand blijft bijna op zijn plek.',
+      steps: [
+        { type: 'song', song: 'ex-pop-grepen', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-pop-grepen', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'ex-pop-ritme', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-pop-ritme', hands: 'L', mode: 'tempo' },
+        { type: 'song', song: 'ex-pop-ritme', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'zomerwind', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'zomerwind', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'zomerwind', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'zomerwind', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
+      id: 'u13c', title: 'Gebroken akkoorden', desc: 'Dezelfde vier akkoorden, maar nu de toetsen na elkaar. Zo klinken veel rustige popliedjes.',
+      steps: [
+        { type: 'song', song: 'ex-pop-gebroken', hands: 'L', mode: 'wait' },
+        { type: 'song', song: 'ex-pop-gebroken', hands: 'L', mode: 'tempo' },
+        { type: 'song', song: 'ex-pop-gebroken', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'sterrenzee', hands: 'R', mode: 'wait' },
+        { type: 'song', song: 'sterrenzee', hands: 'R', mode: 'tempo' },
+        { type: 'song', song: 'sterrenzee', hands: 'B', mode: 'wait' },
+        { type: 'song', song: 'sterrenzee', hands: 'B', mode: 'tempo' }
+      ]
+    },
+    {
       id: 'u14', title: 'Duim onderdoor', desc: 'De toonladder van C: na de E kruipt je duim onder je hand door naar de F.',
       steps: [
         { type: 'song', song: 'ex-toonladder', hands: 'R', mode: 'wait' },
