@@ -9,8 +9,8 @@
   const FLAT_KEYS = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
   let KEYS = SHARP_KEYS;
   const DURS = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 'q', 0], [0.75, '8', 1], [0.5, '8', 0], [0.25, '16', 0]];
-  const SYSTEM_H = 210;          // hoogte van één regel (twee notenbalken)
-  const BASS_OFFSET = 100;       // afstand tussen viool- en bassleutel
+  const SYSTEM_H = 210;          // gewone hoogte van één regel (twee notenbalken)
+  const BASS_OFFSET = 100;       // gewone afstand tussen viool- en bassleutel; groter als noten en letters elkaar anders raken
 
   let box = null, svgBox = null, cursor = null;
   let notes = [], meter = 4, measures = 0, perLine = 4, mOffset = 0;
@@ -59,7 +59,7 @@
     measures = Math.ceil(song.endBeat / meter);
     mOffset = song.isSnippet ? song.snippetStart || 0 : 0;   // echte maatnummers bij een stukje
     shownLine = -1;
-    dirty = true;
+    relayout = dirty = true;
     failed = false;
   }
 
@@ -67,11 +67,58 @@
    * (bijv. op een iPad), dan tekenen we alles wat kleiner. */
   function resize(w, h) {
     boxW = w; boxH = h;
-    if (h / NEED2 >= MIN_ZOOM) { zoom = Math.min(MAX_ZOOM, h / NEED2); lines = 2; }
-    else { zoom = Math.min(1, Math.max(MIN_ZOOM, h / (SYSTEM_H + 40))); lines = 1; }
-    W = w / zoom; H = h / zoom;
-    perLine = W > 1000 ? 4 : W > 720 ? 3 : 2;   // iPad en groter: 4 maten per regel
-    dirty = true;
+    relayout = dirty = true;
+  }
+  let relayout = true;
+  function fit() {
+    relayout = false;
+    let need1 = SYSTEM_H + 40, need2 = NEED2;
+    // hoeveel maten er op een regel passen hangt af van de grootte, en andersom: een paar keer bijstellen
+    for (let k = 0; k < 3; k++) {
+      if (boxH / need2 >= MIN_ZOOM) { zoom = Math.min(MAX_ZOOM, boxH / need2); lines = 2; }
+      else { zoom = Math.min(1, Math.max(MIN_ZOOM, boxH / need1)); lines = 1; }
+      W = boxW / zoom; H = boxH / zoom;
+      perLine = W > 1000 ? 4 : W > 720 ? 3 : 2;   // iPad en groter: 4 maten per regel
+      const n = Math.ceil(measures / perLine);
+      for (let l = 0; l < n; l++) {
+        const a = space(l), b = l + 1 < n ? space(l + 1) : null;
+        need1 = Math.max(need1, a.up + a.gap + a.down + 20);
+        if (b) need2 = Math.max(need2, a.up + a.gap + a.down + b.up + b.gap + b.down + 20);
+      }
+    }
+  }
+
+  /* Hoeveel ruimte een regel nodig heeft, zodat lage noten van rechts niet door de letters van links
+   * lopen en regels elkaar niet raken. In tekenpunten: de bovenste lijn van een balk ligt op 40, de onderste op 80. */
+  const ROW = 20;   // één rij letters of vingernummers
+  function extent(list, clef) {
+    let top = 40, bottom = 80;
+    const byB = {};
+    // noten met een balkje horen per tel bij elkaar
+    list.forEach(n => { const k = n.d < 1 - 1e-6 ? 'tel' + Math.floor(n.b + 1e-6) : n.b.toFixed(3); (byB[k] = byB[k] || []).push(n); });
+    Object.values(byB).forEach(g => {
+      const ys = g.map(n => {
+        const step = (Math.floor(n.p / 12) - 1) * 7 + 'cdefgab'.indexOf(KEYS[n.p % 12][0]);
+        return 80 - 5 * (step - (clef === 'treble' ? 30 : 18));
+      });
+      let hi = Math.min(...ys), lo = Math.max(...ys);
+      const stem = g[0].d >= 4 - 1e-6 ? 5 : g[0].d < 1 - 1e-6 ? 42 : 37, up = (hi + lo) / 2 > 60;
+      hi -= up ? stem : 5; lo += up ? 5 : stem;
+      const fing = g.some(n => n.practice && n.f), dyn = g.some(n => n.dyn);
+      top = Math.min(top, Math.min(40, hi) - (letters ? ROW : 0) - (fing && clef === 'treble' ? ROW : 0) - 4);
+      bottom = Math.max(bottom, Math.max(80, lo) + (fing && clef === 'bass' ? ROW : 0) + (dyn ? ROW : 0));
+    });
+    return { top, bottom };
+  }
+  function space(line) {
+    let gap = BASS_OFFSET, top = 20, bottom = 80;
+    for (let m = line * perLine; m < Math.min(measures, (line + 1) * perLine); m++) {
+      const inM = notes.filter(n => n.b >= m * meter - 1e-6 && n.b < (m + 1) * meter - 1e-6);
+      const R = extent(inM.filter(n => n.hand !== 'L'), 'treble'), L = extent(inM.filter(n => n.hand === 'L'), 'bass');
+      gap = Math.max(gap, R.bottom - L.top + 4);
+      top = Math.min(top, R.top); bottom = Math.max(bottom, L.bottom);
+    }
+    return { up: -top, gap, down: bottom + 6 };   // up: ruimte boven y, down: ruimte onder y + gap
   }
 
   function markDirty() { dirty = true; }
@@ -98,7 +145,7 @@
   // Letters (C, D, F♯ …) boven de noten, voor wie nog geen noten kan lezen.
   let letters = true;
   const LETTER_COLOR = '#3b5bdb';   // blauw: anders dan de vingernummers
-  function setLetters(on) { letters = !!on; dirty = true; }
+  function setLetters(on) { letters = !!on; relayout = dirty = true; }
   const letterOf = k => k[0].toUpperCase() + (k[1] === '#' ? '♯' : k[1] === 'b' ? '♭' : '');
   function buildTickables(VF, list, mStart, clef) {
     const out = [];   // { note, b }
@@ -155,14 +202,12 @@
         sn.addModifier(a, 0);
       }
       if (letters) {
-        // laagste noot het dichtst bij de noot, de hoogste bovenaan
-        sorted.forEach(n => {
-          const la = new VF.Annotation(letterOf(KEYS[n.p % 12]));
-          la.setFont('Nunito, Arial, sans-serif', 13, 'bold');
-          la.setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
-          la.setStyle && la.setStyle({ fillStyle: LETTER_COLOR, strokeStyle: LETTER_COLOR });
-          sn.addModifier(la, 0);
-        });
+        // naast elkaar, van laag naar hoog: dezelfde volgorde als de vingernummers
+        const la = new VF.Annotation(sorted.map(n => letterOf(KEYS[n.p % 12])).join(' '));
+        la.setFont('Nunito, Arial, sans-serif', 13, 'bold');
+        la.setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+        la.setStyle && la.setStyle({ fillStyle: LETTER_COLOR, strokeStyle: LETTER_COLOR });
+        sn.addModifier(la, 0);
       }
       add(sn, g.b);
       t = g.b + d;
@@ -171,7 +216,29 @@
     return out;
   }
 
-  function renderSystem(VF, ctx, line, y) {
+  /* Letters en vingernummers precies midden boven (of onder) de noot zetten, en net vrij van het nootje.
+   * VexFlow schat de breedte van de tekst, en zit er bij kruisen en akkoorden naast. */
+  function tidy(note, beam) {
+    const el = note.getSVGElement && note.getSVGElement();
+    if (!el || !el.getBBox) return;
+    const heads = Array.from(el.querySelectorAll('.vf-notehead > path')).map(h => h.getBBox());
+    const texts = Array.from(el.querySelectorAll('text')).map(e => ({ e, r: e.getBBox() })).filter(x => x.r.width);
+    if (!heads.length || !texts.length) return;
+    const mid = (Math.min(...heads.map(h => h.x)) + Math.max(...heads.map(h => h.x + h.width))) / 2;
+    const top = Math.min(...heads.map(h => h.y)), bottom = Math.max(...heads.map(h => h.y + h.height));
+    const pad = r => r.height * 0.2;   // witruimte in het tekstvak
+    const above = texts.filter(x => x.r.y + x.r.height / 2 < (top + bottom) / 2), below = texts.filter(x => !above.includes(x));
+    const aboveEnd = Math.max(...above.map(x => x.r.y + x.r.height - pad(x.r))), belowEnd = Math.min(...below.map(x => x.r.y + pad(x.r)));
+    // bij een balkje staan alle letters netjes op één rij, net voorbij het balkje
+    const up = !above.length ? 0 : beam && beam.isUp ? aboveEnd + 3 - beam.y : Math.max(0, aboveEnd + 2 - top);
+    const down = !below.length ? 0 : beam && !beam.isUp ? beam.y + 3 - belowEnd : Math.max(0, bottom + 2 - belowEnd);
+    texts.forEach(x => {
+      x.e.setAttribute('x', +x.e.getAttribute('x') + mid - x.r.x - x.r.width / 2);
+      x.e.setAttribute('y', +x.e.getAttribute('y') + (above.includes(x) ? -up : down));
+    });
+  }
+
+  function renderSystem(VF, ctx, line, y, gap) {
     const m0 = line * perLine;
     lastDyn = {};
     const count = Math.min(perLine, measures - m0);
@@ -186,7 +253,7 @@
       const mi = m0 + i;
       const w = mw + (i === 0 ? extra : 0);
       const tre = new VF.Stave(x, y, w);
-      const bas = new VF.Stave(x, y + BASS_OFFSET, w);
+      const bas = new VF.Stave(x, y + gap, w);
       if (i === 0) {
         tre.addClef('treble');
         bas.addClef('bass');
@@ -224,6 +291,12 @@
       vR.draw(ctx, tre);
       vL.draw(ctx, bas);
       beams.forEach(b => b.setContext(ctx).draw());
+      const beamed = new Map();   // noot → uiterste punt van zijn balkje
+      beams.forEach(b => {
+        const ns = b.getNotes(), tips = ns.map(n => n.getStemExtents().topY), isUp = ns[0].getStemDirection() > 0;
+        ns.forEach(n => beamed.set(n, { isUp, y: isUp ? Math.min(...tips) : Math.max(...tips) }));
+      });
+      tR.concat(tL).forEach(o => tidy(o.note, beamed.get(o.note)));
 
       pts.push({ b: mStart, x: tre.getNoteStartX() });
       tR.concat(tL).forEach(t => pts.push({ b: t.b, x: t.note.getAbsoluteX() + 6 }));
@@ -242,9 +315,18 @@
     const renderer = new VF.Renderer(svgBox, VF.Renderer.Backends.SVG);
     renderer.resize(W, Math.max(H, SYSTEM_H));
     const ctx = renderer.getContext();
-    const top = Math.max(5, Math.round((H - SYSTEM_H * lines) / 2)) + 5;
-    points = renderSystem(VF, ctx, line, top + 20);
-    if (lines === 2) renderSystem(VF, ctx, line + 1, top + 20 + SYSTEM_H);
+    const s1 = space(line), s2 = lines === 2 && (line + 1) * perLine < measures ? space(line + 1) : null;
+    // gewone regels houden hun vaste plek; alleen als het krap wordt schuift de tweede regel op
+    const usual = Math.max(5, Math.round((H - SYSTEM_H * lines) / 2)) + 25;
+    let y1 = Math.max(s1.up + 4, usual), y2 = 0;
+    if (s2) {
+      const step = Math.max(SYSTEM_H, s1.gap + s1.down + s2.up);
+      const over = y1 + step + s2.gap + s2.down - H;
+      if (over > 0) y1 = Math.max(s1.up + 4, y1 - over);
+      y2 = y1 + step;
+    }
+    points = renderSystem(VF, ctx, line, y1, s1.gap);
+    if (s2) renderSystem(VF, ctx, line + 1, y2, s2.gap);
     const svg = svgBox.querySelector('svg');
     if (svg) {
       const vh = Math.max(H, SYSTEM_H);
@@ -254,8 +336,8 @@
       svg.style.width = boxW + 'px';
       svg.style.height = (vh * zoom) + 'px';
     }
-    cursor.style.top = ((top + 5) * zoom) + 'px';
-    cursor.style.height = ((BASS_OFFSET + 80) * zoom) + 'px';
+    cursor.style.top = ((y1 - 15) * zoom) + 'px';
+    cursor.style.height = ((s1.gap + 80) * zoom) + 'px';
     shownLine = line;
     dirty = false;
   }
@@ -271,7 +353,8 @@
   }
 
   function update(beat) {
-    if (!box || !available() || !W || failed) return;
+    if (!box || !available() || !boxW || failed) return;
+    if (relayout) fit();
     const line = Math.min(Math.floor(Math.max(0, beat) / meter / perLine), Math.ceil(measures / perLine) - 1);
     try {
       if (dirty || line !== shownLine) render(line);
@@ -297,13 +380,20 @@
       W = width / z;
       perLine = W > 1000 ? 4 : W > 720 ? 3 : W > 480 ? 2 : 1;
       const nLines = Math.ceil(measures / perLine);
-      const LINE_H = SYSTEM_H + 30;
-      const h = nLines * LINE_H + 40;
+      const place = [];
+      let h = 10;
+      for (let l = 0; l < nLines; l++) {
+        const s = space(l);
+        const y = Math.max(l ? place[l - 1].y + SYSTEM_H + 30 : 30, h + s.up);
+        place.push({ y, gap: s.gap });
+        h = y + s.gap + s.down;
+      }
+      h += 30;
       container.innerHTML = '';
       const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
       renderer.resize(W, h);
       const ctx = renderer.getContext();
-      for (let l = 0; l < nLines; l++) renderSystem(VF, ctx, l, 30 + l * LINE_H);
+      for (let l = 0; l < nLines; l++) renderSystem(VF, ctx, l, place[l].y, place[l].gap);
       const svg = container.querySelector('svg');
       if (svg) {
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + h);
@@ -318,7 +408,7 @@
       return false;
     } finally {
       ({ notes, meter, measures, mOffset, W, perLine, zoom, KEYS } = keep);
-      dirty = true;
+      relayout = dirty = true;
     }
   }
 
