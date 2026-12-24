@@ -22,6 +22,34 @@
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 
+  /* ---------------- Zuinig bewaren ----------------
+   * De browser geeft ongeveer 5 MB, samen met de andere apps op hetzelfde webadres. Eigen liedjes
+   * worden daarom compact bewaard: noten als tekst "p,b,d,f,hand,g;…". Online blijft het gewone formaat. */
+  const packNotes = ns => ns.map(n => [n.p, n.b, n.d, n.f == null ? '' : n.f, n.hand].concat('g' in n ? [n.g] : []).join(',')).join(';');
+  const unpackNotes = t => t.split(';').map(x => {
+    const v = x.split(',');
+    const n = { p: +v[0], b: +v[1], d: +v[2], f: v[3] === '' ? null : +v[3], hand: v[4] };
+    if (v.length > 5) n.g = +v[5];
+    return n;
+  });
+  function packSong(s) {
+    if (!s || !Array.isArray(s.notes) || !s.notes.length) return s;
+    const notes = packNotes(s.notes);
+    return same(unpackNotes(notes), s.notes) ? Object.assign({}, s, { notes }) : s;   // alleen als er niets verloren gaat
+  }
+  const unpackSong = s => (s && typeof s.notes === 'string' ? Object.assign({}, s, { notes: unpackNotes(s.notes) }) : s);
+  const packStore = s => JSON.stringify(Object.assign({}, s, { imported: (s.imported || []).map(packSong) }));
+
+  // Van eigen liedjes bewaart de basis alleen een vingerafdruk: genoeg om te zien of er iets veranderd is.
+  function print(s) {
+    if (s.print) return s.print;
+    const t = JSON.stringify(s);
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; }
+    return t.length + '-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36);
+  }
+  const prints = list => { const o = {}; (list || []).forEach(x => { if (x && x.id != null) o[x.id] = print(x); }); return o; };
+
   // Hier veranderd t.o.v. de basis? Dan wint hier, anders online.
   function pick(b, l, r) { return same(l, b) ? r : l; }
   // Teller: online + wat er hier sinds de vorige keer bij is gekomen.
@@ -110,7 +138,10 @@
     const order = remote.profiles.map(p => p.id).concat(local.profiles.map(p => p.id));
     const seen = new Set();
     const list = order.filter(id => profiles[id] && !seen.has(id) && seen.add(id)).map(id => profiles[id]);
-    const imported = merge3(byId(base.imported), byId(local.imported), byId(remote.imported), pick);
+    const lp = prints(local.imported), rp = prints(remote.imported);
+    const chosen = merge3(prints(base.imported), lp, rp, pick);
+    const ls = byId(local.imported), rs = byId(remote.imported), imported = {};
+    Object.keys(chosen).forEach(id => { imported[id] = rp[id] === chosen[id] ? rs[id] : ls[id]; });
     const iorder = remote.imported.map(x => x.id).concat(local.imported.map(x => x.id));
     const iseen = new Set();
     return {
@@ -124,7 +155,15 @@
   function cfg() { try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch (e) { return {}; } }
   function setCfg(c) { localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
   function base() { try { return JSON.parse(localStorage.getItem(BASE_KEY)); } catch (e) { return null; } }
-  function setBase(s) { localStorage.setItem(BASE_KEY, JSON.stringify(shared(s))); }
+  const baseText = s => JSON.stringify({ profiles: shared(s).profiles, imported: shared(s).imported.map(x => ({ id: x.id, print: print(x) })) });
+  function setBase(s) { localStorage.setItem(BASE_KEY, baseText(s)); }
+  // Vooraf kijken of het straks past. Loopt het pas na het versturen vast, dan zouden punten dubbel tellen.
+  function checkRoom(s) {
+    const old = localStorage.getItem(BASE_KEY);
+    try { localStorage.setItem(BASE_KEY, baseText(s) + ' '.repeat(20000)); }
+    finally { if (old == null) localStorage.removeItem(BASE_KEY); else localStorage.setItem(BASE_KEY, old); }
+  }
+  const isFull = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
 
   async function gh(path, opts) {
     const c = cfg();
@@ -177,6 +216,7 @@
       const local = getLocal();
       const merged = remote ? merge(base(), local, remote) : shared(local);
       const changedOnline = !remote || !same(shared(remote), shared(merged));
+      checkRoom(merged);
       if (changedOnline) {
         const body = JSON.stringify({ description: DESC, files: { [FILE]: { content: payload(merged) } } });
         if (c.gistId) await gh('/gists/' + c.gistId, { method: 'PATCH', body });
@@ -199,7 +239,7 @@
   function unlink() { localStorage.removeItem(CFG_KEY); }
 
   window.PianoSync = {
-    merge, syncNow, link, unlink,
+    merge, syncNow, link, unlink, packStore, unpackSong, isFull,
     linked: () => !!cfg().token,
     lastSync: () => cfg().last || 0
   };

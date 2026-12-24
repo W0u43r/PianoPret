@@ -25,7 +25,7 @@
     else try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leeg */ }
     s = s || {};
     s.profiles = s.profiles || [];
-    s.imported = s.imported || [];
+    s.imported = (s.imported || []).map(window.PianoSync.unpackSong);
     s.settings = Object.assign({ countdown: '3', tempo: 100, tempoMode: 'fixed', split: 'whole', partSize: '4', accOn: true, accVol: 60, hands: 'R', mode: 'wait', view: 'notes', precision: 'normal' }, s.settings);
     // fase 1 bewaarde scores per liedje; nu per liedje + handen + modus
     s.profiles.forEach(p => {
@@ -37,7 +37,7 @@
   }
   function save() {
     if (DEMO) return;
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    localStorage.setItem(STORE_KEY, window.PianoSync.packStore(store));
     if (window.scheduleSync) window.scheduleSync();
   }
 
@@ -2449,7 +2449,7 @@
     });
     store.imported = m.imported;
     if (store.current && !profile()) store.current = null;
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));   // zonder opnieuw te synchroniseren
+    localStorage.setItem(STORE_KEY, window.PianoSync.packStore(store));   // zonder opnieuw te synchroniseren
     const active = document.querySelector('.screen.active');
     if (active && active.id === 'screen-profiles') renderProfiles();
     else if (active && active.id === 'screen-songs') {
@@ -2464,7 +2464,8 @@
       .then(() => syncUi('ok', manual ? 'Klaar! Alles is gelijk.' : 'Gesynchroniseerd'))
       .catch(err => {
         const offline = err instanceof TypeError;   // geen internet
-        syncUi('err', offline ? 'Geen internet – probeert het later opnieuw.' : err.message);
+        syncUi('err', offline ? 'Geen internet – probeert het later opnieuw.'
+          : Sync.isFull(err) ? 'De opslag van deze browser is vol. Verwijder een eigen liedje dat je niet meer speelt en probeer het opnieuw.' : err.message);
       });
   }
   let syncTimer = null;
